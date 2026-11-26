@@ -861,6 +861,125 @@ main.wrap{padding-bottom:calc(74px + 12px + 24px + env(safe-area-inset-bottom,0p
 .chi-nuova{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chi-input{flex:1 1 200px;min-height:52px;border:1px solid var(--line);border-radius:14px;padding:8px 14px;font-size:18px;background:var(--field);color:var(--text)}
 .dialog form .campo{margin-bottom:10px}
+/* ===== Cartelle: la cartella Laser (solo lettura) ===== */
+.ca{display:flex;flex-direction:column;min-width:0}
+.ca-stato{padding:18px 22px}
+.ca-scan{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:10px 0 0}
+.ca-prog{font-size:22px;font-weight:700}
+.ca-indirizzo{display:block;margin:16px 0 0}
+.ca-ind{width:100%;max-width:520px}
+.ca-ricerca{padding:18px 22px;position:sticky;top:0;z-index:5}
+.ca-cerca{width:100%;min-height:62px;padding:10px 18px;border:2px solid var(--line);border-radius:14px;background:var(--field);color:var(--text);font-size:22px}
+.ca-cerca:focus{outline:3px solid var(--primary);border-color:var(--primary)}
+.ca-tabs{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0 0}
+.ca .btn[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:800}
+.ca-sparsi{margin:12px 0 0;font-size:19px}
+.ca-filtri{margin:12px 0 0}
+.ca-lista{display:flex;flex-direction:column;gap:10px;margin:8px 0 14px}
+.ca-cart{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:12px 16px;border:1px solid var(--sep);border-radius:16px;background:var(--card);color:var(--text);cursor:pointer;text-align:left;font:inherit}
+.ca-cart:hover,.ca-cart:focus-visible{border-color:var(--primary);background:var(--primary-soft)}
+.ca-cart-ic{flex:0 0 auto;color:var(--primary-text);display:inline-flex}
+.ca-cart-testo{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ca-cart-nome{font-size:22px;font-weight:700;overflow-wrap:anywhere}
+.ca-file{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border:1px solid var(--sep);border-radius:16px;background:var(--card)}
+.ca-fmt{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:44px;border-radius:10px;font-weight:800;font-size:17px;background:var(--primary-soft);color:var(--primary-text)}
+.ca-fmt.f-dxf{background:var(--ok-bg);color:var(--ok)}
+.ca-fmt.f-jpg,.ca-fmt.f-png{background:var(--amber-bg);color:var(--amber)}
+.ca-fmt.f-pdf{background:var(--track);color:var(--text)}
+.ca-fmt.f-nc{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber)}
+.ca-nc-ok{margin:0 0 2px;font-size:17px;font-weight:700;color:var(--ok)}
+.ca-file-corpo{flex:1 1 auto;min-width:0}
+.ca-file-nome{font-size:22px;font-weight:700;margin:0 0 2px;overflow-wrap:anywhere}
+.ca-ev{background:var(--amber-bg);color:var(--amber);border-radius:5px;padding:0 3px}
+.ca-nota{margin-top:4px}
+.ca-azioni{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0}
+.ca-briciole{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 6px}
+.ca-cr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:19px}
+.ca-cr-ult{font-size:20px;overflow-wrap:anywhere}
+.ca-altri{margin:6px 0 20px}
+.ca-sparsi-vai{margin:6px 0 20px}
+.ca-etich{display:block;margin:0 0 10px}
+.ca-origine{display:inline-flex;align-items:center;flex:0 0 auto;padding:2px 12px;border-radius:999px;background:var(--primary-soft);color:var(--primary-text);font-size:16px;font-weight:700}
+.ca-origine-riga{margin:0 0 4px}
+.ca-anche{margin:0 0 2px;font-size:17px;font-weight:700;color:var(--amber)}
+.ca-cr-fonte{font-weight:700}
+/* ===== Pezzo veloce dal telefono ===== */
+.pvt{display:flex;flex-direction:column;gap:14px;min-width:0;padding-bottom:84px}
+.pvt h1{margin:0}
+.pvt-foto h2,.pvt-ante h2,.pvt-salvato h2{font-size:22px;margin:0 0 10px}
+.pvt-img-btn{display:block;width:100%;padding:0;border:2px solid var(--line);border-radius:14px;background:var(--field);cursor:zoom-in;overflow:hidden}
+.pvt-img{display:block;width:100%;max-height:36vh;object-fit:contain;background:#fff}
+.pvt-az{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0}
+.pvt-incolla{display:flex;align-items:center;justify-content:center;min-height:84px;margin:12px 0 0;border:3px dashed var(--line);border-radius:16px;background:var(--field);font-size:20px;font-weight:700;color:var(--muted);text-align:center;padding:10px;caret-color:transparent;-webkit-user-select:text;user-select:text}
+.pvt-incolla:focus{border-color:var(--primary);outline:none;background:var(--primary-soft);color:var(--text)}
+.pvt-flot{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:35;min-height:56px;border-radius:28px;padding:8px 20px}
+.pvt .dis-passo{padding:16px}
+@media (max-width:600px){.pvt .pv-modelli{grid-template-columns:repeat(2,minmax(0,1fr))}.pvt .pv-coppia.tre{grid-template-columns:minmax(0,1fr)}.pvt .dis-svg{height:320px}.pvt .pv-sel{max-width:none}.pvt .pv-in.largo{max-width:none}}
+.pvt-voce{display:flex;gap:14px;align-items:flex-start;padding:12px 14px;border:1px solid var(--sep);border-radius:16px;background:var(--card)}
+.pvt-mini-btn{flex:0 0 auto;padding:0;border:2px solid var(--line);border-radius:12px;background:var(--field);cursor:zoom-in;overflow:hidden;line-height:0}
+.pvt-mini{display:block;width:96px;height:72px;object-fit:cover;background:#fff}
+.pvt-mini.senza{display:flex;align-items:center;justify-content:center;width:96px;height:72px;font-size:14px;color:var(--muted);border:2px dashed var(--line);border-radius:12px;text-align:center;line-height:1.2}
+.pvt-voce-corpo{flex:1 1 auto;min-width:0}
+.pvt-voce-nome{font-size:21px;font-weight:700;margin:0 0 2px;overflow-wrap:anywhere}
+.pvt-lato{margin:0 0 12px}
+.pvt-lato .pvt-mini-btn{display:block;width:100%}
+.pvt-lato-img{display:block;width:100%;max-height:260px;object-fit:contain;background:#fff}
+.pvt-gr{z-index:95}
+/* ===== Come funziona e blocco ===== */
+.guida{display:flex;flex-direction:column;gap:12px;min-width:0;padding-bottom:40px}
+.guida h1{margin:0}
+.gd-breve{background:var(--card);border:1px solid var(--sep);border-radius:18px;padding:16px 18px}
+.gd-breve h2{margin:0 0 8px;font-size:24px}
+.gd-breve p{font-size:21px;line-height:1.4;margin:0 0 8px}
+.gd-sez{font-size:22px;margin:14px 0 0}
+.gd-scheda{background:var(--card);border:1px solid var(--sep);border-radius:16px;overflow:hidden}
+.gd-scheda summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:64px;padding:12px 18px;font-size:22px;font-weight:700}
+.gd-scheda summary::-webkit-details-marker{display:none}
+.gd-scheda summary::after{content:"+";font-size:30px;font-weight:700;color:var(--primary-text);flex:0 0 auto}
+.gd-scheda[open] summary::after{content:"–"}
+.gd-scheda[open] summary{border-bottom:1px solid var(--sep)}
+.gd-scheda summary:focus-visible{outline:3px solid var(--primary);outline-offset:-3px}
+.gd-corpo{padding:14px 18px 18px;font-size:21px;line-height:1.45}
+.gd-corpo p{margin:0 0 10px}
+.gd-serve{font-weight:700}
+.gd-passi,.gd-elenco{margin:0;padding-left:26px;display:flex;flex-direction:column;gap:10px}
+.btn.gd-tel{padding:4px 12px;gap:6px;font-size:16px;min-height:48px}
+@media (max-width:1023px){.top-inner{gap:8px;flex-wrap:wrap}.top-inner .brand{font-size:18px}.top-inner .btn-gear{padding:4px 10px;gap:5px;font-size:15px}.top-inner .btn-gear svg{width:20px;height:20px}}
+.btn.gd-tel span{white-space:nowrap}
+.bl-avviso{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:300;min-height:64px;font-size:20px;max-width:calc(100vw - 24px);box-shadow:0 8px 30px rgba(0,0,0,.35)}
+/* mappa della guida */
+.gd-mappa-box{background:var(--card);border:1px solid var(--sep);border-radius:18px;padding:16px 18px}
+.gd-scelta{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0 12px}
+.gd-scelta .btn{flex:1 1 160px}
+.gd-mappa-box .btn[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:800}
+.gd-legenda{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;justify-content:flex-end}
+.gd-leg{display:inline-block;padding:6px 12px;border-radius:10px;font-size:16px;font-weight:700;border:2px solid var(--line)}
+.gd-leg.pc,.gd-p.pc,.gd-spiega.pc{border-color:var(--ok);background:var(--ok-bg)}
+.gd-leg.tel,.gd-p.tel,.gd-spiega.tel{border-color:var(--primary);background:var(--primary-soft)}
+.gd-leg.fuori,.gd-p.fuori,.gd-spiega.fuori{border-color:var(--line);background:var(--track)}
+.gd-mappa{display:flex;flex-direction:column;align-items:stretch;max-width:760px;margin:18px auto 0}
+.gd-passo-w{display:flex;flex-direction:column;align-items:stretch}
+.gd-p{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:12px 16px;border:3px solid;border-radius:18px;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.gd-p.sel{box-shadow:0 0 0 4px var(--primary)}
+.gd-p:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+.gd-num{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--text);color:var(--card);font-size:22px;font-weight:800}
+.gd-p-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.gd-p-nome{font-size:22px;font-weight:700;overflow-wrap:anywhere}
+.gd-p-tipo{font-size:16px;color:var(--muted)}
+.gd-freccia{display:flex;justify-content:center;color:var(--muted);padding:4px 0}
+.gd-spiega{margin:8px 0 0 22px;padding:14px 16px;border:2px solid;border-radius:14px;font-size:20px;line-height:1.4}
+.gd-sp-r{margin:0 0 8px}
+.gd-sp-az{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;align-items:center}
+.gd-tab{width:100%;border-collapse:collapse;font-size:19px}
+.gd-tab th,.gd-tab td{vertical-align:top;text-align:left;padding:10px;border:1px solid var(--sep)}
+.gd-tab th.g{background:var(--ok-bg);color:var(--ok)}
+.gd-tab th.p{background:var(--amber-bg);color:var(--amber)}
+.ca-ant{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.86);display:flex;flex-direction:column;padding:16px;gap:12px;color:#fff}
+.ca-ant-testa{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;font-size:20px}
+.ca-ant-corpo{flex:1 1 auto;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center}
+.ca-ant-img{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;background:#fff}
+.ca-ant-img.reale{max-width:none;max-height:none;cursor:zoom-out}
+.ca-ant-nota{margin:0;text-align:center;font-size:16px;opacity:.85}
 </style>
 </head>
 <body>
@@ -1083,6 +1202,8 @@ function azzeraDati() {
   fermaDiretta();
   S.lavori = []; S.pezzi = []; S.clienti = []; S.foto = []; S.contatti = []; S.promemoria = []; S.arrivi = []; S.modifiche = []; S.chiarire = []; S.impost = null; S.byLavoro = new Map(); S.fotoPer = new Map(); S.loaded = false;
   S.fotoErrori = null; urlCache = {};
+  S.pezziTel = []; S.pezziTelJson = '';
+  caAzzera();
 }
 
 /* ============ Dati ============ */
@@ -1106,6 +1227,7 @@ async function loadAll() {
     S.loadError = null; S.loaded = true;
     lsSet(K_SEMPLICE, semplice() ? '1' : '0');
     reindex();
+    pvtCarica();
   } catch (e) {
     S.loadError = errText(e);
   }
@@ -1381,6 +1503,7 @@ async function entraApp() {
   await loadAll();
   if (S.screen === 'app') render();
   if (S.screen === 'app' && S.loaded) { avviaDiretta(); controllaCondivisi(); }
+  if (S.screen === 'app' && S.dopoCodice) { var vv = S.dopoCodice; S.dopoCodice = null; go(vv); }
 }
 async function riprova() {
   S.loadError = null; S.loaded = false;
@@ -1447,6 +1570,7 @@ function viewLogin() {
         var r = await sb.auth.setSession({ access_token: d.access_token, refresh_token: d.refresh_token });
         if (r.error) throw r.error;
         S.loginMsg = '';
+        segnaAccesso();
         entraApp();
         return;
       } catch (e) { attesa = false; aggiorna(); errore('Niente connessione, riprova'); return; }
@@ -1551,6 +1675,7 @@ function apriMenuPiu() {
     h('div', { class: 'menu-piu' }, [
       voce('Nuovo lavoro', 'nuovo-lavoro', function () { go('nuovo'); }, true),
       voce('📞 Nota veloce', 'menu-nota-veloce', function () { go('nota'); }),
+      voce('📐 Pezzo veloce dalla foto', 'menu-pezzo-veloce', function () { apriPvTel(); }),
       semplice() ? null : voce('Promemoria', 'menu-promemoria', function () { go('promemoria', { promId: null, promData: isoOggi() }); }),
       h('button', { class: 'btn ghost', text: 'Chiudi', testid: 'menu-chiudi', onclick: chiudi })
     ])
@@ -1575,6 +1700,7 @@ function viewShell() {
   var top = h('header', { class: 'top' }, [
     h('div', { class: 'top-inner' }, [
       h('p', { class: 'brand', text: 'Officina' }),
+      guidaBottone('piccolo btn-gear gd-tel'),
       h('nav', { class: 'nav vetro', 'aria-label': 'Menu principale' }, [
         voce('oggi', 'Area di lavoro', 'nav-oggi'),
         voce('lavori', 'Lavori', 'nav-lavori'),
@@ -1620,6 +1746,9 @@ function contenutoVista(vista) {
     case 'contatti': return viewContatti();
     case 'clienteScheda': return viewSchedaCliente();
     case 'disegni': return viewDisegni();
+    case 'cartelle': return viewCartelle();
+    case 'pvtel': return viewPvTel();
+    case 'guida': return viewGuida();
   }
   return null;
 }
@@ -2310,6 +2439,11 @@ function viewImpostazioni() {
     h('div', { class: 'inset' }, h('button', { class: 'voce', testid: 'impostazioni-disegni', onclick: function () { go('disegni'); } }, [
       h('span', { class: 'corpo' }, [h('span', { class: 'cliente', text: 'Disegni per il laser' }), h('span', { class: 'titolo muted', text: 'Controllo DXF e 3D: si usa dal computer' })]),
       h('span', { class: 'chev' }, icona('chev', 22))
+    ])),
+    h('h2', { class: 'sez-titolo', text: 'Cartelle' }),
+    h('div', { class: 'inset' }, h('button', { class: 'voce', testid: 'impostazioni-cartelle', onclick: function () { go('cartelle'); } }, [
+      h('span', { class: 'corpo' }, [h('span', { class: 'cliente', text: 'Cartelle e disegni del server' }), h('span', { class: 'titolo muted', text: 'Cerca nella cartella Laser: si usa dal computer' })]),
+      h('span', { class: 'chev' }, icona('chev', 22))
     ]))],
     h('h2', { class: 'sez-titolo', text: 'Copia di sicurezza' }),
     h('div', { class: 'inset' }, h('button', { class: 'voce', testid: 'scarica-csv', onclick: scaricaCsv }, [
@@ -2639,7 +2773,7 @@ function viewClientiDesk() {
 function viewShellDesk() {
   var fi = foglioInfo(), foglioAperto = fi.aperto, base = fi.base;
   var attiva = base === 'scheda' ? 'lavori' : base === 'clienteScheda' ? 'clienti' : base === 'taglio' ? (S.codaTipo === 'piegatura' ? 'piegatura' : 'taglio') : base;
-  var titoli = { oggi: 'Area di lavoro', lavori: 'Lavori', scheda: 'Scheda lavoro', sospesi: 'In sospeso', calendario: 'Calendario', avvisi: 'Avvisi', arrivi: 'Arrivi', taglio: S.codaTipo === 'piegatura' ? 'Da piegare' : 'Da tagliare', clienti: 'Clienti', clienteScheda: 'Scheda cliente', contatti: 'Contatti', impostazioni: 'Impostazioni', disegni: 'Disegni' };
+  var titoli = { oggi: 'Area di lavoro', lavori: 'Lavori', scheda: 'Scheda lavoro', sospesi: 'In sospeso', calendario: 'Calendario', avvisi: 'Avvisi', arrivi: 'Arrivi', taglio: S.codaTipo === 'piegatura' ? 'Da piegare' : 'Da tagliare', clienti: 'Clienti', clienteScheda: 'Scheda cliente', contatti: 'Contatti', impostazioni: 'Impostazioni', disegni: 'Disegni', cartelle: 'Cartelle', pvtel: 'Pezzo veloce dalla foto', guida: 'Come funziona' };
   var nAv = calcolaAvvisi(false).length, nSos = elencoSospesi().length, nArr = nonLetti().length;
   var voci = [
     ['oggi', 'Area di lavoro', 'dash', 'nav-oggi', function () { go('oggi'); }],
@@ -2653,6 +2787,7 @@ function viewShellDesk() {
     ['clienti', 'Clienti', 'clienti', 'nav-clienti', function () { go('clienti'); }],
     ['contatti', 'Contatti', 'rubrica', 'nav-contatti', function () { go('contatti'); }],
     ['disegni', 'Disegni', 'disegno', 'nav-disegni', function () { go('disegni'); }],
+    ['cartelle', 'Cartelle', 'cartella', 'nav-cartelle', function () { go('cartelle'); }],
     ['impostazioni', 'Impostazioni', 'imp', 'impostazioni', function () { go('impostazioni'); }]
   ];
   if (semplice()) voci = voci.filter(function (v) { return ['oggi', 'lavori', 'taglio', 'piegatura', 'impostazioni'].indexOf(v[0]) !== -1; });
@@ -2673,13 +2808,13 @@ function viewShellDesk() {
   var scuro = temaEffettivo() === 'dark';
   var testa = h('header', { class: 'dk-head' }, [
     h('div', null, [h('h1', { text: titoli[base] || '' }), base === 'oggi' ? null : h('p', { class: 'data', text: new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) })]),
-    h('div', { class: 'dk-head-dx' }, [cerca, h('button', { class: 'btn', testid: 'tema-testata', text: scuro ? '☀ Tema chiaro' : '☾ Tema scuro', onclick: cambiaTema })])
+    h('div', { class: 'dk-head-dx' }, [guidaBottone(), cerca, h('button', { class: 'btn', testid: 'tema-testata', text: scuro ? '☀ Tema chiaro' : '☾ Tema scuro', onclick: cambiaTema })])
   ]);
   S.rifLav = null;
   var corpo;
   if (S.loadError) corpo = h('div', { class: 'errore-rete' }, [h('p', { text: S.loadError }), h('button', { class: 'btn primary', text: 'Riprova', testid: 'riprova', onclick: riprova })]);
   else if (!S.loaded) corpo = h('p', { class: 'vuoto', text: 'Un attimo, carico i lavori…' });
-  else corpo = { oggi: viewArea, sospesi: viewSospesi, calendario: viewCalendario, avvisi: viewAvvisi, arrivi: viewArrivi, lavori: viewLavoriDesk, scheda: viewSchedaDesk, taglio: viewCodaDesk, clienti: viewClientiDesk, clienteScheda: viewSchedaCliente, contatti: viewContatti, impostazioni: function () { var v = viewImpostazioni(); var t1 = v.querySelector('h1'); if (t1) t1.remove(); return h('div', { class: 'dk-imp' }, v); }, disegni: viewDisegni }[base];
+  else corpo = { oggi: viewArea, sospesi: viewSospesi, calendario: viewCalendario, avvisi: viewAvvisi, arrivi: viewArrivi, lavori: viewLavoriDesk, scheda: viewSchedaDesk, taglio: viewCodaDesk, clienti: viewClientiDesk, clienteScheda: viewSchedaCliente, contatti: viewContatti, impostazioni: function () { var v = viewImpostazioni(); var t1 = v.querySelector('h1'); if (t1) t1.remove(); return h('div', { class: 'dk-imp' }, v); }, disegni: viewDisegni, cartelle: viewCartelle, pvtel: viewPvTel, guida: viewGuida }[base];
   if (typeof corpo === 'function') corpo = corpo();
   var main = h('main', { class: 'dk-main' }, [testa].concat(corpo));
   var out = [side, main];
@@ -3063,7 +3198,9 @@ function viewArea() {
           h('span', null, [h('b', { text: c.nome }), h('span', { class: 'dk-sub', text: c.n + ' aperti' + (c.rit ? ' · ' + c.rit + ' in ritardo' : '') + (c.sosp ? ' · ' + c.sosp + ' in sospeso' : '') })]), icona('chev', 20)]);
       }))]);
   var boxConf = boxMisureConfermare();
-  if (desk) return [hero, tiles, h('div', { class: 'dk-due' }, [h('div', null, [boxConf, daFare, boxSosp]), h('div', null, [boxAvvisi(), perFase, boxLav])]), perCliente];
+  var daTel = desk ? S.pezziTel.filter(function (r) { return r.stato !== 'fatto'; }) : [];
+  var boxTel = daTel.length ? h('section', { class: 'dk-card', testid: 'area-pezzi-tel' }, [h('h2', { text: 'Pezzi preparati dal telefono' }), h('p', { style: 'margin:0 0 10px', text: daTel.length === 1 ? 'C\'è 1 pezzo da fare: l\'hai scritto dal telefono.' : 'Ci sono ' + daTel.length + ' pezzi da fare: li hai scritti dal telefono.' }), h('button', { class: 'btn primary', testid: 'area-pezzi-tel-apri', text: 'Apri i pezzi', onclick: function () { go('disegni'); } })]) : null;
+  if (desk) return [hero, boxTel, tiles, h('div', { class: 'dk-due' }, [h('div', null, [boxConf, daFare, boxSosp]), h('div', null, [boxAvvisi(), perFase, boxLav])]), perCliente];
   return [hero, rapidi, tiles, boxAvvisi(), boxConf, daFare, boxSosp, perFase, boxLav, perCliente];
 }
 
@@ -3152,6 +3289,7 @@ function viewSchedaCliente() {
     cli && cli.cartella ? h('div', { class: 'cartella', style: 'padding:0 0 10px' }, [h('code', { text: cli.cartella }), h('button', { class: 'btn piccolo', text: 'Copia percorso', testid: 'copia-percorso', onclick: function () { copia(cli.cartella); } })]) : h('p', { class: 'muted', style: 'margin:0 0 10px', text: 'Nessuna cartella base' }),
     h('div', { class: 'ct-azioni' }, [
       h('button', { class: 'btn piccolo', text: 'Mostra i lavori', testid: 'cliente-mostra-lavori', onclick: function () { apriLavori({ cliente: nome }); } }),
+      caBottoneCliente(cli),
       cli ? h('button', { class: 'btn piccolo', text: 'Modifica cliente', testid: 'cliente-modifica', onclick: function () { go('cliente', { clienteId: cli.id }); } }) : null
     ])
   ]);
@@ -3328,6 +3466,7 @@ function cardArrivo(a, o) {
     }
     if (lav && a.testo) azioni.push(giaModifica(a, lav) ? h('span', { class: 'pill-nuovo', testid: 'arrivo-e-modifica', text: 'Segnata come modifica ✓' }) : h('button', { class: 'btn', text: 'Segna come modifica', testid: 'arrivo-come-modifica', onclick: function () { arrivoComeModifica(a, lav); } }));
     if (!a.letto) azioni.push(h('button', { class: 'btn', text: 'Segna come visto', testid: 'arrivo-visto', onclick: function () { segnaArrivoVisto(a); } }));
+    if (!MQ.matches && imgDiArrivo(a.id).length) azioni.push(h('button', { class: 'btn', text: '📐 Pezzo veloce', testid: 'arrivo-pezzo-veloce', onclick: function () { arrivoPezzoVeloce(a); } }));
     azioni.push(h('button', { class: 'btn danger', text: 'Elimina', testid: 'arrivo-elimina', 'aria-label': 'Elimina questo arrivo', onclick: function () { eliminaArrivo(a); } }));
   } else {
     if (lav && a.testo) azioni.push(giaModifica(a, lav) ? h('span', { class: 'pill-nuovo', testid: 'arrivo-e-modifica', text: 'Segnata come modifica ✓' }) : h('button', { class: 'btn', text: 'Segna come modifica', testid: 'arrivo-come-modifica', onclick: function () { arrivoComeModifica(a, lav); } }));
@@ -3348,6 +3487,14 @@ function cardArrivo(a, o) {
     (lav && !o.compatta) ? h('p', { class: 'arr-lavoro' }, ['Collegato a: ', h('button', { class: 'dk-lnk', testid: 'arrivo-vai-lavoro', text: lav.cliente + ' — ' + lav.titolo, onclick: function () { go('scheda', { lavoroId: lav.id }); } })]) : null,
     azioni.length ? h('div', { class: 'arr-azioni' }, azioni) : null
   ]);
+}
+async function arrivoPezzoVeloce(a) {
+  var f = imgDiArrivo(a.id)[0]; if (!f) return;
+  try {
+    await firmaUrls([f.percorso]);
+    var r = await fetch(urlCache[f.percorso].url); if (!r.ok) throw new Error('foto');
+    apriPvTel({ file: await r.blob(), lavoroId: a.lavoro_id || '' });
+  } catch (e) { showError('Non riesco ad aprire la foto. ' + errText(e)); }
 }
 function viewArrivi() {
   var desk = MQ.matches, nn = nonLetti().length;
@@ -3640,6 +3787,14 @@ function viewFormCondiviso() {
     if (creaLavoro && a) { liberaUrlCondiviso(); S.cond = null; togliParamCondiviso(); avviaCreaLavoro(a); }
     else prossimoCondiviso();
   }
+  var imgC = files.filter(function (f) { return String(f.type || '').toLowerCase().indexOf('image/') === 0; })[0];
+  var bPv = (imgC && !MQ.matches) ? h('button', { class: 'btn grande', text: '📐 Pezzo veloce da questa foto', testid: 'cond-pezzo-veloce', onclick: async function () {
+    if (S.busy) return;
+    try { await idbCancella(c.id); } catch (e) {}
+    S.condCoda = S.condCoda.filter(function (x) { return x.id !== c.id; });
+    liberaUrlCondiviso(); S.cond = null; togliParamCondiviso();
+    apriPvTel({ file: imgC.blob });
+  } }) : null;
   bSalva.addEventListener('click', function () { esegui(false); });
   bCrea.addEventListener('click', function () { esegui(true); });
   var corpo = h('div', { class: 'form' }, [
@@ -3647,7 +3802,7 @@ function viewFormCondiviso() {
     prev.children.length ? prev : null, altri,
     h('div', { class: 'campo' }, [h('label', { for: 'cd-chi', text: 'Chi te lo manda (facoltativo)' }), sel]),
     testo.wrap,
-    bSalva, bCrea
+    bSalva, bCrea, bPv
   ]);
   return { titolo: 'Nuovo arrivo da WhatsApp', corpo: corpo, chiudi: chiudi };
 }
@@ -3662,7 +3817,7 @@ async function avviaDiretta() {
     var rs = await sb.auth.getSession();
     if (rs.data && rs.data.session) sb.realtime.setAuth(rs.data.session.access_token);
     canale = sb.channel('officina-diretta');
-    ['officina_lavori', 'officina_arrivi', 'officina_promemoria', 'officina_modifiche', 'officina_da_chiarire', 'officina_impostazioni'].forEach(function (t) {
+    ['officina_lavori', 'officina_arrivi', 'officina_promemoria', 'officina_modifiche', 'officina_da_chiarire', 'officina_impostazioni', 'officina_pezzi_telefono'].forEach(function (t) {
       canale.on('postgres_changes', { event: '*', schema: 'public', table: t }, function (pl) { sulCambio(t, pl); });
     });
     canale.subscribe();
@@ -5601,11 +5756,13 @@ function disDisegna() {
   if (!DS.root) return;
   var y = window.scrollY;
   var pass = [disPasso1()];
+  var tl = disPassoTel(); if (tl) pass.push(tl);
   if (DS.pv && DS.pv.aperto) pass.push(disPassoPv());
   if (DS.A) pass.push(disPasso2(), disPasso3(), disPasso4(), disPasso5(), disPasso6());
   DS.root.replaceChildren.apply(DS.root, pass);
   if (DS.v3) disMisura3D();
   window.scrollTo(0, y);
+  try { applicaImmagini(); } catch (e) {}
 }
 
 /* ---- 1. Scegli il disegno ---- */
@@ -6270,8 +6427,8 @@ function pvRighe(lista, col, titolo, aiuto, vuota, aggiungi, nomeRiga) {
     var campi = col.map(function (c) {
       if (c.k === 'ori') {
         return h('div', { class: 'pv-ori', role: 'group', 'aria-label': nomeRiga + ' ' + (i + 1) + ': come è messa' }, [
-          h('button', { class: 'btn piccolo', testid: 'pv-' + lista + '-' + i + '-o', 'aria-pressed': r.ori !== 'v' ? 'true' : 'false', text: 'Orizzontale', onclick: function () { r.ori = 'o'; disDisegna(); } }),
-          h('button', { class: 'btn piccolo', testid: 'pv-' + lista + '-' + i + '-v', 'aria-pressed': r.ori === 'v' ? 'true' : 'false', text: 'Verticale', onclick: function () { r.ori = 'v'; disDisegna(); } })
+          h('button', { class: 'btn piccolo', testid: 'pv-' + lista + '-' + i + '-o', 'aria-pressed': r.ori !== 'v' ? 'true' : 'false', text: 'Orizzontale', onclick: function () { r.ori = 'o'; pvDisegna(); } }),
+          h('button', { class: 'btn piccolo', testid: 'pv-' + lista + '-' + i + '-v', 'aria-pressed': r.ori === 'v' ? 'true' : 'false', text: 'Verticale', onclick: function () { r.ori = 'v'; pvDisegna(); } })
         ]);
       }
       var inp = pvIn(base + '.' + c.k, nomeRiga + ' ' + (i + 1) + ': ' + c.aria + ' in millimetri', { corto: true, dopo: (lista === 'fori' && (c.k === 'x' || c.k === 'y')) ? function () { delete r.ang; delete r.ox; delete r.oy; } : null });
@@ -6280,7 +6437,7 @@ function pvRighe(lista, col, titolo, aiuto, vuota, aggiungi, nomeRiga) {
     return h('div', { class: 'pv-riga-w' + (msg.length ? ' errore' : ''), 'data-campo': base, 'data-err': msg.length ? '1' : null }, [
       h('div', { class: 'pv-riga-l' }, [
         h('span', { class: 'pv-n', 'aria-hidden': 'true', text: String(i + 1) })].concat(campi, [
-        h('button', { class: 'btn piccolo', testid: 'pv-' + lista + '-togli-' + i, 'aria-label': 'Togli ' + nomeRiga.toLowerCase() + ' ' + (i + 1), text: 'Togli', onclick: function () { arr.splice(i, 1); disDisegna(); } })
+        h('button', { class: 'btn piccolo', testid: 'pv-' + lista + '-togli-' + i, 'aria-label': 'Togli ' + nomeRiga.toLowerCase() + ' ' + (i + 1), text: 'Togli', onclick: function () { arr.splice(i, 1); pvDisegna(); } })
       ])),
       msg.length ? h('p', { class: 'pv-err', role: 'alert', testid: 'pv-err-' + lista + '-' + i, text: msg.join(' ') }) : null
     ]);
@@ -6291,16 +6448,17 @@ function pvRighe(lista, col, titolo, aiuto, vuota, aggiungi, nomeRiga) {
     aiuto ? h('p', { class: 'pv-aiuto', text: aiuto }) : null,
     arr.length ? h('div', { class: 'pv-righe' }, righe) : h('p', { class: 'pv-aiuto', text: 'Nessuno per ora.' }),
     erLista ? h('p', { class: 'pv-err', role: 'alert', text: erLista }) : null,
-    h('button', { class: 'btn', testid: 'pv-' + lista + '-aggiungi', text: aggiungi, onclick: function () { arr.push(JSON.parse(JSON.stringify(vuota))); disDisegna(); var n = arr.length - 1; var primo = document.querySelector('[data-testid="pv-' + lista + '-' + n + '-' + col[0].k + '"]'); if (primo) primo.focus(); } })
+    h('button', { class: 'btn', testid: 'pv-' + lista + '-aggiungi', text: aggiungi, onclick: function () { arr.push(JSON.parse(JSON.stringify(vuota))); pvDisegna(); var n = arr.length - 1; var primo = document.querySelector('[data-testid="pv-' + lista + '-' + n + '-' + col[0].k + '"]'); if (primo) primo.focus(); } })
   ]);
 }
 
 /* ---- il modulo ---- */
 function disPassoPv() {
   var pv = pvS(), m = pv.modello, d = m ? pvDati() : null;
-  var kids = [h('p', { class: 'dis-sotto', text: 'Scegli il pezzo, scrivi le misure come sono sul tuo schizzo e premi «Genera». Ti preparo l\'anteprima con le quote, il 3D e i file per il laser. Niente esce dal computer.' })];
+  var tel = pvTel();
+  var kids = [h('p', { class: 'dis-sotto', text: tel ? 'Scegli il pezzo e scrivi le misure come sono sul tuo schizzo. Poi premi «Vedi il disegno»: controllo le misure e ti mostro il disegno con le quote.' : 'Scegli il pezzo, scrivi le misure come sono sul tuo schizzo e premi «Genera». Ti preparo l\'anteprima con le quote, il 3D e i file per il laser. Niente esce dal computer.' })];
   kids.push(h('div', { class: 'pv-modelli', role: 'group', 'aria-label': 'Che pezzo vuoi fare' }, PV_MODELLI.map(function (x) {
-    return h('button', { class: 'pv-modello', testid: 'pv-modello-' + x.id, 'aria-pressed': m === x.id ? 'true' : 'false', onclick: function () { pv.modello = x.id; pv.err = {}; pv.avvisi = []; pv.msg = ''; disDisegna(); } }, [pvIcona(x.id), h('span', { class: 'pv-m-nome', text: x.nome }), h('span', { class: 'pv-m-riga', text: x.riga })]);
+    return h('button', { class: 'pv-modello', testid: 'pv-modello-' + x.id, 'aria-pressed': m === x.id ? 'true' : 'false', onclick: function () { pv.modello = x.id; pv.err = {}; pv.avvisi = []; pv.msg = ''; pvDisegna(); } }, [pvIcona(x.id), h('span', { class: 'pv-m-nome', text: x.nome }), h('span', { class: 'pv-m-riga', text: x.riga })]);
   })));
   if (m) {
     var campi = [];
@@ -6335,7 +6493,7 @@ function disPassoPv() {
     }
     /* campi comuni */
     var chips = SPESSORI.map(function (s) {
-      return h('button', { class: 'btn piccolo dis-chip', testid: 'pv-sp-' + String(s).replace('.', '-'), 'aria-pressed': pv.sp === s ? 'true' : 'false', text: String(s).replace('.', ','), onclick: function () { pv.sp = s; pv.spStr = ''; delete pv.err.sp; disDisegna(); } });
+      return h('button', { class: 'btn piccolo dis-chip', testid: 'pv-sp-' + String(s).replace('.', '-'), 'aria-pressed': pv.sp === s ? 'true' : 'false', text: String(s).replace('.', ','), onclick: function () { pv.sp = s; pv.spStr = ''; delete pv.err.sp; pvDisegna(); } });
     });
     var libero = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', class: 'pv-in corto', testid: 'pv-sp-libero', 'aria-label': 'Altro spessore in millimetri', placeholder: 'Altro', value: pv.spStr || (pv.sp != null && SPESSORI.indexOf(pv.sp) === -1 ? pvTesto(pv.sp) : ''),
       oninput: function (ev) { pv.spStr = ev.target.value; var x = pvNumero(ev.target.value); pv.sp = x == null ? null : x; var g = ev.target.closest('.pv-campo'); if (g) { g.querySelectorAll('.dis-chip').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); }); } pvPulisciErr(ev.target, 'sp'); } });
@@ -6356,12 +6514,13 @@ function disPassoPv() {
         h('p', { class: 'pv-aiuto', text: 'Diventa il nome dei file: nome_LASER.dxf, nome_QUOTATO.dxf, nome_3D.step.' }),
         erNome ? h('p', { class: 'pv-err', role: 'alert', testid: 'pv-err-nome', text: erNome }) : null])
     ]));
-    kids.push(h('div', { class: 'pv-corpo' }, [h('div', { class: 'pv-campi' }, campi), h('div', { class: 'pv-figura' }, [pvFigura(m), pvFiguraLegenda(m)])]));
+    kids.push(h('div', { class: 'pv-corpo' }, [h('div', { class: 'pv-campi' }, campi), h('div', { class: 'pv-figura' }, [pvtFotoLato(pv), pvFigura(m), pvFiguraLegenda(m)])]));
   }
   /* pulsanti e messaggi */
   kids.push(h('div', { class: 'dis-scarica pv-azioni' }, [
-    h('button', { class: 'btn primary dis-grande', testid: 'pv-genera', onclick: function () { pvGenera(); } }, [icona('taglio', 24), 'Genera']),
-    h('button', { class: 'btn dis-grande', testid: 'pv-esempio', onclick: pvEsempio, text: 'Esempio' })
+    h('button', { class: 'btn primary dis-grande', testid: 'pv-genera', onclick: function () { pvGenera(); } }, [icona('taglio', 24), tel ? 'Vedi il disegno' : 'Genera']),
+    h('button', { class: 'btn dis-grande', testid: 'pv-esempio', onclick: pvEsempio, text: 'Esempio' }),
+    (!tel && pv.daTel && pv.fatto && !pv.daTelFatto) ? h('button', { class: 'btn dis-grande', testid: 'pv-segna-fatto', text: 'Segna come fatto', onclick: function () { var r = S.pezziTel.filter(function (x) { return x.id === pv.daTel; })[0]; if (r) pvtSegna(r, true); } }) : null
   ]));
   var nErr = Object.keys(pv.err).length;
   if (pv.msg) kids.push(h('p', { class: 'dis-box att', role: 'alert', testid: 'pv-msg', text: pv.msg }));
@@ -6378,7 +6537,7 @@ function pvCard() {
   return h('div', { class: 'pv-card', testid: 'pv-card' }, [
     h('p', { class: 'dis-zona-t', text: 'Non hai il file?' }),
     h('p', { class: 'muted', text: 'Scrivi le misure del tuo schizzo' }),
-    h('button', { class: 'btn primary dis-grande', testid: 'pv-apri', 'aria-expanded': pv.aperto ? 'true' : 'false', onclick: function () { pv.aperto = true; disDisegna(); var s = document.querySelector('[data-testid="dis-pv"]'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'start' }); } }, [icona('disegno', 24), 'Pezzo veloce: scrivi le misure'])
+    h('button', { class: 'btn primary dis-grande', testid: 'pv-apri', 'aria-expanded': pv.aperto ? 'true' : 'false', onclick: function () { pv.aperto = true; pvDisegna(); var s = document.querySelector('[data-testid="dis-pv"]'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'start' }); } }, [icona('disegno', 24), 'Pezzo veloce: scrivi le misure'])
   ]);
 }
 function pvEsempio() {
@@ -6387,7 +6546,7 @@ function pvEsempio() {
   pv.aperto = true; pv.modello = 'piastra'; pv.sp = 5; pv.spStr = ''; pv.nome = 'Piastra 240x110';
   pv.dati.piastra = { L: '240', H: '110', raggio: '', fori: [riga(10, 15), riga(230, 15), riga(10, 95), riga(230, 95)], ang: { d: '8', ox: '10', oy: '15' } };
   pv.err = {}; pv.avvisi = []; pv.msg = ''; pv.fatto = '';
-  disDisegna();
+  pvDisegna();
 }
 /* i 4 fori agli angoli: scrive le 4 righe a partire da L, H, Ø e offset */
 function pvAngoli() {
@@ -6397,11 +6556,11 @@ function pvAngoli() {
   ctrl('L', L, 'la lunghezza L'); ctrl('H', H, 'l\'altezza H'); ctrl('ang.d', dd, 'il diametro Ø'); ctrl('ang.ox', ox, 'l\'offset X'); ctrl('ang.oy', oy, 'l\'offset Y');
   if (!er.L && !er['ang.ox'] && ox * 2 > L + 1e-9) er['ang.ox'] = 'L\'offset X è troppo grande: i fori di sinistra e di destra si incrociano.';
   if (!er.H && !er['ang.oy'] && oy * 2 > H + 1e-9) er['ang.oy'] = 'L\'offset Y è troppo grande: i fori di sopra e di sotto si incrociano.';
-  if (Object.keys(er).length) { pv.err = er; pv.msg = ''; pv.avvisi = []; disDisegna(); pvVaiErrore(); return; }
+  if (Object.keys(er).length) { pv.err = er; pv.msg = ''; pv.avvisi = []; pvDisegna(); pvVaiErrore(); return; }
   pv.err = {};
   d.fori = d.fori.filter(function (r) { return !r.ang; });
   [[ox, oy], [L - ox, oy], [ox, H - oy], [L - ox, H - oy]].forEach(function (c) { d.fori.push({ d: pvTesto(dd), x: pvTesto(c[0]), y: pvTesto(c[1]), ang: true, ox: pvTesto(ox), oy: pvTesto(oy) }); });
-  disDisegna();
+  pvDisegna();
 }
 function pvVaiErrore() {
   setTimeout(function () {
@@ -6412,17 +6571,23 @@ function pvVaiErrore() {
   }, 0);
 }
 /* Genera: misure → DXF → motore di sempre (come se fosse un file caricato) */
-function pvGenera(opz) {
+function pvControlla() {
   var pv = pvS();
   pv.msg = ''; pv.fatto = '';
-  if (!pv.modello) { pv.err = {}; pv.avvisi = []; pv.msg = 'Prima scegli che pezzo vuoi fare: tocca uno dei riquadri qui sopra.'; disDisegna(); return false; }
+  if (!pv.modello) { pv.err = {}; pv.avvisi = []; pv.msg = 'Prima scegli che pezzo vuoi fare: tocca uno dei riquadri qui sopra.'; pvDisegna(); return null; }
   var er = {}, nome = String(pv.nome || '').trim();
   if (!nome) er.nome = 'Scrivi il nome del pezzo: diventa il nome dei file.';
   else if (/[\\/:*?"<>|]/.test(nome)) er.nome = 'Nel nome non si possono usare questi segni: \\ / : * ? " < > |';
   var R = DIS.pezzoVeloce(pv.modello, pvPerMotore());
   R.errori.forEach(function (e) { if (!er[e.campo]) er[e.campo] = e.msg; });
   pv.err = er; pv.avvisi = R.avvisi;
-  if (Object.keys(er).length) { disDisegna(); pvVaiErrore(); return false; }
+  if (Object.keys(er).length) { pvDisegna(); pvVaiErrore(); return null; }
+  return R;
+}
+function pvGenera(opz) {
+  var pv = pvS(), tel = pvTel(), R = pvControlla();
+  if (!R) return false;
+  var nome = String(pv.nome || '').trim();
   /* passa al motore come un DXF caricato */
   DS.errore = ''; DS.testo = R.dxf; DS.nome = 'Pezzo veloce: ' + nome; DS.base = disNomeFile(nome);
   DS.fattore = 1; DS.scelte = []; DS.impPieghe = {}; DS.esiti = {}; DS.soglia = null; DS.letto = null;
@@ -6431,10 +6596,11 @@ function pvGenera(opz) {
   var P = disPieghe();
   P.forEach(function (p, i) { var imp = DS.impPieghe[p.k]; if (imp && R.pieghe[i]) { imp.angolo = R.pieghe[i].angolo; imp.raggio = R.pieghe[i].raggio; imp.verso = 'su'; } });
   disRicontrolla();
-  pv.fatto = 'Fatto: ' + R.riepilogo + ' Sotto trovi il controllo, il 3D e i file da scaricare.';
-  disDisegna();
-  disAggiorna3D();
-  if (!(opz && opz.senzaScroll)) { var s = document.querySelector('[data-testid="dis-passo-2"]'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'start' }); }
+  pv.fatto = 'Fatto: ' + R.riepilogo + (tel ? ' Guarda il disegno qui sotto: se è giusto premi «Salva per il computer».' : ' Sotto trovi il controllo, il 3D e i file da scaricare.');
+  pvDisegna();
+  if (!tel) disAggiorna3D();
+  if (tel) { setTimeout(function () { var e = document.querySelector('[data-testid="pvt-anteprima"]'); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'start' }); }, 0); }
+  else if (!(opz && opz.senzaScroll)) { var s = document.querySelector('[data-testid="dis-passo-2"]'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'start' }); }
   return true;
 }
 /* Pieghe di un pezzo veloce: sono già calcolate dalle misure, qui si leggono soltanto */
@@ -6453,9 +6619,1096 @@ function disPasso4Pv(P) {
   return disPasso(4, 'Pieghe', kids);
 }
 
+/* ============ Pezzo veloce dal telefono: foto + misure → salvato per il computer ============
+   Si salvano solo i parametri (forma, misure come scritte, spessore, materiale, nome) in officina_pezzi_telefono,
+   più il percorso della foto nel bucket privato. Nessun file DXF nel database. Il pannello non legge la foto. */
+var PT = { foto: null, lavoroId: '', da: 'oggi', salvato: null, root: null, errFoto: '', occupato: false };
+S.pezziTel = []; S.pezziTelJson = '';
+function pvDisegna() { if (S.view === 'pvtel') disegnaPvTel(); else disDisegna(); }
+function pvTel() { return S.view === 'pvtel'; }
+
+function apriPvTel(o) {
+  o = o || {};
+  if (PT.foto && PT.foto.url) { try { URL.revokeObjectURL(PT.foto.url); } catch (e) {} }
+  PT.foto = null; PT.salvato = null; PT.errFoto = ''; PT.lavoroId = o.lavoroId || '';
+  if (S.view !== 'pvtel') PT.da = FOGLI.indexOf(S.view) === -1 ? S.view : (S.baseView || 'oggi');
+  DS.pv = null; DS.A = null; DS.nome = ''; DS.testo = null; DS.extra = null; DS.pvOrigine = false; DS.C = null;
+  pvS().aperto = true;
+  PT.root = null;
+  go('pvtel');
+  if (o.file) pvtImposta(o.file);
+}
+async function pvtImposta(file) {
+  PT.errFoto = '';
+  try {
+    var blob = await riduciFoto(file);
+    if (PT.foto && PT.foto.url) { try { URL.revokeObjectURL(PT.foto.url); } catch (e) {} }
+    PT.foto = { blob: blob, url: URL.createObjectURL(blob) };
+  } catch (e) { PT.errFoto = 'Non riesco a leggere questa foto. Riprova con un\'altra.'; }
+  if (S.view === 'pvtel') disegnaPvTel();
+}
+function pvtFileDaEvento(ev) {
+  var cd = ev.clipboardData; if (!cd) return null;
+  var f = null;
+  if (cd.files && cd.files.length) for (var i = 0; i < cd.files.length; i++) if (/^image\//.test(cd.files[i].type)) { f = cd.files[i]; break; }
+  if (!f && cd.items) for (var j = 0; j < cd.items.length; j++) if (cd.items[j].kind === 'file' && /^image\//.test(cd.items[j].type)) { f = cd.items[j].getAsFile(); break; }
+  return f;
+}
+document.addEventListener('paste', function (ev) {
+  if (S.view !== 'pvtel' || PT.foto || PT.salvato) return;
+  var f = pvtFileDaEvento(ev); if (!f) return;
+  ev.preventDefault(); pvtImposta(f);
+});
+
+function viewPvTel() {
+  if (!PT.root) PT.root = h('div', { class: 'pvt', testid: 'pvt' });
+  disegnaPvTel();
+  return PT.root;
+}
+/* foto grande a tutto schermo: due dita per ingrandire, un tocco per passare da «adatta» a «grandezza vera» */
+function mostraFotoGrande(url, titolo) {
+  var prev = document.activeElement, reale = false;
+  function chiudi() { document.removeEventListener('keydown', tasto, true); ov.remove(); if (prev && prev.focus) { try { prev.focus(); } catch (e) {} } }
+  function tasto(ev) { if (ev.key === 'Escape') { ev.preventDefault(); chiudi(); } }
+  var img = h('img', { class: 'ca-ant-img', alt: titolo || 'Foto dello schizzo', testid: 'foto-grande-img', onclick: function () { reale = !reale; img.classList.toggle('reale', reale); } });
+  img.src = url;
+  var ov = h('div', { class: 'ca-ant pvt-gr', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Foto ingrandita', testid: 'foto-grande' }, [
+    h('div', { class: 'ca-ant-testa' }, [h('strong', { text: titolo || 'Foto dello schizzo' }), h('button', { class: 'btn primary', testid: 'foto-grande-chiudi', text: 'Chiudi', onclick: chiudi })]),
+    h('div', { class: 'ca-ant-corpo' }, img),
+    h('p', { class: 'ca-ant-nota', text: 'Due dita per ingrandire. Un tocco sulla foto: grandezza vera / adatta allo schermo.' })
+  ]);
+  document.addEventListener('keydown', tasto, true);
+  document.body.append(ov);
+  ov.querySelector('button').focus();
+}
+function pvtFotoBox() {
+  var kids = [h('h2', { text: 'La foto dello schizzo' })];
+  if (PT.foto) {
+    kids.push(h('button', { class: 'pvt-img-btn', testid: 'pvt-foto-grande', 'aria-label': 'Ingrandisci la foto a tutto schermo', onclick: function () { mostraFotoGrande(PT.foto.url); } }, h('img', { class: 'pvt-img', src: PT.foto.url, alt: 'Foto dello schizzo' })));
+    kids.push(h('div', { class: 'pvt-az' }, [
+      h('button', { class: 'btn', testid: 'pvt-ingrandisci', text: 'Ingrandisci', onclick: function () { mostraFotoGrande(PT.foto.url); } }),
+      h('button', { class: 'btn', testid: 'pvt-cambia-foto', text: 'Cambia foto', onclick: function () { PT.foto = null; disegnaPvTel(); } })]));
+  } else {
+    var inp = h('input', { type: 'file', accept: 'image/*', class: 'dis-nascosto', testid: 'pvt-file', 'aria-label': 'Scegli la foto dello schizzo', onchange: function (ev) { var f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) pvtImposta(f); } });
+    var zona = h('div', { class: 'pvt-incolla', contenteditable: 'true', inputmode: 'none', role: 'textbox', tabindex: '0', 'aria-label': 'Incolla la foto qui', spellcheck: 'false', testid: 'pvt-incolla' }, [h('span', { contenteditable: 'false', text: 'Incolla la foto' })]);
+    zona.addEventListener('paste', function (ev) { var f = pvtFileDaEvento(ev); ev.preventDefault(); ev.stopPropagation(); if (f) pvtImposta(f); });
+    zona.addEventListener('beforeinput', function (ev) { if (ev.inputType !== 'insertFromPaste') ev.preventDefault(); });
+    kids.push(h('p', { class: 'dis-riga', text: 'Hai già la foto su WhatsApp? Condividila al pannello e tocca «Pezzo veloce». Oppure scegli o incolla la foto qui.' }));
+    kids.push(h('button', { class: 'btn primary dis-grande blocco', testid: 'pvt-scegli', onclick: function () { inp.click(); } }, [icona('file', 24), 'Scegli foto']));
+    kids.push(zona); kids.push(inp);
+    kids.push(h('p', { class: 'dis-riga', text: 'Per incollare: tieni premuto nel riquadro e scegli «Incolla».' }));
+    kids.push(h('p', { class: 'dis-riga', text: 'Senza foto si può fare lo stesso: scrivi le misure qui sotto.' }));
+  }
+  if (PT.errFoto) kids.push(h('p', { class: 'dis-box err', role: 'alert', testid: 'pvt-errfoto', text: PT.errFoto }));
+  return h('section', { class: 'dk-card pvt-foto', testid: 'pvt-foto' }, kids);
+}
+function pvtLavoroBox() {
+  var att = S.lavori.filter(function (l) { return lavoroAttivo(l); }).sort(cmpScadenza);
+  var sel = h('select', { class: 'sel-cliente', id: 'pvt-lavoro', testid: 'pvt-lavoro', 'aria-label': 'Collega a un lavoro', onchange: function (ev) { PT.lavoroId = ev.target.value; } },
+    [h('option', { value: '' }, 'Nessun lavoro')].concat(att.map(function (l) { var o = h('option', { value: l.id }, l.cliente + ' — ' + l.titolo); if (l.id === PT.lavoroId) o.selected = true; return o; })));
+  return h('section', { class: 'dk-card pvt-lavoro' }, [h('label', { class: 'dis-etich', for: 'pvt-lavoro', text: 'Collega a un lavoro (facoltativo)' }), sel]);
+}
+function pvtAnteprima() {
+  var A = DS.A;
+  return h('section', { class: 'dk-card pvt-ante', testid: 'pvt-anteprima' }, [
+    h('h2', { text: 'Il disegno con le quote' }),
+    h('p', { class: 'dis-ingombro', testid: 'pvt-ingombro' }, [h('span', { class: 'muted', text: 'Ingombro ' }), h('strong', { text: disFmt(A.L) + ' × ' + disFmt(A.H) + ' mm' })]),
+    disSvg(),
+    h('p', { class: 'dis-riga', text: 'Le quote sono i numeri che hai scritto tu. Il 3D e i file per il laser si fanno dal computer.' })
+  ]);
+}
+function disegnaPvTel() {
+  if (!PT.root) return;
+  var y = window.scrollY, pv = pvS();
+  var kids = [
+    h('button', { class: 'link indietro', testid: 'pvt-indietro', onclick: function () { go(PT.da || 'oggi'); } }, [icona('indietro', 22), 'Indietro']),
+    h('h1', { text: 'Pezzo veloce dalla foto' }),
+    h('p', { class: 'muted', text: 'Guarda lo schizzo, scegli la forma e scrivi le misure. Le misure le scrivi tu: il pannello non legge la foto.' })
+  ];
+  if (PT.salvato) {
+    kids.push(h('div', { class: 'dk-card pvt-salvato', testid: 'pvt-salvato', role: 'status' }, [
+      h('h2', { text: 'Salvato per il computer ✓' }),
+      h('p', { text: '«' + PT.salvato.nome + '» è nella lista «Pezzi preparati dal telefono», nella sezione Disegni del computer. Lì premi «Genera» e fai i file per il laser.' }),
+      h('button', { class: 'btn primary dis-grande blocco', testid: 'pvt-altro', text: 'Fai un altro pezzo', onclick: function () { apriPvTel({ lavoroId: PT.lavoroId }); } }),
+      h('button', { class: 'btn dis-grande blocco', style: 'margin-top:10px', testid: 'pvt-torna', text: 'Torna indietro', onclick: function () { go(PT.da || 'oggi'); } })
+    ]));
+  } else {
+    kids.push(pvtFotoBox(), pvtLavoroBox(), disPassoPv());
+    if (DS.A && pv.fatto && !Object.keys(pv.err).length) kids.push(pvtAnteprima());
+    kids.push(h('section', { class: 'dk-card pvt-salva' }, [
+      h('button', { class: 'btn primary dis-grande blocco', testid: 'pvt-salva', disabled: PT.occupato ? true : null, onclick: salvaPvTel }, [icona('spunta', 24), 'Salva per il computer']),
+      h('p', { class: 'dis-riga', text: 'Salvo solo le misure (e la foto). I file per il laser si fanno dal computer.' })
+    ]));
+    if (PT.foto) kids.push(h('button', { class: 'btn primary pvt-flot', testid: 'pvt-flot', 'aria-label': 'Guarda la foto a tutto schermo', onclick: function () { mostraFotoGrande(PT.foto.url); } }, [icona('file', 22), 'Foto']));
+  }
+  PT.root.replaceChildren.apply(PT.root, kids);
+  window.scrollTo(0, y);
+}
+async function salvaPvTel() {
+  if (PT.occupato || S.busy) return;
+  var pv = pvS(), R = pvControlla(); if (!R) return;
+  PT.occupato = true; disegnaPvTel();
+  var percorso = null;
+  try {
+    var rs = await sb.auth.getSession(), uid = rs.data.session.user.id;
+    if (PT.foto) {
+      mostraProgresso('Carico la foto…');
+      percorso = uid + '/pezzi/' + uuid4() + '.jpg';
+      var up = await sb.storage.from(BUCKET).upload(percorso, PT.foto.blob, { contentType: 'image/jpeg', upsert: false });
+      if (up.error) throw up.error;
+    }
+    var rec = { modello: pv.modello, nome: String(pv.nome).trim(), spessore: pv.sp, materiale: pv.materiale || null, dati: JSON.parse(JSON.stringify(pv.dati[pv.modello])), lavoro_id: PT.lavoroId || null, foto_percorso: percorso };
+    var ins = await sb.from('officina_pezzi_telefono').insert(rec);
+    if (ins.error) throw ins.error;
+    nascondiProgresso();
+    PT.salvato = { nome: rec.nome };
+    showSaved('Salvato per il computer ✓');
+    pvtCarica();
+  } catch (e) {
+    nascondiProgresso();
+    if (percorso) { try { await sb.storage.from(BUCKET).remove([percorso]); } catch (e2) {} }
+    showError('Non è stato salvato. ' + errText(e));
+  }
+  PT.occupato = false;
+  if (S.view === 'pvtel') disegnaPvTel();
+}
+
+/* ---- Sul computer: «Pezzi preparati dal telefono» ---- */
+async function pvtCarica() {
+  if (!sb || S.screen !== 'app') return;
+  try {
+    var r = await sb.from('officina_pezzi_telefono').select('*').order('creato', { ascending: false }).limit(200);
+    if (r.error) throw r.error;
+    var nuovo = JSON.stringify(r.data || []);
+    if (nuovo === S.pezziTelJson) return;
+    S.pezziTelJson = nuovo; S.pezziTel = r.data || [];
+    if (S.view === 'disegni' && MQ.matches && DS.root) disDisegna();
+    else if (S.view === 'oggi' && MQ.matches && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))) render();
+  } catch (e) {}
+}
+function pvtRiassunto(r) {
+  var d = r.dati || {}, m = PV_MODELLI.filter(function (x) { return x.id === r.modello; })[0], t = m ? m.nome : r.modello, mis = '';
+  if (r.modello === 'piastra' || r.modello === 'asole') mis = d.L + ' × ' + d.H;
+  else if (r.modello === 'flangia') mis = 'Ø ' + d.De;
+  else if (r.modello === 'staffaL') mis = 'lati ' + d.A + ' e ' + d.B + ', largh. ' + d.W;
+  else mis = 'lati ' + d.A + ', ' + d.B + ' e ' + d.C + ', largh. ' + d.W;
+  return t + ' · ' + mis + ' mm' + (r.spessore != null ? ' · spessore ' + String(r.spessore).replace('.', ',') + ' mm' : '') + (r.materiale ? ' · ' + r.materiale : '');
+}
+async function pvtSegna(r, fatto) {
+  try {
+    var u = await sb.from('officina_pezzi_telefono').update({ stato: fatto ? 'fatto' : 'da_fare', fatto_il: fatto ? new Date().toISOString() : null }).eq('id', r.id);
+    if (u.error) throw u.error;
+    showSaved(fatto ? 'Segnato come fatto ✓' : 'Rimesso da fare ✓');
+    if (DS.pv && DS.pv.daTel === r.id && fatto) DS.pv.daTelFatto = true;
+    S.pezziTelJson = ''; await pvtCarica(); if (S.view === 'disegni') disDisegna();
+  } catch (e) { showError('Non è stato salvato. ' + errText(e)); }
+}
+function pvtApriPc(r) {
+  DS.pv = null; var pv = pvS();
+  pv.aperto = true; pv.modello = r.modello; pv.sp = r.spessore == null ? null : Number(r.spessore); pv.spStr = ''; pv.materiale = r.materiale || ''; pv.nome = r.nome;
+  pv.dati = {}; pv.dati[r.modello] = Object.assign(pvDatiVuoti(r.modello), JSON.parse(JSON.stringify(r.dati || {})));
+  pv.daTel = r.id; pv.daTelFatto = r.stato === 'fatto'; pv.foto = r.foto_percorso || null; pv.err = {}; pv.avvisi = []; pv.msg = ''; pv.fatto = '';
+  DS.A = null; DS.nome = ''; DS.testo = null; DS.extra = null; DS.pvOrigine = false; DS.C = null;
+  disDisegna();
+  var s = document.querySelector('[data-testid="dis-pv"]'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'start' });
+}
+async function pvtFotoGrandePc(percorso, titolo) {
+  try { await firmaUrls([percorso]); if (urlCache[percorso]) mostraFotoGrande(urlCache[percorso].url, titolo); } catch (e) { showError('Non riesco ad aprire la foto.'); }
+}
+function pvtVoce(r) {
+  return h('article', { class: 'pvt-voce', testid: 'pvt-voce', 'data-stato': r.stato, 'data-id': r.id }, [
+    r.foto_percorso ? h('button', { class: 'pvt-mini-btn', testid: 'pvt-voce-foto', 'aria-label': 'Ingrandisci la foto di ' + r.nome, onclick: function () { pvtFotoGrandePc(r.foto_percorso, r.nome); } }, imgFoto(r.foto_percorso, 'pvt-mini', 'Foto dello schizzo')) : h('span', { class: 'pvt-mini senza', text: 'Senza foto' }),
+    h('div', { class: 'pvt-voce-corpo' }, [
+      h('p', { class: 'pvt-voce-nome', testid: 'pvt-voce-nome', text: r.nome }),
+      h('p', { class: 'dis-riga', testid: 'pvt-voce-misure', text: pvtRiassunto(r) }),
+      h('p', { class: 'dis-riga', text: 'Preparato dal telefono ' + tempoRel(r.creato) + (r.lavoro_id && lavoroDi(r.lavoro_id) ? ' · lavoro: ' + lavoroDi(r.lavoro_id).cliente + ' — ' + lavoroDi(r.lavoro_id).titolo : '') }),
+      h('div', { class: 'ca-azioni' }, r.stato === 'fatto'
+        ? [h('button', { class: 'btn piccolo', testid: 'pvt-rimetti', text: 'Rimetti da fare', onclick: function () { pvtSegna(r, false); } })]
+        : [h('button', { class: 'btn piccolo primary', testid: 'pvt-apri-pc', text: 'Apri in Pezzo veloce', onclick: function () { pvtApriPc(r); } }),
+           h('button', { class: 'btn piccolo', testid: 'pvt-fatto', text: 'Segna come fatto', onclick: function () { pvtSegna(r, true); } })])
+    ])
+  ]);
+}
+function disPassoTel() {
+  var da = S.pezziTel.filter(function (r) { return r.stato !== 'fatto'; }), fatti = S.pezziTel.filter(function (r) { return r.stato === 'fatto'; });
+  if (!S.pezziTel.length) return null;
+  var kids = [h('p', { class: 'dis-sotto', text: 'Pezzi che hai scritto dal telefono. Apri uno: il Pezzo veloce si compila da solo, con la foto accanto. Poi premi «Genera».' })];
+  kids.push(da.length ? h('div', { class: 'ca-lista', testid: 'pvt-elenco' }, da.map(pvtVoce)) : h('p', { class: 'dis-riga', testid: 'pvt-niente', text: 'Niente da fare ✓' }));
+  if (fatti.length) kids.push(h('details', { class: 'dis-avanzate', testid: 'pvt-fatti' }, [h('summary', { text: 'Già fatti (' + fatti.length + ')' }), h('div', { class: 'ca-lista' }, fatti.map(pvtVoce))]));
+  return h('section', { class: 'dk-card dis-passo', testid: 'dis-tel' }, [
+    h('h2', { class: 'dis-titolo' }, [h('span', { class: 'dis-num', 'aria-hidden': 'true' }, icona('nota', 20)), h('span', { text: 'Pezzi preparati dal telefono (' + da.length + ' da fare)' })]),
+    kids
+  ]);
+}
+/* foto accanto al modulo, sul computer */
+function pvtFotoLato(pv) {
+  if (!pv.foto) return null;
+  var im = imgFoto(pv.foto, 'pvt-lato-img', 'Foto dello schizzo');
+  return h('div', { class: 'pvt-lato', testid: 'pvt-lato' }, [h('button', { class: 'pvt-mini-btn', testid: 'pvt-lato-btn', 'aria-label': 'Ingrandisci la foto', onclick: function () { pvtFotoGrandePc(pv.foto, pv.nome); } }, im), h('p', { class: 'dis-riga', text: 'La foto del telefono. Tocca per ingrandire.' })]);
+}
+
 /* un file trascinato fuori dalla zona non deve aprirsi nel browser */
 document.addEventListener('dragover', function (ev) { if (S.view === 'disegni') ev.preventDefault(); });
 document.addEventListener('drop', function (ev) { if (S.view === 'disegni' && !(ev.target && ev.target.closest && ev.target.closest('.dis-zona'))) ev.preventDefault(); });
+
+/* ============ Cartelle: le cartelle Laser sul server e sul PC del laser (solo lettura, solo PC) ============
+   Il pannello LEGGE soltanto: showDirectoryPicker({mode:'read'}), nessun createWritable, nessun removeEntry,
+   nessun getFileHandle({create:true}). Si possono collegare fino a 3 cartelle, ognuna con la sua etichetta.
+   L'elenco dei file sta SOLO in IndexedDB di questo browser: niente Supabase, niente rete. */
+ICONE.cartella = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z';
+var CA_EXT = { dwg: 'dwg', dxf: 'dxf', jpg: 'jpg', jpeg: 'jpg', png: 'png', pdf: 'pdf', nc: 'nc' };
+var CA_PAG = 30;
+var CA_MAX = 3;
+var CA_ETICHETTE = ['Server', 'PC laser', 'Cartella 3'];
+var K_CA_FONTI = 'officina_cartelle_fonti';
+var CA_DIR_SALTA = /^[.$~]|^(system volume information|@eadir|#recycle|#snapshot|recycler|\$recycle\.bin|lost\+found|found\.\d+)$/i;
+var CA_GENERICA = /^(nuova cartella|new folder|varie|vari|altro|altri|misc|prova|prove|temp|tmp|da ordinare|da sistemare|da smistare|senza nome|vecchi|old|disegni vari|disegni sparsi)( \d+)?$/;
+var CA = {
+  root: null, fonti: [], righe: [], lista: [], ordNome: [], ordData: [], ris: null,
+  tab: 'cartelle', q: '', fmt: 'tutti', ord: 'nome', sparsi: false, senzaNc: false, fonteFiltro: 'tutte', fonteSel: null, path: [],
+  mostra: CA_PAG, mostraC: CA_PAG, mostraF: CA_PAG, caricaP: null, pronto: false, deb: null, inp: null, inpNuova: null, nuovaEt: '',
+  elStato: null, elBarra: null, elCorpo: null
+};
+
+/* ---- Normalizzazione: minuscole, accenti, _ - . e spazi, misure equivalenti ---- */
+function caNorm(s) {
+  s = String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  s = s.replace(/[ø⌀∅]/g, ' diam ');
+  s = s.replace(/\bdiametro\b|\bdiam\b\.?/g, ' diam ').replace(/\bd\.\s*(?=\d)/g, ' diam ');
+  s = s.replace(/(?<![\d\/-])(\d{1,2})[\/-](\d{1,2})(?![\d\/-])/g, '$1/$2');   /* 1/2 = 1-2 */
+  s = s.replace(/(\d)[.,](?=\d)/g, '$1,');                                      /* 2.5 = 2,5 */
+  s = s.replace(/(\d)\s*(?:"|''|”|″|’’|‘‘|´´|``)/g, '$1 pol ').replace(/(\d)in\b/g, '$1 pol ');
+  s = s.replace(/\b(?:pollici|pollice|poll|pol|inches|inch)\b/g, ' pol ');
+  s = s.replace(/[^a-z0-9,\/]+/g, ' ').replace(/(?<!\d),|,(?!\d)/g, ' ').replace(/(?<!\d)\/|\/(?!\d)/g, ' ');
+  s = s.replace(/([a-z])(\d)/g, '$1 $2').replace(/(\d)([a-z])/g, '$1 $2');
+  return s.replace(/\s+/g, ' ').trim();
+}
+function caTokens(q) {
+  var n = caNorm(q); if (!n) return [];
+  return n.split(' ').map(function (t) { return { t: t, num: /^\d[\d,\/]*$/.test(t), pat: ' ' + t + ' ' }; });
+}
+function caHa(s, tk) { return tk.num ? s.indexOf(tk.pat) >= 0 : s.indexOf(tk.t) >= 0; }
+function caTutte(s, tks) { for (var i = 0; i < tks.length; i++) if (!caHa(s, tks[i])) return false; return true; }
+
+/* ---- Memoria del browser (IndexedDB: collegamenti delle cartelle e indici) ---- */
+function caDb() {
+  return new Promise(function (ok, ko) {
+    try {
+      var r = indexedDB.open('officina-cartelle', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('dati'); };
+      r.onsuccess = function () { ok(r.result); };
+      r.onerror = function () { ko(r.error); };
+    } catch (e) { ko(e); }
+  });
+}
+async function caLeggi(k) {
+  try {
+    var db = await caDb();
+    return await new Promise(function (ok) {
+      try { var q = db.transaction('dati', 'readonly').objectStore('dati').get(k); q.onsuccess = function () { db.close(); ok(q.result || null); }; q.onerror = function () { db.close(); ok(null); }; }
+      catch (e) { db.close(); ok(null); }
+    });
+  } catch (e) { return null; }
+}
+async function caScrivi(k, v) {
+  try {
+    var db = await caDb();
+    await new Promise(function (ok) {
+      try { var tx = db.transaction('dati', 'readwrite'); if (v === null) tx.objectStore('dati').delete(k); else tx.objectStore('dati').put(v, k); tx.oncomplete = function () { db.close(); ok(); }; tx.onerror = tx.onabort = function () { db.close(); ok(); }; }
+      catch (e) { db.close(); ok(); }
+    });
+  } catch (e) {}
+}
+function caCede() { return new Promise(function (r) { if (window.requestIdleCallback) window.requestIdleCallback(function () { r(); }, { timeout: 40 }); else setTimeout(r, 0); }); }
+function caSalvaMeta() { lsSet(K_CA_FONTI, JSON.stringify(CA.fonti.map(function (f) { return { id: f.id, et: f.et, base: f.base }; }))); }
+function caFonte(id) { for (var i = 0; i < CA.fonti.length; i++) if (CA.fonti[i].id === id) return CA.fonti[i]; return null; }
+function caNuovaFonte(id, et) { return { id: id, et: et, base: '', handle: null, perm: null, doc: null, righe: [], dirs: new Map(), scan: null, msg: '', msgErr: false, progEl: null }; }
+function caEtichettaLibera() {
+  for (var i = 0; i < CA_ETICHETTE.length; i++) if (!CA.fonti.some(function (f) { return f.et.toLowerCase() === CA_ETICHETTE[i].toLowerCase(); })) return CA_ETICHETTE[i];
+  return 'Cartella ' + (CA.fonti.length + 1);
+}
+function caIdLibero() { var ids = ['a', 'b', 'c']; for (var i = 0; i < ids.length; i++) if (!caFonte(ids[i])) return ids[i]; return null; }
+function caMulti() { return CA.fonti.length > 1; }
+function caHaIndice() { return CA.fonti.some(function (f) { return !!f.doc; }); }
+function caScansionando() { return CA.fonti.some(function (f) { return !!f.scan; }); }
+
+/* ---- Indice in memoria: righe e cartelle di una fonte, poi tutte insieme ---- */
+async function caCostruisciFonte(f, doc) {
+  var L = doc.righe, out = new Array(L.length), info = new Map();
+  function dirInfo(m) {
+    if (m === '') return { np: ' ', gen: false };
+    var x = info.get(m); if (x) return x;
+    var k = m.lastIndexOf('/'), pr = dirInfo(k < 0 ? '' : m.slice(0, k)), nome = k < 0 ? m : m.slice(k + 1), nn = caNorm(nome);
+    x = { np: pr.np + nn + ' ', gen: pr.gen || CA_GENERICA.test(nn) };
+    info.set(m, x); return x;
+  }
+  var dirs = new Map();
+  function cartella(p) {
+    var d = dirs.get(p); if (d) return d;
+    var k = p.lastIndexOf('/'), nome = p === '' ? (doc.radice || 'Laser') : (k < 0 ? p : p.slice(k + 1));
+    d = { p: p, nome: nome, nn: ' ' + caNorm(nome) + ' ', np: dirInfo(p).np, liv: p === '' ? 0 : p.split('/').length, cont: { dwg: 0, dxf: 0, jpg: 0, nc: 0, altro: 0, tot: 0 }, sub: [], file: [], par: null, fo: f };
+    dirs.set(p, d);
+    if (p !== '') { d.par = cartella(k < 0 ? '' : p.slice(0, k)); d.par.sub.push(d); }
+    return d;
+  }
+  cartella('');
+  (doc.dirs || []).forEach(function (p) { cartella(p); });
+  for (var i = 0; i < L.length; i++) {
+    var a = L[i], rel = a[1], k = rel.lastIndexOf('/'), m = k < 0 ? '' : rel.slice(0, k), nome = a[0];
+    var pt = nome.lastIndexOf('.'), ext = CA_EXT[(pt >= 0 ? nome.slice(pt + 1) : '').toLowerCase()] || 'altro';
+    var inf = dirInfo(m), nn = ' ' + caNorm(nome) + ' ';
+    var r = { n: nome, r: rel, m: m, e: ext, f: ext === 'dwg' || ext === 'dxf' || ext === 'jpg' || ext === 'nc' ? ext : 'altro', s: a[2], t: a[3], nn: nn, np: inf.np + nn.slice(1), sp: m === '' || inf.gen,
+      bn: (pt > 0 ? nome.slice(0, pt) : nome).toLowerCase(), fo: f, dis: null, nc: null, altri: null };
+    out[i] = r;
+    var d = cartella(m); d.file.push(r);
+    for (var q = d; q; q = q.par) { q.cont[r.f]++; q.cont.tot++; }
+    if (i % 4000 === 3999) await caCede();
+  }
+  var cmp = function (x, y) { return x.nn < y.nn ? -1 : x.nn > y.nn ? 1 : 0; };
+  dirs.forEach(function (d) { d.sub.sort(cmp); d.file.sort(cmp); });
+  f.doc = doc; f.righe = out; f.dirs = dirs;
+}
+/* tutte le fonti insieme: ordinamenti, programma laser ↔ disegno, file presenti in più cartelle */
+function caUnisci() {
+  var tutte = [], cmp = function (x, y) { return x.nn < y.nn ? -1 : x.nn > y.nn ? 1 : 0; };
+  CA.fonti.forEach(function (f) { for (var i = 0; i < f.righe.length; i++) tutte.push(f.righe[i]); });
+  tutte.forEach(function (r) { r.dis = null; r.nc = null; r.altri = null; });
+  var perCart = new Map(), perRel = new Map(), perBase = new Map();
+  tutte.forEach(function (r) {
+    if (r.e !== 'dxf' && r.e !== 'dwg') return;
+    var k = r.fo.id + '\n' + r.m + '\n' + r.bn, x = perCart.get(k);
+    if (!x || (r.e === 'dxf' && x.e !== 'dxf')) perCart.set(k, r);
+    var k2 = r.m + '\n' + r.bn; if (!perRel.has(k2)) perRel.set(k2, []); perRel.get(k2).push(r);
+    if (!perBase.has(r.bn)) perBase.set(r.bn, []); perBase.get(r.bn).push(r);
+  });
+  tutte.forEach(function (nc) {
+    if (nc.e !== 'nc') return;
+    /* 1) stessa cartella della stessa fonte; 2) altra fonte, stessa cartella; 3) altra fonte, stesso nome base e un solo disegno con quel nome */
+    var d = perCart.get(nc.fo.id + '\n' + nc.m + '\n' + nc.bn);
+    if (!d) { var l2 = (perRel.get(nc.m + '\n' + nc.bn) || []).filter(function (x) { return x.fo !== nc.fo; }); if (l2.length) d = l2.filter(function (x) { return x.e === 'dxf'; })[0] || l2[0]; }
+    if (!d) { var l3 = (perBase.get(nc.bn) || []); var uniche = {}; l3.forEach(function (x) { uniche[x.fo.id + '\n' + x.m] = x; }); var ch = Object.keys(uniche); if (ch.length === 1 && uniche[ch[0]].fo !== nc.fo) d = uniche[ch[0]]; }
+    if (d) { nc.dis = d; if (!d.nc) d.nc = nc; }
+  });
+  if (CA.fonti.length > 1) {
+    var dup = new Map();
+    tutte.forEach(function (r) { var k = r.n.toLowerCase() + '|' + r.s; var l = dup.get(k); if (!l) dup.set(k, l = []); l.push(r); });
+    dup.forEach(function (l) {
+      if (l.length < 2) return;
+      l.forEach(function (r) { var altri = []; l.forEach(function (x) { if (x.fo !== r.fo && altri.indexOf(x.fo) < 0) altri.push(x.fo); }); if (altri.length) r.altri = altri; });
+    });
+  }
+  CA.righe = tutte;
+  CA.ordNome = tutte.slice().sort(cmp);
+  CA.ordData = tutte.slice().sort(function (x, y) { return y.t - x.t || cmp(x, y); });
+  CA.lista = [];
+  CA.fonti.forEach(function (f) { f.dirs.forEach(function (d) { if (d.p !== '') CA.lista.push(d); }); });
+  CA.lista.sort(cmp);
+}
+
+function caAzzera() {
+  CA.root = null; CA.fonti = []; CA.righe = []; CA.lista = []; CA.ordNome = []; CA.ordData = []; CA.ris = null;
+  CA.caricaP = null; CA.pronto = false; CA.q = ''; CA.path = []; CA.fonteSel = null; CA.tab = 'cartelle'; CA.fonteFiltro = 'tutte';
+}
+/* ---- Caricamento all'apertura ---- */
+function caAvvia() {
+  if (CA.caricaP || !disHaCartelle()) return CA.caricaP;
+  CA.caricaP = (async function () {
+    try {
+      var meta = []; try { meta = JSON.parse(lsGet(K_CA_FONTI) || '[]'); } catch (e) {}
+      for (var i = 0; i < meta.length && CA.fonti.length < CA_MAX; i++) {
+        var m = meta[i]; if (!m || !/^[abc]$/.test(m.id) || caFonte(m.id)) continue;
+        var f = caNuovaFonte(m.id, String(m.et || 'Cartella')); f.base = String(m.base || '');
+        f.handle = await caLeggi('handle-' + m.id);
+        var doc = await caLeggi('indice-' + m.id);
+        if (doc && doc.righe) await caCostruisciFonte(f, doc);
+        CA.fonti.push(f);
+        await caControllaPerm(f);
+      }
+      caUnisci();
+    } catch (e) {}
+    CA.pronto = true;
+    caDisegnaTutto();
+  })();
+  return CA.caricaP;
+}
+async function caControllaPerm(f) {
+  f.perm = null;
+  try { if (f.handle && f.handle.queryPermission) f.perm = await f.handle.queryPermission({ mode: 'read' }); } catch (e) {}
+}
+async function caPermesso(f) {
+  var hd = f && f.handle; if (!hd) return false;
+  try { if (hd.queryPermission && (await hd.queryPermission({ mode: 'read' })) === 'granted') { f.perm = 'granted'; return true; } } catch (e) {}
+  try { var r = await hd.requestPermission({ mode: 'read' }); f.perm = r; return r === 'granted'; } catch (e) { return false; }
+}
+
+/* ---- Collegare, cambiare, scollegare, rileggere ---- */
+async function caScegli(id) {
+  return await window.showDirectoryPicker({ id: 'cartella-' + id, mode: 'read' });
+}
+async function caCollega() {
+  if (CA.fonti.length >= CA_MAX) return;
+  var et = (CA.inpNuova && CA.inpNuova.value.trim()) || caEtichettaLibera(), id = caIdLibero();
+  try {
+    var hd = await caScegli(id);
+    for (var i = 0; i < CA.fonti.length; i++) {
+      var gia = false; try { gia = CA.fonti[i].handle && CA.fonti[i].handle.isSameEntry ? await CA.fonti[i].handle.isSameEntry(hd) : false; } catch (e) {}
+      if (gia) { CA.fonti[i].msg = 'Questa cartella è già collegata.'; CA.fonti[i].msgErr = true; caStato(); return; }
+    }
+    var f = caNuovaFonte(id, et.slice(0, 30)); f.handle = hd; f.perm = 'granted';
+    CA.fonti.push(f); CA.nuovaEt = ''; await caScrivi('handle-' + id, hd); caSalvaMeta();
+    caDisegnaTutto(); caScansiona(f);
+  } catch (e) {
+    if (!e || e.name !== 'AbortError') { CA.msgGenerale = 'Non sono riuscito ad aprire la cartella. Riprova.'; caStato(); }
+  }
+}
+async function caCambia(f) {
+  try {
+    var hd = await caScegli(f.id);
+    f.handle = hd; f.perm = 'granted'; f.msg = ''; await caScrivi('handle-' + f.id, hd);
+    f.doc = null; f.righe = []; f.dirs = new Map(); await caScrivi('indice-' + f.id, null);
+    caUnisci(); CA.path = []; CA.fonteSel = null; caDisegnaTutto(); caScansiona(f);
+  } catch (e) {
+    if (!e || e.name !== 'AbortError') { f.msg = 'Non sono riuscito ad aprire la cartella. Riprova.'; f.msgErr = true; caStato(); }
+  }
+}
+async function caScollega(f) {
+  var si = await conferma({ titolo: 'Scollegare «' + f.et + '»?', corpo: h('p', { text: 'Il pannello si dimentica questa cartella e il suo elenco. I file non si toccano.' }), no: 'No, lasciala', si: 'Sì, scollega' });
+  if (!si) return;
+  if (f.scan) f.scan.stop = true;
+  CA.fonti = CA.fonti.filter(function (x) { return x !== f; });
+  await caScrivi('handle-' + f.id, null); await caScrivi('indice-' + f.id, null); caSalvaMeta();
+  if (CA.fonteFiltro === f.id) CA.fonteFiltro = 'tutte';
+  if (CA.fonteSel === f.id) { CA.fonteSel = null; CA.path = []; }
+  caUnisci(); caDisegnaTutto();
+}
+async function caRiapri(f) {
+  f.msg = '';
+  var ok = await caPermesso(f);
+  if (!ok) { f.msg = 'Senza permesso non posso aprire i file. Premi «Riapri la cartella» e scegli «Consenti».'; f.msgErr = true; }
+  caStato(); caCorpo();
+}
+async function caGira(dir, rel, righe, dirs, sc, liv) {
+  var files = [], subs = [];
+  for await (var e of dir.values()) {
+    if (sc.stop) return;
+    if (e.kind === 'directory') { if (!CA_DIR_SALTA.test(e.name) && liv < 30) subs.push(e); continue; }
+    if (e.kind !== 'file' || /^[.~]/.test(e.name)) continue;
+    var pt = e.name.lastIndexOf('.'); if (pt < 0 || !CA_EXT[e.name.slice(pt + 1).toLowerCase()]) continue;
+    files.push(e);
+  }
+  for (var i = 0; i < files.length; i += 16) {
+    if (sc.stop) return;
+    var gruppo = files.slice(i, i + 16);
+    var fs = await Promise.all(gruppo.map(function (e) { return e.getFile().catch(function () { return null; }); }));
+    for (var j = 0; j < gruppo.length; j++) {
+      if (!fs[j]) continue;
+      righe.push([gruppo[j].name, rel ? rel + '/' + gruppo[j].name : gruppo[j].name, fs[j].size, fs[j].lastModified]);
+      sc.n++;
+    }
+    if (Date.now() - sc.ultimo > 90) { sc.ultimo = Date.now(); caProgresso(sc); await caCede(); }
+  }
+  subs.sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; });
+  for (var k = 0; k < subs.length; k++) {
+    if (sc.stop) return;
+    var p = rel ? rel + '/' + subs[k].name : subs[k].name;
+    dirs.push(p);
+    await caGira(subs[k], p, righe, dirs, sc, liv + 1);
+  }
+  if (Date.now() - sc.ultimo > 90) { sc.ultimo = Date.now(); caProgresso(sc); await caCede(); }
+}
+function caProgresso(sc) { if (sc.f.progEl) sc.f.progEl.textContent = 'Letti ' + sc.n.toLocaleString('it-IT') + ' file…'; }
+async function caScansiona(f) {
+  if (f.scan || !f.handle) return;
+  if (!(await caPermesso(f))) { f.msg = 'Senza permesso non posso leggere la cartella. Premi «Riapri la cartella» e scegli «Consenti».'; f.msgErr = true; caStato(); return; }
+  var sc = f.scan = { stop: false, n: 0, ultimo: 0, f: f };
+  f.msg = ''; f.msgErr = false; caStato();
+  var righe = [], dirs = [], errore = false;
+  try { await caGira(f.handle, '', righe, dirs, sc, 0); } catch (e) { errore = true; }
+  f.scan = null; f.progEl = null;
+  if (errore) { f.msg = 'Non sono riuscito a leggere tutta la cartella. L\'elenco di prima è rimasto com\'era.'; f.msgErr = true; }
+  else if (sc.stop && f.doc) { f.msg = 'Fermato. L\'elenco di prima è rimasto com\'era.'; }
+  else {
+    var doc = { versione: 1, radice: f.handle.name || 'Laser', data: Date.now(), righe: righe, dirs: dirs, parziale: !!sc.stop };
+    await caScrivi('indice-' + f.id, doc);
+    await caCostruisciFonte(f, doc);
+    caUnisci();
+    f.msg = sc.stop ? 'Fermato: l\'elenco è incompleto. Premi «Aggiorna l\'elenco» per rifarlo.' : '';
+    if (CA.fonteSel === f.id && !f.dirs.get(CA.path.join('/'))) { CA.fonteSel = null; CA.path = []; }
+  }
+  caDisegnaTutto();
+}
+
+/* ---- Utilità di visualizzazione ---- */
+function caPercorso(r) {
+  var base = String(r.fo.base || '').trim().replace(/[\\\/]+$/, '');
+  var rel = r.r.split('/').join('\\');
+  return base ? base + '\\' + rel : (r.fo.doc && r.fo.doc.radice ? r.fo.doc.radice : 'Laser') + '\\' + rel;
+}
+function caDataBella(t) { return t ? new Date(t).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
+function caDimensione(n) { return n < 1024 ? n + ' byte' : n < 1048576 ? Math.round(n / 1024).toLocaleString('it-IT') + ' KB' : (n / 1048576).toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ' MB'; }
+function caContaTesto(c) {
+  var v = [];
+  if (c.dwg) v.push('DWG ' + c.dwg); if (c.dxf) v.push('DXF ' + c.dxf); if (c.jpg) v.push('JPG ' + c.jpg); if (c.nc) v.push('NC ' + c.nc); if (c.altro) v.push('altro ' + c.altro);
+  return v.length ? v.join(' · ') : 'nessun disegno';
+}
+function caEvidenzia(testo, tks) {
+  if (!tks.length) return testo;
+  var pezzi = String(testo).split(/([\s_\-.]+)/), out = [];
+  pezzi.forEach(function (p) {
+    if (!p) return;
+    var n = ' ' + caNorm(p) + ' ', hit = false;
+    if (n.trim() && !/^[\s_\-.]+$/.test(p)) for (var i = 0; i < tks.length; i++) if (caHa(n, tks[i])) { hit = true; break; }
+    out.push(hit ? h('span', { class: 'ca-ev', text: p }) : document.createTextNode(p));
+  });
+  return out;
+}
+function caMadreTesto(r) { return r.m ? r.m.split('/').join(' › ') : 'Cartella ' + (r.fo.doc && r.fo.doc.radice ? r.fo.doc.radice : 'Laser') + ' (radice)'; }
+
+/* ---- Ricerca: su tutte le cartelle insieme ---- */
+function caRicerca() {
+  var tks = caTokens(CA.q), ord = CA.ord === 'data' ? CA.ordData : CA.ordNome, fonte = CA.fonteFiltro;
+  var l0 = [], l1 = [], per = { dwg: 0, dxf: 0, jpg: 0, nc: 0, altro: 0 }, tot = 0;
+  for (var i = 0; i < ord.length; i++) {
+    var r = ord[i];
+    if (fonte !== 'tutte' && r.fo.id !== fonte) continue;
+    if (CA.sparsi && !r.sp) continue;
+    if (CA.senzaNc && (r.nc || (r.e !== 'dwg' && r.e !== 'dxf'))) continue;
+    var sc = 0;
+    if (tks.length) { if (!caTutte(r.np, tks)) continue; sc = caTutte(r.nn, tks) ? 0 : 1; }
+    per[r.f]++; tot++;
+    if (CA.fmt !== 'tutti' && CA.fmt !== r.f) continue;
+    (sc ? l1 : l0).push(r);
+  }
+  var cart = [], radici = [];
+  CA.fonti.forEach(function (f) { var d = f.dirs.get(''); if (d && (fonte === 'tutte' || fonte === f.id)) d.sub.forEach(function (x) { radici.push(x); }); });
+  radici.sort(function (x, y) { return x.nn < y.nn ? -1 : x.nn > y.nn ? 1 : 0; });
+  if (tks.length) {
+    var c0 = [], c1 = [];
+    CA.lista.forEach(function (d) { if (fonte !== 'tutte' && d.fo.id !== fonte) return; if (!caTutte(d.np, tks)) return; (caTutte(d.nn, tks) ? c0 : c1).push(d); });
+    cart = c0.concat(c1);
+  }
+  return { tks: tks, file: l0.concat(l1), per: per, totFile: tot, cart: cart, radici: radici };
+}
+function caCerca() { CA.mostra = CA.mostraC = CA.mostraF = CA_PAG; caBarra(); caCorpo(); }
+
+/* ---- Vista ---- */
+function viewCartelle() {
+  if (!MQ.matches) {
+    return h('div', { class: 'dis-telefono', testid: 'cartelle-telefono' }, [
+      h('h1', { text: 'Cartelle' }),
+      h('div', { class: 'vuoto' }, [h('p', { class: 'dis-tel-titolo', text: 'Si usa dal computer' }), h('p', { class: 'muted', text: 'Apri Officina sul PC dell\'ufficio per cercare i disegni nelle cartelle Laser.' })])
+    ]);
+  }
+  if (!CA.root) {
+    CA.inp = h('input', { type: 'search', class: 'ca-cerca', testid: 'ca-cerca', placeholder: 'Cerca una cartella o un disegno, per esempio: disco cieco 3 pollici', 'aria-label': 'Cerca una cartella o un disegno', autocomplete: 'off', maxlength: '120', value: CA.q,
+      oninput: function (ev) { CA.q = ev.target.value; clearTimeout(CA.deb); CA.deb = setTimeout(caCerca, 120); } });
+    CA.elStato = h('div'); CA.elBarra = h('div'); CA.elCorpo = h('div');
+    CA.root = h('div', { class: 'ca', testid: 'cartelle' }, [CA.elStato, h('section', { class: 'dk-card ca-ricerca' }, [CA.inp, CA.elBarra]), CA.elCorpo]);
+  }
+  CA.inp.value = CA.q;
+  caAvvia();
+  caDisegnaTutto();
+  return CA.root;
+}
+function caDisegnaTutto() { if (!CA.root) return; caStato(); caBarra(); caCorpo(); }
+
+function caSchedaFonte(f) {
+  var kids = [];
+  kids.push(h('label', { class: 'ca-etich' }, [h('span', { class: 'dis-etich', text: 'Nome di questa cartella' }),
+    h('input', { type: 'text', class: 'dis-sel', testid: 'ca-etichetta', value: f.et, maxlength: '30', autocomplete: 'off',
+      oninput: function (ev) { f.et = ev.target.value; caSalvaMeta(); }, onchange: function (ev) { f.et = ev.target.value.trim() || 'Cartella'; ev.target.value = f.et; caSalvaMeta(); caBarra(); caCorpo(); } })]));
+  kids.push(h('p', { class: 'dis-file-nome', testid: 'ca-nome' }, [h('span', { class: 'muted', text: 'Cartella collegata: ' }), h('strong', { text: f.handle ? f.handle.name : '?' })]));
+  if (f.perm !== 'granted' && !f.scan) kids.push(h('div', { class: 'dis-box att', testid: 'ca-serve-permesso' }, [h('strong', { text: 'Per aprire i file e aggiornare l\'elenco serve il permesso.' }), h('span', { text: 'Il tuo elenco si può già cercare.' }),
+    h('button', { class: 'btn primary dis-grande', testid: 'ca-riapri', text: 'Riapri la cartella', onclick: function () { caRiapri(f); } })]));
+  if (f.scan) {
+    f.progEl = h('span', { class: 'ca-prog', role: 'status', testid: 'ca-progresso', text: 'Letti ' + f.scan.n.toLocaleString('it-IT') + ' file…' });
+    kids.push(h('div', { class: 'ca-scan' }, [f.progEl, h('button', { class: 'btn dis-grande', testid: 'ca-ferma', text: 'Ferma', onclick: function () { if (f.scan) f.scan.stop = true; } })]));
+  } else {
+    kids.push(h('div', { class: 'dis-scarica', style: 'margin-top:10px' }, [
+      h('button', { class: 'btn' + (f.doc ? '' : ' primary') + ' dis-grande', testid: 'ca-aggiorna', text: 'Aggiorna l\'elenco', onclick: function () { caScansiona(f); } }),
+      h('button', { class: 'btn dis-grande', testid: 'ca-cambia', text: 'Cambia cartella', onclick: function () { caCambia(f); } }),
+      h('button', { class: 'btn dis-grande', testid: 'ca-scollega', text: 'Scollega', onclick: function () { caScollega(f); } })]));
+    kids.push(h('p', { class: 'dis-sotto', testid: 'ca-ultimo', text: f.doc ? 'Ultimo aggiornamento: ' + new Date(f.doc.data).toLocaleString('it-IT', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · ' + f.righe.length.toLocaleString('it-IT') + ' disegni' + (f.doc.parziale ? ' (elenco incompleto)' : '') : 'L\'elenco non c\'è ancora: premi «Aggiorna l\'elenco».' }));
+  }
+  kids.push(h('label', { class: 'ca-indirizzo' }, [h('span', { class: 'dis-etich', text: 'Indirizzo della cartella (facoltativo)' }),
+    h('input', { type: 'text', class: 'dis-sel ca-ind', testid: 'ca-indirizzo', placeholder: 'Z:\\Laser', value: f.base, maxlength: '300', autocomplete: 'off', spellcheck: 'false',
+      oninput: function (ev) { f.base = ev.target.value; caSalvaMeta(); } }),
+    h('span', { class: 'dis-riga', text: 'Serve per copiare il percorso completo da incollare in AutoCAD. Il browser non lo sa da solo.' })]));
+  if (f.msg) kids.push(h('p', { class: 'dis-esito' + (f.msgErr ? ' err' : ''), role: 'status', testid: 'ca-msg', text: f.msg }));
+  return h('section', { class: 'dk-card ca-stato', testid: 'ca-fonte', 'data-fonte': f.id }, kids);
+}
+function caAggiungi() {
+  var prima = CA.fonti.length === 0, def = caEtichettaLibera();
+  if (!CA.nuovaEt || CA.fonti.some(function (f) { return f.et.toLowerCase() === CA.nuovaEt.toLowerCase(); })) CA.nuovaEt = def;
+  CA.inpNuova = h('input', { type: 'text', class: 'dis-sel', testid: 'ca-nuova-etichetta', value: CA.nuovaEt, maxlength: '30', autocomplete: 'off', oninput: function (ev) { CA.nuovaEt = ev.target.value; } });
+  var sug = ['Server', 'PC laser'].filter(function (x) { return !CA.fonti.some(function (f) { return f.et.toLowerCase() === x.toLowerCase(); }); });
+  var kids = [];
+  if (prima) kids.push(h('p', { class: 'dis-riga', text: 'Collega la cartella Laser una volta sola: il pannello la ricorda. Si può scegliere anche un disco di rete (per esempio Z:). Il pannello legge soltanto: non cambia, non sposta e non cancella niente.' }));
+  else kids.push(h('p', { class: 'dis-riga', text: 'Puoi collegare fino a 3 cartelle (per esempio il server e il PC del laser). La ricerca lavora su tutte insieme.' }));
+  kids.push(h('label', { class: 'ca-etich' }, [h('span', { class: 'dis-etich', text: 'Come la chiami?' }), CA.inpNuova]));
+  if (sug.length) kids.push(h('div', { class: 'dis-chips', role: 'group', 'aria-label': 'Nomi proposti' }, sug.map(function (x) {
+    return h('button', { class: 'btn dis-chip', testid: 'ca-sug-' + x.toLowerCase().replace(/\s+/g, '-'), text: x, onclick: function () { CA.nuovaEt = x; CA.inpNuova.value = x; } });
+  })));
+  kids.push(h('button', { class: 'btn primary dis-grande', style: 'margin-top:14px', testid: 'ca-collega', onclick: caCollega }, [icona('cartella', 24), prima ? 'Collega la cartella Laser' : 'Collega un\'altra cartella']));
+  return h('section', { class: 'dk-card ca-stato', testid: 'ca-aggiungi' }, kids);
+}
+function caStato() {
+  if (!CA.elStato) return;
+  var kids = [];
+  if (!disHaCartelle()) {
+    kids.push(h('div', { class: 'dis-box att', role: 'alert', testid: 'ca-nosupporto' }, [h('strong', { text: 'Questo programma non può collegare le cartelle.' }), h('span', { text: 'Apri Officina con Chrome o Edge dal computer.' })]));
+  } else {
+    CA.fonti.forEach(function (f) { kids.push(caSchedaFonte(f)); });
+    if (CA.fonti.length < CA_MAX) kids.push(caAggiungi());
+    if (CA.msgGenerale) kids.push(h('p', { class: 'dis-esito err', role: 'status', testid: 'ca-msg-generale', text: CA.msgGenerale }));
+  }
+  CA.elStato.replaceChildren.apply(CA.elStato, kids);
+}
+
+function caBarra() {
+  if (!CA.elBarra) return;
+  var R = CA.righe.length || caScansionando() ? caRicerca() : { tks: [], file: [], per: { dwg: 0, dxf: 0, jpg: 0, nc: 0, altro: 0 }, totFile: 0, cart: [], radici: [] };
+  CA.ris = R;
+  var nCart = R.tks.length ? R.cart.length : R.radici.length;
+  function tab(id, testo, n) { return h('button', { class: 'btn dis-grande', 'aria-pressed': CA.tab === id ? 'true' : 'false', testid: 'ca-tab-' + id, onclick: function () { CA.tab = id; CA.mostra = CA.mostraC = CA.mostraF = CA_PAG; caBarra(); caCorpo(); } }, testo + ' (' + n.toLocaleString('it-IT') + ')'); }
+  var kids = [h('div', { class: 'ca-tabs', role: 'group', 'aria-label': 'Che cosa guardare' }, [tab('cartelle', 'Cartelle', nCart), tab('disegni', 'Disegni', R.totFile)])];
+  if (caMulti()) {
+    var voci = [['tutte', 'Tutte le cartelle']].concat(CA.fonti.map(function (f) { return [f.id, f.et]; }));
+    kids.push(h('div', { class: 'dis-chips ca-filtri', role: 'group', 'aria-label': 'Da quale cartella' }, voci.map(function (v) {
+      return h('button', { class: 'btn dis-chip', testid: 'ca-fonte-' + v[0], 'aria-pressed': CA.fonteFiltro === v[0] ? 'true' : 'false', text: v[1], onclick: function () { CA.fonteFiltro = v[0]; if (CA.fonteSel && v[0] !== 'tutte' && CA.fonteSel !== v[0]) { CA.fonteSel = null; CA.path = []; } caCerca(); } });
+    })));
+  }
+  kids.push(h('label', { class: 'dis-check ca-sparsi' }, [h('input', { type: 'checkbox', testid: 'ca-sparsi', checked: CA.sparsi ? true : null, onchange: function (ev) { CA.sparsi = ev.target.checked; if (CA.sparsi) CA.tab = 'disegni'; caCerca(); } }), 'Solo disegni sparsi']));
+  kids.push(h('label', { class: 'dis-check ca-sparsi' }, [h('input', { type: 'checkbox', testid: 'ca-senza-nc', checked: CA.senzaNc ? true : null, onchange: function (ev) { CA.senzaNc = ev.target.checked; if (CA.senzaNc) CA.tab = 'disegni'; caCerca(); } }), 'Disegni senza programma laser']));
+  if (CA.tab === 'disegni') {
+    var fm = [['tutti', 'Tutti', R.per.dwg + R.per.dxf + R.per.jpg + R.per.nc + R.per.altro], ['dwg', 'DWG', R.per.dwg], ['dxf', 'DXF', R.per.dxf], ['jpg', 'JPG', R.per.jpg], ['nc', 'NC (laser)', R.per.nc], ['altro', 'Altro', R.per.altro]];
+    kids.push(h('div', { class: 'dis-chips ca-filtri', role: 'group', 'aria-label': 'Formato' }, fm.map(function (f) {
+      return h('button', { class: 'btn dis-chip', testid: 'ca-fmt-' + f[0], 'aria-pressed': CA.fmt === f[0] ? 'true' : 'false', text: f[1] + ' ' + f[2].toLocaleString('it-IT'), onclick: function () { CA.fmt = f[0]; caCerca(); } });
+    })));
+    kids.push(h('div', { class: 'dis-chips ca-filtri', role: 'group', 'aria-label': 'Ordine' }, [h('span', { class: 'muted', text: 'Ordina per:' }),
+      h('button', { class: 'btn dis-chip', testid: 'ca-ord-nome', 'aria-pressed': CA.ord === 'nome' ? 'true' : 'false', text: 'Nome', onclick: function () { CA.ord = 'nome'; caCerca(); } }),
+      h('button', { class: 'btn dis-chip', testid: 'ca-ord-data', 'aria-pressed': CA.ord === 'data' ? 'true' : 'false', text: 'Più recenti prima', onclick: function () { CA.ord = 'data'; caCerca(); } })]));
+  }
+  CA.elBarra.replaceChildren.apply(CA.elBarra, kids);
+}
+
+function caApriCartella(d) {
+  CA.q = ''; if (CA.inp) CA.inp.value = ''; CA.tab = 'cartelle'; CA.fonteSel = d.fo.id; CA.path = d.p.split('/'); CA.mostra = CA.mostraC = CA.mostraF = CA_PAG;
+  caBarra(); caCorpo(); window.scrollTo(0, 0);
+}
+function caRigaCartella(d, tks, conPercorso) {
+  var kids = [h('span', { class: 'ca-cart-ic' }, icona('cartella', 28)),
+    h('span', { class: 'ca-cart-testo' }, [h('span', { class: 'ca-cart-nome' }, caEvidenzia(d.nome, tks)),
+      conPercorso && d.par && d.par.p ? h('span', { class: 'dis-riga', text: d.p.split('/').slice(0, -1).join(' › ') }) : null,
+      h('span', { class: 'dis-riga', text: caContaTesto(d.cont) })]),
+    caMulti() ? h('span', { class: 'ca-origine', testid: 'ca-origine', text: d.fo.et }) : null,
+    h('span', { class: 'chev' }, icona('chev', 22))];
+  return h('button', { class: 'ca-cart', testid: 'ca-cartella', 'data-nome': d.nome, 'data-fonte': d.fo.id, onclick: function () { caApriCartella(d); } }, kids);
+}
+
+function caRigaFile(r, tks) {
+  var az = [h('button', { class: 'btn piccolo', testid: 'ca-copia', onclick: function () { copia(caPercorso(r)); if (!String(r.fo.base || '').trim()) showToast('Per il percorso completo scrivi l\'indirizzo della cartella in alto.'); } }, [icona('copia', 20), 'Copia percorso'])];
+  if (r.e === 'dxf') az.push(h('button', { class: 'btn piccolo primary', testid: 'ca-apri-dis', text: 'Apri in Disegni', onclick: function () { caApriDisegni(r); } }));
+  if (r.e === 'jpg' || r.e === 'png') az.push(h('button', { class: 'btn piccolo primary', testid: 'ca-anteprima-apri', text: 'Anteprima', onclick: function () { caAnteprima(r); } }));
+  if (r.e === 'nc' && r.dis) az.push(h('button', { class: 'btn piccolo', testid: 'ca-vedi-disegno', text: 'Vedi il suo disegno', onclick: function () { caVai(r.dis); } }));
+  if (r.nc) az.push(h('button', { class: 'btn piccolo', testid: 'ca-vedi-nc', text: 'Vedi il programma laser', onclick: function () { caVai(r.nc); } }));
+  var nota = r.e === 'nc' ? 'Programma del laser (Cutlite): il pannello non lo apre. Copia il percorso.' : r.e === 'dwg' ? 'I DWG si aprono in AutoCAD: copia il percorso e incollalo in «Apri». Il pannello non li legge.' : r.e === 'pdf' ? 'Il PDF si apre con il programma del computer: copia il percorso.' : null;
+  return h('article', { class: 'ca-file', testid: 'ca-file', 'data-fmt': r.e, 'data-rel': r.fo.id + ':' + r.r, 'data-fonte': r.fo.id }, [
+    h('span', { class: 'ca-fmt f-' + r.e, 'aria-hidden': 'true', text: r.e === 'jpg' ? 'JPG' : r.e === 'nc' ? 'NC' : r.e.toUpperCase() }),
+    h('div', { class: 'ca-file-corpo' }, [
+      h('p', { class: 'ca-file-nome', testid: 'ca-nome-file' }, caEvidenzia(r.n, tks)),
+      caMulti() ? h('p', { class: 'ca-origine-riga' }, [h('span', { class: 'ca-origine', testid: 'ca-origine', text: r.fo.et })]) : null,
+      r.nc ? h('p', { class: 'ca-nc-ok', testid: 'ca-nc-presente', text: '✓ Programma laser presente' + (r.nc.fo !== r.fo ? ' (in ' + r.nc.fo.et + ')' : '') }) : null,
+      r.e === 'nc' && r.dis ? h('p', { class: 'dis-riga', testid: 'ca-nc-disegno', text: 'Disegno: ' + r.dis.n + (r.dis.fo !== r.fo ? ' (in ' + r.dis.fo.et + ')' : '') }) : null,
+      r.altri ? h('p', { class: 'ca-anche', testid: 'ca-anche-in', text: 'c\'è anche in: ' + r.altri.map(function (x) { return x.et; }).join(', ') }) : null,
+      h('p', { class: 'dis-riga', testid: 'ca-madre', text: caMadreTesto(r) }),
+      h('p', { class: 'dis-riga', text: caDataBella(r.t) + (r.s ? ' · ' + caDimensione(r.s) : '') }),
+      nota ? h('p', { class: 'dis-riga ca-nota', text: nota }) : null,
+      h('div', { class: 'ca-azioni' }, az)
+    ])
+  ]);
+}
+function caVai(r) {
+  CA.q = r.n.replace(/\.[^.]+$/, ''); if (CA.inp) CA.inp.value = CA.q; CA.tab = 'disegni'; CA.fmt = 'tutti'; CA.sparsi = false; CA.senzaNc = false; CA.fonteFiltro = 'tutte';
+  caCerca(); window.scrollTo(0, 0);
+}
+function caAltri(totale, mostrati, fn, id) {
+  if (mostrati >= totale) return null;
+  return h('button', { class: 'btn dis-grande ca-altri', testid: id, text: 'Mostra altri (' + (totale - mostrati).toLocaleString('it-IT') + ' ancora)', onclick: fn });
+}
+function caElencoFile(lista, tks, mostra, piu, id) {
+  var v = lista.slice(0, mostra);
+  return [h('div', { class: 'ca-lista' }, v.map(function (r) { return caRigaFile(r, tks); })), caAltri(lista.length, v.length, piu, id)];
+}
+
+function caCorpo() {
+  if (!CA.elCorpo) return;
+  var kids = [], R = CA.ris || caRicerca(), tks = R.tks;
+  if (!caHaIndice() && !caScansionando()) {
+    kids.push(h('p', { class: 'vuoto', testid: 'ca-vuoto', text: CA.fonti.length ? 'L\'elenco non c\'è ancora. Premi «Aggiorna l\'elenco».' : 'Collega la cartella Laser per vedere qui le cartelle e i disegni.' }));
+  } else if (CA.tab === 'disegni') {
+    if (!R.file.length) kids.push(h('p', { class: 'vuoto', testid: 'ca-nessuno', text: tks.length ? 'Nessun disegno trovato. Prova con meno parole.' : 'Nessun disegno con questi filtri.' }));
+    else { kids.push(h('p', { class: 'dis-riga', testid: 'ca-conta', text: R.file.length.toLocaleString('it-IT') + (R.file.length === 1 ? ' disegno' : ' disegni') })); kids = kids.concat(caElencoFile(R.file, tks, CA.mostra, function () { CA.mostra += CA_PAG; caCorpo(); }, 'ca-altri')); }
+  } else if (tks.length) {
+    if (!R.cart.length) kids.push(h('p', { class: 'vuoto', testid: 'ca-nessuno', text: 'Nessuna cartella trovata.' + (R.totFile ? ' Ci sono ' + R.totFile.toLocaleString('it-IT') + ' disegni: guarda la scheda «Disegni».' : '') }));
+    else {
+      var v = R.cart.slice(0, CA.mostraC);
+      kids.push(h('div', { class: 'ca-lista' }, v.map(function (d) { return caRigaCartella(d, tks, true); })));
+      var a = caAltri(R.cart.length, v.length, function () { CA.mostraC += CA_PAG; caCorpo(); }, 'ca-altri'); if (a) kids.push(a);
+    }
+  } else {
+    kids = kids.concat(caNavigazione(R));
+  }
+  CA.elCorpo.replaceChildren.apply(CA.elCorpo, kids);
+}
+
+/* Cartelle: l'elenco delle aziende, poi dentro prima i disegni sciolti e poi le sottocartelle */
+function caNavigazione(R) {
+  var f = CA.fonteSel ? caFonte(CA.fonteSel) : null, p = CA.path.join('/'), d = f ? f.dirs.get(p) : null;
+  if (!d) { CA.fonteSel = null; CA.path = []; f = null; p = ''; }
+  var kids = [];
+  if (f) {
+    var cr = [h('button', { class: 'link', testid: 'ca-cr-radice', text: caMulti() ? 'Cartelle' : ((f.doc && f.doc.radice) || 'Laser'), onclick: function () { CA.fonteSel = null; CA.path = []; CA.mostra = CA.mostraC = CA.mostraF = CA_PAG; caCorpo(); } })];
+    if (caMulti()) { cr.push(h('span', { class: 'muted', 'aria-hidden': 'true', text: '›' })); cr.push(h('span', { class: 'ca-cr-fonte', testid: 'ca-cr-fonte', text: f.et })); }
+    CA.path.forEach(function (n, i) {
+      cr.push(h('span', { class: 'muted', 'aria-hidden': 'true', text: '›' }));
+      var ult = i === CA.path.length - 1;
+      cr.push(ult ? h('strong', { class: 'ca-cr-ult', testid: 'ca-cr-ultimo', text: n }) : h('button', { class: 'link', testid: 'ca-cr', text: n, onclick: function () { CA.path = CA.path.slice(0, i + 1); CA.mostra = CA.mostraC = CA.mostraF = CA_PAG; caCorpo(); } }));
+    });
+    kids.push(h('div', { class: 'ca-briciole', testid: 'ca-briciole' }, [h('button', { class: 'btn piccolo', testid: 'ca-indietro', onclick: function () { if (CA.path.length > 1) CA.path = CA.path.slice(0, -1); else { CA.path = []; CA.fonteSel = null; } CA.mostra = CA.mostraC = CA.mostraF = CA_PAG; caCorpo(); window.scrollTo(0, 0); } }, [icona('indietro', 20), 'Indietro']), h('nav', { class: 'ca-cr', 'aria-label': 'Percorso' }, cr)]));
+    kids.push(h('p', { class: 'dis-riga', testid: 'ca-riepilogo', text: d.nome + ': ' + caContaTesto(d.cont) }));
+    kids.push(h('h2', { class: 'sez-titolo', text: 'Disegni sciolti (' + d.file.length.toLocaleString('it-IT') + ')' }));
+    if (!d.file.length) kids.push(h('p', { class: 'dis-riga', testid: 'ca-no-sciolti', text: 'Qui non ci sono disegni sciolti.' }));
+    else kids = kids.concat(caElencoFile(d.file, [], CA.mostraF, function () { CA.mostraF += CA_PAG; caCorpo(); }, 'ca-altri-sciolti'));
+    kids.push(h('h2', { class: 'sez-titolo', text: 'Sottocartelle (' + d.sub.length + ')' }));
+    if (!d.sub.length) kids.push(h('p', { class: 'dis-riga', testid: 'ca-no-sub', text: 'Non ci sono sottocartelle.' }));
+    else {
+      var vs = d.sub.slice(0, CA.mostraC);
+      kids.push(h('div', { class: 'ca-lista' }, vs.map(function (x) { return caRigaCartella(x, [], false); })));
+      var a1 = caAltri(d.sub.length, vs.length, function () { CA.mostraC += CA_PAG; caCorpo(); }, 'ca-altri'); if (a1) kids.push(a1);
+    }
+  } else {
+    var tot = R.radici.length;
+    kids.push(h('p', { class: 'dis-riga', testid: 'ca-conta', text: tot.toLocaleString('it-IT') + (tot === 1 ? ' cartella' : ' cartelle') }));
+    var vr = R.radici.slice(0, CA.mostraC);
+    kids.push(h('div', { class: 'ca-lista' }, vr.map(function (x) { return caRigaCartella(x, [], false); })));
+    var a2 = caAltri(R.radici.length, vr.length, function () { CA.mostraC += CA_PAG; caCorpo(); }, 'ca-altri'); if (a2) kids.push(a2);
+    var nr = 0; CA.fonti.forEach(function (x) { var rd = x.dirs.get(''); if (rd && (CA.fonteFiltro === 'tutte' || CA.fonteFiltro === x.id)) nr += rd.file.length; });
+    if (nr) kids.push(h('button', { class: 'btn dis-grande ca-sparsi-vai', testid: 'ca-vedi-sparsi', text: 'Disegni sparsi nella radice: ' + nr.toLocaleString('it-IT') + ' · Vedili', onclick: function () { CA.sparsi = true; CA.tab = 'disegni'; caCerca(); } }));
+  }
+  return kids;
+}
+
+/* ---- File: aprirli (solo lettura) ---- */
+async function caFile(r) {
+  var f = r.fo;
+  if (!(await caPermesso(f))) { f.msg = 'Per aprire il file serve il permesso: premi «Riapri la cartella» e scegli «Consenti».'; f.msgErr = true; caStato(); return null; }
+  try {
+    var dir = f.handle, seg = r.r.split('/');
+    for (var i = 0; i < seg.length - 1; i++) dir = await dir.getDirectoryHandle(seg[i]);
+    var fh = await dir.getFileHandle(seg[seg.length - 1]);
+    return await fh.getFile();
+  } catch (e) {
+    f.msg = e && e.name === 'NotFoundError' ? 'Il file non c\'è più al suo posto. Premi «Aggiorna l\'elenco».' : 'Non riesco ad aprire il file. Riprova.'; f.msgErr = true; caStato();
+    showError(f.msg); return null;
+  }
+}
+async function caApriDisegni(r) {
+  var f = await caFile(r); if (!f) return;
+  go('disegni'); disApri(f);
+}
+async function caAnteprima(r) {
+  var f = await caFile(r); if (!f) return;
+  var url = URL.createObjectURL(f), prev = document.activeElement, grande = false;
+  function chiudi() { document.removeEventListener('keydown', tasto, true); ov.remove(); URL.revokeObjectURL(url); if (prev && prev.focus) { try { prev.focus(); } catch (e) {} } }
+  function tasto(ev) { if (ev.key === 'Escape') { ev.preventDefault(); chiudi(); } }
+  var img = h('img', { src: url, alt: r.n, class: 'ca-ant-img', testid: 'ca-anteprima-img', onclick: function () { grande = !grande; img.classList.toggle('reale', grande); } });
+  var ov = h('div', { class: 'ca-ant', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Anteprima di ' + r.n, testid: 'ca-anteprima' }, [
+    h('div', { class: 'ca-ant-testa' }, [h('strong', { text: r.n }), h('button', { class: 'btn primary', testid: 'ca-anteprima-chiudi', text: 'Chiudi', onclick: chiudi })]),
+    h('div', { class: 'ca-ant-corpo' }, img),
+    h('p', { class: 'ca-ant-nota', text: 'Tocca la foto per ingrandirla o rimpicciolirla.' })
+  ]);
+  document.addEventListener('keydown', tasto, true);
+  document.body.append(ov);
+  ov.querySelector('button').focus();
+}
+
+/* ---- Scheda cliente: «Vedi i disegni» se la cartella base è una cartella dell'indice ---- */
+function caCartellaDelCliente(cli) {
+  if (!cli || !cli.cartella || !CA.fonti.length) return null;
+  var seg = String(cli.cartella).split(/[\\\/]+/).filter(Boolean); if (!seg.length) return null;
+  var n = caNorm(seg[seg.length - 1]), trovata = null;
+  CA.fonti.forEach(function (f) { f.dirs.forEach(function (d) { if (!trovata && d.liv === 1 && caNorm(d.nome) === n) trovata = d; }); });
+  return trovata;
+}
+function caBottoneCliente(cli) {
+  if (!MQ.matches || !disHaCartelle() || !cli || !cli.cartella) return null;
+  if (!CA.caricaP) { caAvvia().then(function () { if (S.screen === 'app' && S.view === 'clienteScheda' && caCartellaDelCliente(clienteDi(S.schedaNome))) render(); }); return null; }
+  var d = caCartellaDelCliente(cli); if (!d) return null;
+  return h('button', { class: 'btn piccolo', text: 'Vedi i disegni', testid: 'cliente-vedi-disegni', onclick: function () { CA.q = ''; CA.tab = 'cartelle'; CA.sparsi = false; CA.senzaNc = false; CA.fonteFiltro = 'tutte'; CA.fonteSel = d.fo.id; CA.path = d.p.split('/'); CA.mostra = CA.mostraC = CA.mostraF = CA_PAG; go('cartelle'); } });
+}
+
+/* ============ Come funziona: la guida di Antonio ============
+   Ogni nome tra virgolette caporali è il nome vero di un pulsante o di un titolo del pannello (lo controlla il collaudo). */
+ICONE.domanda = 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.7 9.5a2.4 2.4 0 1 1 3.5 2.1c-.8.5-1.2 1-1.2 1.8M12 17h.01';
+var GUIDA_BREVE = [
+  'Questo è il tuo pannello dell\'officina: ci scrivi i lavori, i pezzi da tagliare e le cose da ricordare.',
+  'I disegni e i file dei clienti restano sempre tuoi: nel pannello non c\'è nessun file, solo i tuoi appunti.',
+  'Non serve imparare tutto: apri una scheda qui sotto e segui i passi.'
+];
+var GUIDA_SCHEDE = [
+  { id: 'lavori', titolo: 'Lavori e area di lavoro', rif: 'nav-lavori', serve: 'Vedi a che punto è ogni lavoro e quali pezzi sono da tagliare.', passi: [
+    'Premi «Area di lavoro»: vedi i lavori in ritardo, quelli che scadono e i pezzi da tagliare.',
+    'Premi «Lavori» e tocca un lavoro per aprire la sua scheda.',
+    'Nella scheda premi «Aggiungi pezzo» per scrivere un pezzo, poi metti la spunta «Tagliato» quando l\'hai tagliato.',
+    'Per un lavoro nuovo premi «Nuovo lavoro» (dal telefono: «Nuovo», poi «Nuovo lavoro»).'] },
+  { id: 'arrivi', titolo: 'Arrivi', rif: 'nav-arrivi', serve: 'Qui trovi telefonate, note e quello che condividi da WhatsApp.', passi: [
+    'Premi «Arrivi».',
+    'Apri l\'arrivo che ti interessa e premi «Crea lavoro», oppure «Aggiungi a un lavoro» se il lavoro c\'è già.',
+    'Quando l\'hai visto premi «Segna come visto».'] },
+  { id: 'contatti', titolo: 'Contatti', rif: 'nav-contatti', serve: 'La rubrica di chi ti manda i lavori: chiami o scrivi con un tocco.', passi: [
+    'Premi «Contatti».',
+    'Per aggiungere una persona premi «Nuovo contatto».',
+    'Poi la chiami o le scrivi su WhatsApp dalla sua riga.'] },
+  { id: 'whatsapp', titolo: 'Condividi da WhatsApp', rif: null, serve: 'Porti nel pannello una foto o un file che ti arriva su WhatsApp, senza ricopiarlo.', passi: [
+    'In WhatsApp tieni premuto sul file o sulla foto, poi scegli «Condividi» e poi «Officina». (Funziona se hai messo il pannello come app: guarda «Metti il pannello sul desktop».)',
+    'Si apre «Nuovo arrivo da WhatsApp».',
+    'Premi «Salva negli Arrivi», oppure «Crea subito il lavoro».',
+    'Se è lo schizzo di un pezzo premi «📐 Pezzo veloce da questa foto».'] },
+  { id: 'conferma', titolo: 'Misure da confermare', rif: null, serve: 'Quando una misura non è sicura, il pezzo si ferma finché non la confermi: non finisce per sbaglio nel taglio.', passi: [
+    'Nella scheda del lavoro, sul pezzo, premi «⚠ Da confermare» e scrivi qual è il dubbio.',
+    'Premi «Chiedi su WhatsApp»: il messaggio è già scritto, l\'invio lo premi tu.',
+    'Quando hai la risposta premi «Confermata» (se vuoi scrivi la misura giusta).',
+    'Finché è da confermare il pezzo non compare in «Da tagliare» e lo trovi nel riquadro «Misure da confermare».'] },
+  { id: 'modifiche', titolo: 'Modifiche del lavoro', rif: null, serve: 'Ti ricordi cosa è cambiato dopo che il lavoro era partito.', passi: [
+    'Apri la scheda del lavoro e premi «Modifica» sotto «Modifiche del lavoro».',
+    'Scrivi cosa è cambiato e salva.',
+    'Se il lavoro era già stato tagliato compare l\'avviso rosso «Modifica arrivata dopo il taglio: controlla i pezzi già tagliati».',
+    'Da un arrivo puoi premere «Segna come modifica» per non riscriverla.'] },
+  { id: 'chiarire', titolo: 'Da chiarire', rif: null, serve: 'Una lista corta di domande aperte su un lavoro.', passi: [
+    'Nella scheda del lavoro, in «Da chiarire», scrivi la domanda.',
+    'Premi «Aggiungi».',
+    'Quando hai la risposta premi «Chiarito».'] },
+  { id: 'disegni', titolo: 'Disegni (dal computer)', rif: 'nav-disegni', serve: 'Controlli un disegno DXF per il laser, vedi il 3D e prepari i file.', passi: [
+    'Premi «Disegni» e poi «Scegli il disegno (.dxf)» (oppure trascina il file).',
+    'Leggi il controllo per il laser: ti dice cosa non va e cosa è a posto.',
+    'Scegli lo spessore: vedi il 3D e, se serve, le pieghe.',
+    'Premi «Scarica DXF pulito per il laser», oppure «Scegli la cartella Pronti per laser» e salva lì i file.'] },
+  { id: 'pezzo', titolo: 'Pezzo veloce', rif: null, serve: 'Non hai il file? Scrivi le misure dello schizzo e il pannello fa il disegno.', passi: [
+    'Dal computer: in «Disegni» premi «Pezzo veloce: scrivi le misure», scegli la forma e scrivi le misure.',
+    'Premi «Genera»: vedi il disegno con le quote, il 3D e i file da scaricare.',
+    'Dal telefono: premi «Nuovo», poi «📐 Pezzo veloce dalla foto». Scegli la foto dello schizzo, la forma, scrivi le misure e premi «Vedi il disegno».',
+    'Se il disegno è giusto premi «Salva per il computer». Sul computer, in «Disegni», trovi «Pezzi preparati dal telefono»: premi «Apri in Pezzo veloce» e poi «Genera».'] },
+  { id: 'cartelle', titolo: 'Cartelle (dal computer)', rif: 'nav-cartelle', serve: 'Cerchi un disegno nella cartella Laser del server, anche se è finito fuori posto.', passi: [
+    'Premi «Cartelle» e poi «Collega la cartella Laser» (si può scegliere anche un disco di rete, per esempio Z:).',
+    'Scrivi nella barra di ricerca, per esempio «disco cieco 3 pollici»: escono solo i disegni giusti.',
+    'Per aprire un DWG premi «Copia percorso» e incollalo in «Apri» di AutoCAD. Un DXF si apre con «Apri in Disegni».',
+    'Il pannello legge soltanto: non cambia, non sposta e non cancella niente.'] },
+  { id: 'semplice', titolo: 'Modalità semplice', rif: 'impostazioni', serve: 'Mostra solo le cose essenziali, così non ti perdi.', passi: [
+    'Premi «Impostazioni».',
+    'Per vedere tutte le funzioni accendi «Mostra tutte le funzioni».',
+    'Per tornare alle cose essenziali spegnilo.'] },
+  { id: 'desktop', titolo: 'Metti il pannello sul desktop', rif: null, serve: 'Così si apre con un clic, come un programma, e puoi condividere da WhatsApp.', passi: [
+    'Chrome sul computer: nella barra dell\'indirizzo, a destra, premi l\'icona «Installa» (un monitor con una freccia) e poi «Installa». Se non la vedi: menu ⋮ › «Trasmetti, salva e condividi» › «Installa pagina come app».',
+    'Edge sul computer: nella barra dell\'indirizzo premi l\'icona «App disponibile», poi «Installa». Oppure menu ··· › «App» › «Installa questo sito come app».',
+    'Chrome sul telefono Android: menu ⋮ › «Installa app» (se vedi «Aggiungi a schermata Home» scegli «Installa»).',
+    'Dopo l\'installazione trovi l\'icona «Officina» sul desktop o sul telefono. Il codice ti viene chiesto ogni giorno e dopo 2 ore che non usi il pannello.'] }
+];
+var GUIDA_DOVE = [
+  { titolo: 'Dal telefono', righe: ['Guardi i lavori e le scadenze, scrivi una «📞 Nota veloce», fai un «📷 Nuovo lavoro con foto».', 'Condividi da WhatsApp e porti il file negli «Arrivi».', 'Prepari il «📐 Pezzo veloce dalla foto» e lo salvi per il computer.', 'Disegni e Cartelle non si usano: mostrano «Si usa dal computer».'] },
+  { titolo: 'Dal computer', righe: ['Fai tutto quello che fai dal telefono, più «Disegni» e «Cartelle».', 'In «Disegni» controlli i DXF, vedi il 3D, generi e salvi i file per il laser.', 'In «Cartelle» cerchi i disegni nelle cartelle del server e del PC del laser.', 'Apri i «Pezzi preparati dal telefono» e generi i file.'] }
+];
+var GUIDA_NON_FA = [
+  'Non apre e non legge i file DWG: apri il DWG in AutoCAD con «Copia percorso», oppure lo salvi come DXF.',
+  'Non legge le foto degli schizzi: la foto la guardi tu e scrivi le misure. Il disegno si fa con «Pezzo veloce» o da un DXF.',
+  '«Pezzo veloce» ha solo 5 forme: piastra con fori, piastra con asole, flangia tonda, staffa a L e staffa a U.',
+  'Il 3D è solo per lamiere piane con pieghe semplici: niente tubi, assiemi o pezzi saldati.',
+  'Per CATIA dà il file STEP, che CATIA apre, ma non il file CATIA vero.',
+  'Non manda i file al laser da solo: li salva in «Pronti per laser», poi li porti al PC del laser.',
+  'Non crea i programmi NC per il laser: quelli li fa il programma del Cutlite dal DXF.',
+  'Non tocca, non sposta e non cancella niente nelle cartelle ufficiali: le legge soltanto.',
+  'Non manda i messaggi WhatsApp da solo: li prepara, l\'invio lo premi tu.',
+  'Non inventa misure: se manca una quota te la chiede.',
+  'Dal telefono prepari il «Pezzo veloce», ma i file per il laser si generano e si salvano dal computer. «Disegni» e «Cartelle» dal telefono non si usano.'
+];
+var GUIDA_PROBLEMI = [
+  { t: 'Il codice è sbagliato', r: 'Il pannello ti dice quanti tentativi ti restano. Dopo 5 codici sbagliati il pannello si ferma per 15 minuti. Dopo 20 sbagliati in un giorno si ferma per 24 ore. Aspetta e riprova con il codice giusto.' },
+  { t: 'Il pannello ti chiede il codice', r: 'È normale: il codice si chiede ogni giorno, e dopo 2 ore che non tocchi il pannello. Un minuto prima compare «Il pannello si chiude tra 1 minuto: tocca per restare». I lavori già salvati restano al loro posto. Un modulo che stavi scrivendo e non hai ancora salvato si perde: salvalo prima di fare una pausa lunga.' },
+  { t: 'La cartella non si apre più', r: 'Dopo aver riaperto il pannello premi «Riapri la cartella» e scegli «Consenti». Se non basta premi «Cambia cartella» e scegli di nuovo la cartella.' },
+  { t: 'Non so cosa fare', r: 'Chiama Alessandro.' }
+];
+/* ---- La mappa del lavoro, passo passo (due percorsi) ---- */
+var GUIDA_MAPPE = {
+  pc: { nome: 'Dal computer', passi: [
+    { t: 'Entri col codice', tipo: 'pc', cosa: 'Apri il pannello e scrivi il tuo codice di 6 cifre.', succede: 'Il codice si chiede ogni giorno e dopo 2 ore che non usi il pannello.', vai: null },
+    { t: 'Guardi i lavori', tipo: 'pc', cosa: 'Premi «Area di lavoro»: vedi i lavori in ritardo e i pezzi da tagliare. Con «Lavori» apri la scheda di un lavoro.', succede: 'Sai cosa fare per primo.', vai: 'oggi' },
+    { t: 'Cerchi il disegno in «Cartelle»', tipo: 'pc', cosa: 'Premi «Cartelle» e scrivi nella barra, per esempio «disco cieco 3 pollici».', succede: 'Escono solo i disegni giusti, anche quelli finiti fuori posto. Il pannello li legge soltanto, non li tocca.', vai: 'cartelle' },
+    { t: 'Se è un DWG: lo apri in AutoCAD', tipo: 'fuori', cosa: 'Sul disegno premi «Copia percorso», in AutoCAD premi «Apri» e incolla. Poi salvalo come DXF.', succede: 'Il pannello non legge i DWG: serve il DXF. Questo passo si fa in AutoCAD, fuori dal pannello.', vai: null },
+    { t: 'Apri il DXF in «Disegni»', tipo: 'pc', cosa: 'Su un DXF premi «Apri in Disegni». Se non hai il file, in «Disegni» premi «Pezzo veloce: scrivi le misure».', succede: 'Il disegno entra nel pannello e parte il controllo.', vai: 'disegni' },
+    { t: 'Controllo con le quote', tipo: 'pc', cosa: 'Leggi il controllo per il laser e guarda il disegno con le quote.', succede: 'Ti dice cosa non va: contorni aperti, doppioni, fori troppo piccoli.', vai: 'disegni' },
+    { t: 'Guardi il 3D', tipo: 'pc', cosa: 'Scegli lo spessore: vedi il pezzo in 3D e, se serve, le pieghe.', succede: 'Controlli che il pezzo sia quello giusto prima di tagliare.', vai: 'disegni' },
+    { t: 'Salvi in «Pronti per laser»', tipo: 'pc', cosa: 'Premi «Scegli la cartella Pronti per laser», poi «Salva nella cartella».', succede: 'I file puliti per il laser sono nella cartella. L\'originale non si tocca.', vai: 'disegni' },
+    { t: 'Al PC del laser', tipo: 'fuori', cosa: 'Porti i file al PC del laser. Il programma del Cutlite fa il programma NC dal DXF.', succede: 'Questo passo è fuori dal pannello: il pannello non crea i programmi NC.', vai: null }
+  ] },
+  tel: { nome: 'Dal telefono', passi: [
+    { t: 'Ti arriva la foto su WhatsApp', tipo: 'fuori', cosa: 'Qualcuno ti manda la foto dello schizzo su WhatsApp.', succede: 'È ancora fuori dal pannello.', vai: null },
+    { t: 'La condividi a Officina', tipo: 'tel', cosa: 'Tieni premuto sulla foto, scegli «Condividi» e poi «Officina». Si apre «Nuovo arrivo da WhatsApp»: premi «📐 Pezzo veloce da questa foto».', succede: 'La foto si apre dentro il pannello. (Serve il pannello messo come app: guarda «Metti il pannello sul desktop».)', vai: null },
+    { t: 'Scegli la forma e scrivi le misure', tipo: 'tel', cosa: 'Con la foto in alto (toccala per ingrandirla) scegli la forma e scrivi le misure che vedi.', succede: 'Le misure le scrivi tu: il pannello non legge la foto e non inventa quelle che mancano.', vai: 'pvtel' },
+    { t: 'Premi «Vedi il disegno»', tipo: 'tel', cosa: 'Premi «Vedi il disegno».', succede: 'Vedi il disegno con le quote. Se un\'misura manca o non torna te lo dice.', vai: 'pvtel' },
+    { t: 'Premi «Salva per il computer»', tipo: 'tel', cosa: 'Se il disegno è giusto premi «Salva per il computer».', succede: 'Si salvano solo le misure e la foto. I file per il laser non si fanno dal telefono.', vai: 'pvtel' },
+    { t: 'Il computer lo ritrova in «Disegni»', tipo: 'pc', cosa: 'Dal computer apri «Disegni»: in «Pezzi preparati dal telefono» premi «Apri in Pezzo veloce», poi «Genera».', succede: 'Il Pezzo veloce è già compilato, con la foto accanto. Da qui si va avanti come dal computer: controllo, 3D, «Pronti per laser».', vai: 'disegni' },
+    { t: 'Al PC del laser', tipo: 'fuori', cosa: 'Porti i file al PC del laser. Il programma del Cutlite fa il programma NC dal DXF.', succede: 'Fuori dal pannello.', vai: null }
+  ] }
+};
+var GD = { percorso: 'pc', passo: null, tutorial: false, mappa: null };
+function gdFreccia() {
+  var NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg');
+  s.setAttribute('viewBox', '0 0 24 34'); s.setAttribute('width', '24'); s.setAttribute('height', '34'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'gd-freccia-svg');
+  var p = document.createElementNS(NS, 'path'); p.setAttribute('d', 'M12 2v26M5 21l7 9 7-9'); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '3'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round');
+  s.append(p); return s;
+}
+var GD_NOMI_TIPO = { pc: 'Si fa sul computer', tel: 'Si fa sul telefono', fuori: 'Fuori dal pannello' };
+function gdPortami(vai) {
+  if (vai === 'pvtel') { apriPvTel(); return; }
+  go(vai);
+}
+function gdMappaDisegna() {
+  if (!GD.mappa) return;
+  var M = GUIDA_MAPPE[GD.percorso], kids = [];
+  M.passi.forEach(function (p, i) {
+    var aperto = GD.passo === i;
+    kids.push(h('div', { class: 'gd-passo-w' }, [
+      h('button', { class: 'gd-p ' + p.tipo + (aperto ? ' sel' : ''), testid: 'guida-passo', 'data-n': String(i + 1), 'data-tipo': p.tipo, 'aria-expanded': aperto ? 'true' : 'false', onclick: function () { GD.passo = aperto ? null : i; gdMappaDisegna(); } }, [
+        h('span', { class: 'gd-num', 'aria-hidden': 'true', text: String(i + 1) }),
+        h('span', { class: 'gd-p-t' }, [h('span', { class: 'gd-p-nome', text: p.t }), h('span', { class: 'gd-p-tipo', text: GD_NOMI_TIPO[p.tipo] })])
+      ]),
+      aperto ? gdSpiega(p, i, M.passi.length) : null,
+      i < M.passi.length - 1 ? h('div', { class: 'gd-freccia', 'aria-hidden': 'true' }, gdFreccia()) : null
+    ]));
+  });
+  var scelta = h('div', { class: 'gd-scelta', role: 'group', 'aria-label': 'Quale percorso' }, [
+    h('button', { class: 'btn dis-grande', testid: 'guida-percorso-pc', 'aria-pressed': GD.percorso === 'pc' ? 'true' : 'false', text: 'Dal computer', onclick: function () { GD.percorso = 'pc'; GD.passo = null; GD.tutorial = false; gdMappaDisegna(); } }),
+    h('button', { class: 'btn dis-grande', testid: 'guida-percorso-tel', 'aria-pressed': GD.percorso === 'tel' ? 'true' : 'false', text: 'Dal telefono', onclick: function () { GD.percorso = 'tel'; GD.passo = null; GD.tutorial = false; gdMappaDisegna(); } })
+  ]);
+  var legenda = h('div', { class: 'gd-legenda', testid: 'guida-legenda', role: 'group', 'aria-label': 'Colori' }, [
+    h('span', { class: 'gd-leg pc', text: 'Verde: si fa sul computer' }), h('span', { class: 'gd-leg tel', text: 'Blu: si fa sul telefono' }), h('span', { class: 'gd-leg fuori', text: 'Grigio: fuori dal pannello (AutoCAD, programma del Cutlite)' })]);
+  var avvio = h('button', { class: 'btn primary dis-grande', testid: 'guida-tutorial', text: GD.tutorial ? 'Smetti di seguire passo passo' : 'Seguimi passo passo', onclick: function () {
+    GD.tutorial = !GD.tutorial; GD.passo = GD.tutorial ? 0 : null; gdMappaDisegna(); if (GD.tutorial) gdVaiAlPasso();
+  } });
+  GD.mappa.replaceChildren.apply(GD.mappa, [scelta, legenda, avvio, h('div', { class: 'gd-mappa', testid: 'guida-mappa' }, kids)]);
+}
+function gdVaiAlPasso() { setTimeout(function () { var e = document.querySelector('.gd-p.sel'); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 30); }
+function gdSpiega(p, i, tot) {
+  var az = [];
+  var soloPc = (p.vai === 'cartelle' || p.vai === 'disegni') && !MQ.matches;
+  if (p.vai && !soloPc) az.push(h('button', { class: 'btn primary', testid: 'guida-portami', text: 'Portami qui', onclick: function () { gdPortami(p.vai); } }));
+  if (soloPc) az.push(h('p', { class: 'dis-riga', testid: 'guida-solo-pc', text: 'Questa parte si fa dal computer.' }));
+  if (GD.tutorial) {
+    az.push(h('button', { class: 'btn', testid: 'guida-indietro', text: 'Indietro', disabled: i === 0 ? true : null, onclick: function () { GD.passo = i - 1; gdMappaDisegna(); gdVaiAlPasso(); } }));
+    az.push(h('button', { class: 'btn primary', testid: 'guida-avanti', text: i === tot - 1 ? 'Fine' : 'Avanti', onclick: function () { if (i === tot - 1) { GD.tutorial = false; GD.passo = null; } else GD.passo = i + 1; gdMappaDisegna(); if (GD.passo != null) gdVaiAlPasso(); } }));
+  }
+  return h('div', { class: 'gd-spiega ' + p.tipo, testid: 'guida-spiega', role: 'region', 'aria-label': 'Passo ' + (i + 1) }, [
+    h('p', { class: 'gd-sp-r' }, [h('strong', { text: 'Cosa fai: ' }), p.cosa]),
+    h('p', { class: 'gd-sp-r' }, [h('strong', { text: 'Cosa succede: ' }), p.succede]),
+    az.length ? h('div', { class: 'gd-sp-az' }, az) : null
+  ]);
+}
+var GUIDA_COSTO = {
+  gratis: ['Tutto il pannello com\'è oggi: lavori, pezzi, arrivi, contatti, «Cartelle», «Disegni».', 'Il «Pezzo veloce»: guardi la foto e le misure le scrivi tu.', 'Il controllo del disegno, il 3D e i file per il laser.', 'Il codice, i blocchi e questa guida.'],
+  paga: ['«Dalla foto al disegno con un clic»: un servizio di lettura automatica guarda lo schizzo e scrive le misure al posto tuo in «Pezzo veloce».', 'Tu controlli sempre le misure prima di premere «Genera».', 'Costa a ogni foto: circa 1 centesimo a foto, circa 1 euro ogni 100 foto (servizio di qualità media).', 'Con un servizio più economico: meno di mezzo centesimo a foto, circa 5 centesimi ogni 100 foto.']
+};
+var GUIDA_COSTO_NOTE = [
+  'Non è attivo. Non parte da solo e non costa niente finché non lo accende Alessandro.',
+  'Il conto: per ogni foto circa 2.100 unità di lettura in entrata (la foto più le istruzioni) e circa 600 in uscita. Prezzi di listino del 3 novembre 2026, con 1 dollaro = 0,90 euro. Prezzo da ricontrollare quando si attiva.',
+  'Cosa serve per accenderlo: un abbonamento o una chiave a pagamento intestata ad Alessandro e il controllo legale e privacy.',
+  'Per i clienti riservati la lettura resta spenta, perché la foto uscirebbe dall\'officina.',
+  'Limiti onesti: con la grafia poco chiara può sbagliare un numero, per questo il controllo resta tuo. Non inventa le quote che mancano.'
+];
+function gdTabellaCosti() {
+  var righe = Math.max(GUIDA_COSTO.gratis.length, GUIDA_COSTO.paga.length), tr = [];
+  for (var i = 0; i < righe; i++) tr.push(h('tr', null, [h('td', { text: GUIDA_COSTO.gratis[i] || '' }), h('td', { text: GUIDA_COSTO.paga[i] || '' })]));
+  return [h('table', { class: 'gd-tab', testid: 'guida-costi' }, [
+    h('thead', null, h('tr', null, [h('th', { class: 'g', text: 'Gratis' }), h('th', { class: 'p', text: 'A pagamento (non attivo)' })])),
+    h('tbody', null, tr)]),
+    h('ul', { class: 'gd-elenco', style: 'margin-top:14px' }, GUIDA_COSTO_NOTE.map(function (t) { return h('li', { text: t }); }))];
+}
+function guidaApri() {
+  S.guidaDa = FOGLI.indexOf(S.view) !== -1 ? (S.baseView || 'oggi') : S.view;
+  go('guida');
+}
+function guidaBottone(cls) {
+  return h('button', { class: 'btn ' + (cls || ''), testid: 'guida-apri', 'aria-label': 'Come funziona: la guida', onclick: guidaApri }, [icona('domanda', 24), h('span', { text: 'Come funziona' })]);
+}
+function viewGuida() {
+  GD.passo = null; GD.tutorial = false;
+  var scheda = function (titolo, corpo, extra) {
+    var d = h('details', { class: 'gd-scheda', testid: 'guida-scheda' }, [h('summary', { testid: 'guida-titolo' }, [h('span', { text: titolo })]), h('div', { class: 'gd-corpo' }, corpo)]);
+    if (extra) Object.keys(extra).forEach(function (k) { d.setAttribute(k, extra[k]); });
+    return d;
+  };
+  var kids = [
+    h('button', { class: 'link indietro', testid: 'guida-chiudi', onclick: function () { go(S.guidaDa && S.guidaDa !== 'guida' ? S.guidaDa : 'oggi'); } }, [icona('indietro', 22), 'Indietro']),
+    h('h1', { text: 'Come funziona' }),
+    h('section', { class: 'gd-breve', testid: 'guida-breve' }, [h('h2', { text: 'In breve' })].concat(GUIDA_BREVE.map(function (t) { return h('p', { text: t }); }))),
+    h('h2', { class: 'gd-sez', text: 'Come si fa, passo passo' }),
+    h('section', { class: 'gd-mappa-box', testid: 'guida-mappa-box' }, [h('p', { class: 'gd-serve', text: 'Scegli da dove lavori. Tocca un riquadro per leggere cosa fai e cosa succede.' }), (GD.mappa = h('div', { testid: 'guida-mappa-corpo' }))]),
+    h('h2', { class: 'gd-sez', text: 'Cosa puoi fare' })
+  ];
+  gdMappaDisegna();
+  GUIDA_SCHEDE.forEach(function (g) {
+    kids.push(scheda(g.titolo, [h('p', { class: 'gd-serve', text: g.serve }), h('ol', { class: 'gd-passi' }, g.passi.map(function (t) { return h('li', { text: t }); }))], { 'data-id': g.id, 'data-rif': g.rif || '' }));
+  });
+  kids.push(h('h2', { class: 'gd-sez', text: 'Da dove si fa cosa' }));
+  GUIDA_DOVE.forEach(function (g) { kids.push(scheda(g.titolo, h('ul', { class: 'gd-elenco' }, g.righe.map(function (t) { return h('li', { text: t }); })), { 'data-id': g.titolo.toLowerCase().replace(/\s+/g, '-') })); });
+  kids.push(h('h2', { class: 'gd-sez', text: 'Cosa è gratis e cosa si paga' }));
+  kids.push(scheda('Cosa è gratis e cosa si paga', gdTabellaCosti(), { 'data-id': 'costi' }));
+  kids.push(h('h2', { class: 'gd-sez', text: 'Cosa il pannello non fa' }));
+  kids.push(scheda('Cosa il pannello non fa', h('ul', { class: 'gd-elenco', testid: 'guida-non-fa' }, GUIDA_NON_FA.map(function (t) { return h('li', { testid: 'guida-non-fa-voce', text: t }); })), { 'data-id': 'non-fa' }));
+  kids.push(h('h2', { class: 'gd-sez', text: 'Se qualcosa non va' }));
+  GUIDA_PROBLEMI.forEach(function (g, i) { kids.push(scheda(g.t, h('p', { text: g.r }), { 'data-id': 'problema-' + (i + 1) })); });
+  return h('div', { class: 'guida', testid: 'guida' }, kids);
+}
+
+/* ============ Il codice si chiede ogni giorno e dopo 2 ore di pausa ============
+   Gli handle delle cartelle e l'indice (IndexedDB) NON si toccano: dopo il codice basta «Riapri la cartella». */
+var K_ACCESSO = 'officina_accesso_giorno', K_ATTIVITA = 'officina_ultima_attivita';
+var BL_PAUSA = 2 * 3600 * 1000, BL_AVVISO = 60 * 1000;
+var BL = { ultima: Date.now(), scritta: 0, avviso: null, occupato: false };
+function segnaAccesso() { lsSet(K_ACCESSO, isoOggi()); blAttivita(true); }
+function accessoDiOggi() { return lsGet(K_ACCESSO) === isoOggi(); }
+function blAttivita(forza) {
+  var ora = Date.now(); BL.ultima = ora;
+  if (forza || ora - BL.scritta > 5000) { BL.scritta = ora; lsSet(K_ATTIVITA, String(ora)); }
+  if (BL.avviso) { BL.avviso.remove(); BL.avviso = null; }
+}
+['pointerdown', 'keydown', 'touchstart', 'click'].forEach(function (ev) {
+  document.addEventListener(ev, function () { if (S.screen === 'app') blAttivita(false); }, true);
+});
+function blUltima() { var v = Number(lsGet(K_ATTIVITA)); return Math.max(BL.ultima, isFinite(v) ? v : 0); }
+function blMostraAvviso() {
+  if (BL.avviso) return;
+  BL.avviso = h('button', { class: 'btn primary bl-avviso', role: 'alert', testid: 'blocco-avviso', text: 'Il pannello si chiude tra 1 minuto: tocca per restare', onclick: function () { blAttivita(true); } });
+  document.body.append(BL.avviso);
+}
+async function bloccaPannello(msg) {
+  if (S.screen !== 'app' || BL.occupato) return;
+  BL.occupato = true;
+  S.dopoCodice = ['pvtel', 'disegni', 'cartelle'].indexOf(S.view) !== -1 ? S.view : null;   /* il Pezzo veloce già scritto resta in memoria */
+  S.loginMsg = msg || '';
+  if (BL.avviso) { BL.avviso.remove(); BL.avviso = null; }
+  try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+  BL.occupato = false;
+}
+function blControlla(rientro) {
+  if (S.screen !== 'app') return;
+  if (rientro && !accessoDiOggi()) { bloccaPannello(''); return; }
+  var fermo = Date.now() - blUltima();
+  if (fermo >= BL_PAUSA) bloccaPannello('Per sicurezza il pannello si è chiuso. Rimetti il codice.');
+  else if (fermo >= BL_PAUSA - BL_AVVISO) blMostraAvviso();
+}
+setInterval(function () { blControlla(false); }, 15000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) blControlla(true); });
+window.addEventListener('pageshow', function () { blControlla(true); });
 
 /* ============ Avvio ============ */
 async function avvio() {
@@ -6484,7 +7737,8 @@ async function avvio() {
       if (/retryable|fetch|network|failed|timeout|abort/i.test(m) || !navigator.onLine) senzaRete = true;
     }
   } catch (e) { senzaRete = !navigator.onLine || /fetch|network|failed|timeout|abort/i.test(String(e && e.message)); }
-  if (sessione) { entraApp(); return; }
+  if (sessione && !accessoDiOggi()) { try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {} sessione = null; S.loginMsg = ''; }
+  if (sessione) { blAttivita(true); entraApp(); return; }
   if (senzaRete) { S.screen = 'fatal'; render(); return; }
   S.screen = 'login'; render();
 }
