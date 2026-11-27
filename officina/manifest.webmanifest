@@ -2,27 +2,100 @@
   "id": "/Ale/officina/",
   "name": "Officina",
   "short_name": "Officina",
-  "description": "I lavori dell'officina: fogli, pezzi, taglio e piegatura.",
+  "description": "Fogli, disegni, pezzi, taglio e piegatura: i lavori dell'officina.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "categories": ["business", "productivity"],
+  "categories": [
+    "business",
+    "productivity"
+  ],
   "theme_color": "#EDF0F6",
   "background_color": "#EDF0F6",
-  "launch_handler": { "client_mode": "focus-existing" },
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
   "icons": [
-    { "src": "icone/officina-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icone/officina-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icone/officina-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "icone/officina-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icone/officina-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icone/officina-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icone/officina-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icone/officina-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    { "name": "Fotografa un foglio", "short_name": "Fotografa", "description": "Apre i Fogli, pronto a fotografare", "url": "./?vai=fogli", "icons": [{ "src": "icone/officina-192.png", "sizes": "192x192", "type": "image/png" }] },
-    { "name": "Pezzo veloce", "short_name": "Pezzo veloce", "description": "Prepara un pezzo dalla foto", "url": "./?vai=pezzo", "icons": [{ "src": "icone/officina-192.png", "sizes": "192x192", "type": "image/png" }] },
-    { "name": "Disegni", "short_name": "Disegni", "description": "Controllo dei disegni per il laser", "url": "./?vai=disegni", "icons": [{ "src": "icone/officina-192.png", "sizes": "192x192", "type": "image/png" }] },
-    { "name": "Lavori", "short_name": "Lavori", "description": "L'elenco dei lavori", "url": "./?vai=lavori", "icons": [{ "src": "icone/officina-192.png", "sizes": "192x192", "type": "image/png" }] }
+    {
+      "name": "Fotografa un foglio",
+      "short_name": "Fotografa",
+      "description": "Apre i Fogli, pronto a fotografare",
+      "url": "./?vai=fogli",
+      "icons": [
+        {
+          "src": "icone/officina-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Pezzo veloce",
+      "short_name": "Pezzo veloce",
+      "description": "Prepara un pezzo dalla foto",
+      "url": "./?vai=pezzo",
+      "icons": [
+        {
+          "src": "icone/officina-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Disegni",
+      "short_name": "Disegni",
+      "description": "Controllo dei disegni per il laser",
+      "url": "./?vai=disegni",
+      "icons": [
+        {
+          "src": "icone/officina-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Lavori",
+      "short_name": "Lavori",
+      "description": "L'elenco dei lavori",
+      "url": "./?vai=lavori",
+      "icons": [
+        {
+          "src": "icone/officina-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ],
   "share_target": {
     "action": "./condividi",
@@ -33,7 +106,15 @@
       "text": "text",
       "url": "url",
       "files": [
-        { "name": "file", "accept": ["image/*", "application/pdf", "audio/*", "text/plain"] }
+        {
+          "name": "file",
+          "accept": [
+            "image/*",
+            "application/pdf",
+            "audio/*",
+            "text/plain"
+          ]
+        }
       ]
     }
   }

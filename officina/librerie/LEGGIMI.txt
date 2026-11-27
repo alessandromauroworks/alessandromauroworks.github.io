@@ -1,0 +1,4 @@
+Librerie del pannello Officina, copiate qui (non più da internet) con la versione esatta:
+- supabase-js 2.45.4 (umd), licenza MIT: supabase-js-2.45.4.umd.js  (dal pacchetto npm @supabase/supabase-js@2.45.4, dist/umd/supabase.js)
+- three 0.160.0 (module, versione compressa), licenza MIT: three-0.160.0.module.min.js  (dal pacchetto npm three@0.160.0, build/three.module.min.js)
+Per cambiare versione: scarica con «npm pack» il pacchetto nuovo, sostituisci il file e alza VERSIONE in sw.js.

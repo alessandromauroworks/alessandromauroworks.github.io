@@ -1,21 +1,19 @@
 /* Officina: service worker.
    1) Riceve ciò che Antonio condivide da WhatsApp (POST a ./condividi), lo mette da parte in IndexedDB e rimanda alla pagina.
-   2) Tiene in cache SOLO l'involucro dell'app (pagina, motore dei disegni lettore-dxf.js, manifest, icone e le due librerie con versione esatta),
+   2) Tiene in cache SOLO l'involucro dell'app (pagina, motore dei disegni lettore-dxf.js, manifest, icone e le due librerie locali con versione esatta),
       così l'app installata si apre anche senza rete. La pagina si aggiorna da sola in sottofondo («stale-while-revalidate»):
       la versione nuova arriva al prossimo avvio e la pagina avvisa con «C'è una versione nuova».
    REGOLA DI SICUREZZA: niente di Supabase, nessuna foto, nessun file dei clienti e nessuna richiesta con Authorization
    passa mai dalla cache: tutto il resto va dritto alla rete.
    A ogni rilascio cambia VERSIONE: il nome della cache cambia e le cache vecchie si cancellano in «activate». */
-var VERSIONE = '2026-11-27.1';
+var VERSIONE = '2026-11-27.3';
 var PREFISSO = 'officina-involucro-';
 var CACHE = PREFISSO + VERSIONE;
 var BASE = self.registration.scope;
 var INDEX = new URL('./index.html', BASE).href;
-var INVOLUCRO = [INDEX, new URL('./lettore-dxf.js', BASE).href, new URL('./manifest.webmanifest', BASE).href, new URL('./icone/officina-192.png', BASE).href, new URL('./icone/officina-512.png', BASE).href];
-var LIBRERIE = [
-  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js',
-  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
-];
+/* le due librerie ora sono copie locali (cartella librerie/): stanno nell'involucro come tutto il resto, niente più internet */
+var INVOLUCRO = [INDEX, new URL('./lettore-dxf.js', BASE).href, new URL('./preventivi.js', BASE).href, new URL('./manifest.webmanifest', BASE).href, new URL('./icone/officina-192.png', BASE).href, new URL('./icone/officina-512.png', BASE).href,
+  new URL('./librerie/supabase-js-2.45.4.umd.js', BASE).href, new URL('./librerie/three-0.160.0.module.min.js', BASE).href];
 var DB = 'officina-condiviso', STORE = 'condivisi';
 
 function apriDb() {
@@ -59,8 +57,6 @@ self.addEventListener('install', function (ev) {
     var primaVolta = !(await caches.keys()).some(function (n) { return n.indexOf(PREFISSO) === 0; });
     var c = await caches.open(CACHE);
     await Promise.all(INVOLUCRO.map(function (u) { return c.add(new Request(u, { cache: 'reload' })); }));
-    /* le librerie: se una non si scarica ora, si prende alla prima richiesta */
-    await Promise.all(LIBRERIE.map(function (u) { return fetch(u, { mode: 'cors', cache: 'force-cache' }).then(function (r) { if (r.ok) return c.put(u, r); }).catch(function () {}); }));
     /* prima installazione dell'involucro: si attiva subito. Dopo, aspetta il «Aggiorna» di Antonio: niente ricariche a sorpresa */
     if (primaVolta) await self.skipWaiting();
   })());
@@ -118,13 +114,5 @@ self.addEventListener('fetch', function (ev) {
     if ((req.mode === 'navigate' && u.pathname === new URL('./', BASE).pathname) || u.pathname === new URL('./index.html', BASE).pathname) { ev.respondWith(rispondiPagina(ev)); return; }
     if (INVOLUCRO.indexOf(u.origin + u.pathname) !== -1) { ev.respondWith(daCache(req, ev)); return; }
     return;
-  }
-  if (LIBRERIE.indexOf(req.url) !== -1) {
-    ev.respondWith(caches.open(CACHE).then(function (c) {
-      return c.match(req.url).then(function (hit) {
-        if (hit) return hit;
-        return fetch(req).then(function (r) { if (r && (r.ok || r.type === 'opaque')) c.put(req.url, r.clone()); return r; });
-      });
-    }));
   }
 });
