@@ -1293,15 +1293,16 @@ function stepNum(x) {
   else if (s.indexOf('.') === -1) s += '.';
   return s;
 }
-function step(corpi, nome) {
+function step(corpi, nome, opz) {
+  var ap242 = !!(opz && opz.schema === 'ap242');
   /* corpi: [[prisma, ...], ...]: ogni gruppo diventa UN solido (le facce di contatto tra prismi si tolgono) */
   var righe = [], id = 0;
   function add(s) { id++; righe.push('#' + id + '=' + s + ';'); return '#' + id; }
   function pt(p) { return add('CARTESIAN_POINT(\'\',(' + p.map(stepNum).join(',') + '))'); }
   function dir(v) { var l = Math.hypot(v[0], v[1], v[2]); return add('DIRECTION(\'\',(' + v.map(function (x) { return stepNum(x / l); }).join(',') + '))'); }
   function ax(o, z, x) { return add('AXIS2_PLACEMENT_3D(\'\',' + pt(o) + ',' + dir(z) + ',' + dir(x) + ')'); }
-  var appCtx = add('APPLICATION_CONTEXT(\'core data for automotive mechanical design processes\')');
-  add('APPLICATION_PROTOCOL_DEFINITION(\'international standard\',\'automotive_design\',2000,' + appCtx + ')');
+  var appCtx = add(ap242 ? 'APPLICATION_CONTEXT(\'managed model based 3d engineering\')' : 'APPLICATION_CONTEXT(\'core data for automotive mechanical design processes\')');
+  add(ap242 ? 'APPLICATION_PROTOCOL_DEFINITION(\'international standard\',\'ap242_managed_model_based_3d_engineering\',2011,' + appCtx + ')' : 'APPLICATION_PROTOCOL_DEFINITION(\'international standard\',\'automotive_design\',2000,' + appCtx + ')');
   var pc = add('PRODUCT_CONTEXT(\'\',' + appCtx + ',\'mechanical\')');
   var nm = String(nome || 'pezzo').replace(/[^A-Za-z0-9_ .-]/g, '_');
   var prod = add('PRODUCT(\'' + nm + '\',\'' + nm + '\',\'\',(' + pc + '))');
@@ -1408,8 +1409,100 @@ function step(corpi, nome) {
   var ora = new Date().toISOString().slice(0, 19);
   var testa = ['ISO-10303-21;', 'HEADER;', 'FILE_DESCRIPTION((\'Officina - pezzo in lamiera\'),\'2;1\');',
     'FILE_NAME(\'' + nm + '.step\',\'' + ora + '\',(\'\'),(\'\'),\'Officina\',\'Officina\',\'\');',
-    'FILE_SCHEMA((\'AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }\'));', 'ENDSEC;', 'DATA;'];
+    (ap242 ? 'FILE_SCHEMA((\'AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF { 1 0 10303 442 1 1 4 }\'));' : 'FILE_SCHEMA((\'AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }\'));'), 'ENDSEC;', 'DATA;'];
   return testa.concat(righe, ['ENDSEC;', 'END-ISO-10303-21;']).join('\n') + '\n';
+}
+
+
+/* ---------------- IGES 5.3 (superfici) ----------------
+   Non è un solido: ogni faccia è una superficie (pareti = superfici rigate tra due curve, facce di sopra e di sotto = piano 190 ritagliato
+   con 144/142 con i fori come contorni interni). CATIA, SolidWorks, Inventor e Fusion lo aprono come superfici da cucire.
+   Per avere il pezzo come SOLIDO usa lo STEP. */
+function iges(corpi, nome) {
+  var De = [], nm = String(nome || 'pezzo').replace(/[^A-Za-z0-9_ -]/g, '_');
+  var SUB = '00010000', SUB2D = '00010500', IND = '00000000';
+  function N(x) { var r = Math.round(x * 1e7) / 1e7; if (r === 0) r = 0; var t = r.toFixed(7).replace(/0+$/, ''); return t.charAt(t.length - 1) === '.' ? t + '0' : t; }
+  function agg(tipo, par, o) { o = o || {}; De.push({ tipo: tipo, par: par, form: o.form || 0, mat: o.mat || 0, stato: o.stato || IND }); return De.length * 2 - 1; }
+  function punto(p, st) { return agg(116, [N(p[0]), N(p[1]), N(p[2]), 0], { stato: st || SUB }); }
+  function dire(v) { return agg(123, [N(v[0]), N(v[1]), N(v[2])], { stato: SUB }); }
+  function matrice(P) { return agg(124, [N(P.X[0]), N(P.Y[0]), N(P.Z[0]), N(P.O[0]), N(P.X[1]), N(P.Y[1]), N(P.Z[1]), N(P.O[1]), N(P.X[2]), N(P.Y[2]), N(P.Z[2]), N(P.O[2])], { stato: SUB }); }
+  function linea(a, b, st) { return agg(110, [N(a[0]), N(a[1]), N(a[2]), N(b[0]), N(b[1]), N(b[2])], { stato: st || SUB }); }
+  function arco(z, c, p, q, mat, st) { return agg(100, [N(z), N(c[0]), N(c[1]), N(p[0]), N(p[1]), N(q[0]), N(q[1])], { mat: mat || 0, stato: st || SUB }); }
+  function composta(lista, st) { return agg(102, [lista.length].concat(lista), { stato: st || SUB }); }
+  function chiave(p) { return p.map(function (x) { var r = Math.round(x * 1e5) / 1e5; return r === 0 ? 0 : r; }).join(','); }
+  function rovescia(bs) { return bs.slice().reverse().map(function (e) { if (e.t === 'L') return { t: 'L', a: e.b, b: e.a }; if (e.t === 'A') return { t: 'A', c: e.c, r: e.r, p0: e.p1, p1: e.p0, ccw: true }; return e; }); }
+  var maxc = 1;
+  corpi.forEach(function (gruppo) {
+    var conto = {};
+    function Wp(P, p2, z) { return somma(somma(somma(P.O, per(P.X, p2[0])), per(P.Y, p2[1])), per(P.Z, z)); }
+    function chiaveCap(P, z) {
+      if (P.anelli.length !== 1) return null;
+      var bs = P.anelli[0]; return bs.map(function (e) { return chiave(Wp(P, inizioBordo(e), z)); }).sort().join(';');
+    }
+    gruppo.forEach(function (P) { [0, P.h].forEach(function (z) { var k = chiaveCap(P, z); if (k) conto[k] = (conto[k] || 0) + 1; }); });
+    gruppo.forEach(function (P) {
+      var mat = matrice(P), dZ = dire(P.Z), dX = dire(P.X);
+      var rings = P.anelli.map(function (bs0) {
+        var circ = bs0.length === 1 && bs0[0].t === 'C';
+        var bs = bs0;
+        if (!circ) { var ar = bs.filter(function (e) { return e.t === 'A'; }); if (ar.length && ar.every(function (e) { return !e.ccw; })) bs = rovescia(bs); }
+        var bot = [], top = [], d2 = [];
+        bs.forEach(function (e) {
+          if (e.t === 'L') {
+            bot.push(linea(Wp(P, e.a, 0), Wp(P, e.b, 0))); top.push(linea(Wp(P, e.a, P.h), Wp(P, e.b, P.h)));
+            d2.push(linea([e.a[0], e.a[1], 0], [e.b[0], e.b[1], 0], SUB2D));
+          } else {
+            var st, en;
+            if (e.t === 'C') { st = [e.c[0] + e.r, e.c[1]]; en = st; }
+            else if (e.ccw) { st = e.p0; en = e.p1; } else { st = e.p1; en = e.p0; }
+            bot.push(arco(0, e.c, st, en, mat)); top.push(arco(P.h, e.c, st, en, mat)); d2.push(arco(0, e.c, st, en, 0, SUB2D));
+          }
+        });
+        bs.forEach(function (e) { var q = e.t === 'L' ? e.a : e.t === 'A' ? e.p0 : e.c; [0, P.h].forEach(function (z) { var w = Wp(P, q, z); maxc = Math.max(maxc, Math.abs(w[0]), Math.abs(w[1]), Math.abs(w[2])); }); });
+        return { bs: bs, bot: bot, top: top, d2: d2, cBot: composta(bot), cTop: composta(top), cD2: composta(d2, SUB2D) };
+      });
+      /* pareti */
+      rings.forEach(function (r) { for (var i = 0; i < r.bot.length; i++) agg(118, [r.bot[i], r.top[i], 0, 0]); });
+      /* sopra e sotto */
+      [0, P.h].forEach(function (z) {
+        var k = chiaveCap(P, z); if (k && conto[k] > 1) return;
+        var pl = agg(190, [punto([P.O[0] + P.Z[0] * z, P.O[1] + P.Z[1] * z, P.O[2] + P.Z[2] * z]), dZ, dX], { form: 1, stato: SUB });
+        var cur = rings.map(function (r) { return agg(142, [0, pl, r.cD2, z === 0 ? r.cBot : r.cTop, 2], { stato: SUB }); });
+        agg(144, [pl, 1, cur.length - 1, cur[0]].concat(cur.slice(1)));
+      });
+    });
+  });
+  /* ---- scrittura ---- */
+  function rj(n, w) { var t = String(n); while (t.length < w) t = ' ' + t; return t; }
+  function lj(t, w) { t = String(t); while (t.length < w) t += ' '; return t.slice(0, w); }
+  function riga(t, sez, n) { return lj(t, 72) + sez + rj(n, 7); }
+  /* parametri: pagine da 64 colonne, spezzate tra una virgola e l'altra */
+  var P = [], seq = 1;
+  De.forEach(function (e, ie) {
+    var toks = [String(e.tipo)].concat(e.par.map(String)), linee = [], cur = '';
+    toks.forEach(function (t, i) { var pezzo = t + (i === toks.length - 1 ? ';' : ','); if (cur.length + pezzo.length > 64) { linee.push(cur); cur = ''; } cur += pezzo; });
+    linee.push(cur);
+    e.p0 = seq; e.nr = linee.length; seq += linee.length;
+    linee.forEach(function (t, i) { P.push(lj(t, 64) + rj(ie * 2 + 1, 8) + 'P' + rj(e.p0 + i, 7)); });
+  });
+  var D = [];
+  De.forEach(function (e, i) {
+    var s1 = rj(e.tipo, 8) + rj(e.p0, 8) + rj(0, 8) + rj(0, 8) + rj(0, 8) + rj(0, 8) + rj(e.mat, 8) + rj(0, 8) + e.stato;
+    var s2 = rj(e.tipo, 8) + rj(0, 8) + rj(0, 8) + rj(e.nr, 8) + rj(e.form, 8) + lj('', 8) + lj('', 8) + lj('', 8) + lj('', 8);
+    D.push(s1 + 'D' + rj(i * 2 + 1, 7), s2 + 'D' + rj(i * 2 + 2, 7));
+  });
+  var d = new Date(), p2 = function (x) { return (x < 10 ? '0' : '') + x; };
+  var data = d.getUTCFullYear() + p2(d.getUTCMonth() + 1) + p2(d.getUTCDate()) + '.' + p2(d.getUTCHours()) + p2(d.getUTCMinutes()) + p2(d.getUTCSeconds());
+  function H(t) { return t.length + 'H' + t; }
+  var G = ['1H,', '1H;', H(nm), H(nm + '.igs'), H('Officina'), H('Officina 1'), '32', '38', '6', '308', '15', H(nm), '1.0', '2', '2HMM', '1', '1.0', H(data), '0.00001', N(Math.ceil(maxc * 2)), H('Officina'), H('Officina'), '11', '0'];
+  var gl = [], cur = '';
+  G.forEach(function (t, i) { var pezzo = t + (i === G.length - 1 ? ';' : ','); if (cur.length + pezzo.length > 72) { gl.push(cur); cur = ''; } cur += pezzo; });
+  gl.push(cur);
+  var out = [riga('Officina - pezzo in lamiera (superfici)', 'S', 1)];
+  gl.forEach(function (t, i) { out.push(riga(t, 'G', i + 1)); });
+  out = out.concat(D, P);
+  out.push(riga('S' + ('0000000' + 1).slice(-7) + 'G' + ('0000000' + gl.length).slice(-7) + 'D' + ('0000000' + D.length).slice(-7) + 'P' + ('0000000' + P.length).slice(-7), 'T', 1));
+  return out.join('\n') + '\n';
 }
 
 /* volume (per controllo): area con fori per altezza */
@@ -1511,11 +1604,41 @@ function pezzoVeloce(modello, v) {
   /* ---- modelli ---- */
   var box = [0, 0, 1, 1], cerchi = [], archi = [], linee = [], fold = [];
 
-  if (modello === 'piastra' || modello === 'asole') {
+  if (modello === 'piastra' || modello === 'asole' || modello === 'striscia' || modello === 'base' || modello === 'griglia') {
     var L = dato('L', 'la lunghezza L', { pos: true, max: 5000 }), H = dato('H', 'l\'altezza H', { pos: true, max: 5000 }), R = 0;
-    if (modello === 'piastra') {
+    if (modello !== 'asole') {
       var rr = dato('raggio', '', { facolt: true, zero: true });
       if (rr != null && rr > 0) { R = rr; if (L && H && R > Math.min(L, H) / 2 + 1e-9) { err('raggio', 'Il raggio è troppo grande: al massimo ' + F(Math.min(L, H) / 2) + ' mm.'); R = 0; } }
+    }
+    if (modello === 'striscia') {
+      /* niente fori: solo il rettangolo */
+    } else if (modello === 'base') {
+      var db = dato('d', 'il diametro Ø dei 4 fori', { pos: true }), ox = dato('ox', 'la distanza X dal bordo', { pos: true }), oy = dato('oy', 'la distanza Y dal bordo', { pos: true });
+      var dcen = dato('Dcen', '', { facolt: true, zero: true });
+      if (db != null && ox != null && oy != null && L && H) {
+        [[ox, oy], [L - ox, oy], [ox, H - oy], [L - ox, H - oy]].forEach(function (c, i) {
+          fori.push({ nome: 'Foro ' + (i + 1) + ' d\'angolo', riga: i % 2 ? 'ox' : 'oy', tipo: 'tondo', seg: [c, c], r: db / 2, c: c, d: db, etich: 'X ' + F(c[0]) + '  Y ' + F(c[1]) + '  (bordo ' + F(ox) + ' / ' + F(oy) + ')', hint: 'controlla Ø e distanza dal bordo.' });
+        });
+        if (ox * 2 > L + 1e-9) err('ox', 'La distanza X è troppo grande: i fori di sinistra e di destra si incrociano.');
+        if (oy * 2 > H + 1e-9) err('oy', 'La distanza Y è troppo grande: i fori di sopra e di sotto si incrociano.');
+      }
+      if (dcen != null && dcen > 0 && L && H) fori.push({ nome: 'Il foro centrale', riga: 'Dcen', tipo: 'tondo', seg: [[L / 2, H / 2], [L / 2, H / 2]], r: dcen / 2, c: [L / 2, H / 2], d: dcen, etich: 'Foro centrale', hint: 'controlla Ø.' });
+    } else if (modello === 'griglia') {
+      var dg = dato('d', 'il diametro Ø dei fori', { pos: true }), nr = dato('righe', 'il numero di righe', { pos: true, intero: true, max: 200 }), nc = dato('colonne', 'il numero di colonne', { pos: true, intero: true, max: 200 });
+      var px = nc > 1 ? dato('px', 'il passo X', { pos: true }) : null, py = nr > 1 ? dato('py', 'il passo Y', { pos: true }) : null;
+      var bx = dato('bx', 'la distanza dal bordo sinistro', { pos: true }), by = dato('by', 'la distanza dal bordo in basso', { pos: true });
+      if (nr != null && nc != null && nr * nc > 400) err('righe', 'Troppi fori (' + (nr * nc) + '): al massimo 400.');
+      if (!E.length && L && H) {
+        for (var gr = 0; gr < nr; gr++) for (var gc = 0; gc < nc; gc++) {
+          var cx = bx + gc * (px || 0), cy = by + gr * (py || 0), rg0 = dg / 2;
+          var campoX = gc === 0 ? 'bx' : 'px', campoY = gr === 0 ? 'by' : 'py';
+          if (cx - rg0 < -1e-9 || cx + rg0 > L + 1e-9) err(campoX, 'Il foro della riga ' + (gr + 1) + ', colonna ' + (gc + 1) + ' esce dal pezzo (a destra o a sinistra): controlla distanza dal bordo, passo X e numero di colonne.');
+          if (cy - rg0 < -1e-9 || cy + rg0 > H + 1e-9) err(campoY, 'Il foro della riga ' + (gr + 1) + ', colonna ' + (gc + 1) + ' esce dal pezzo (sopra o sotto): controlla distanza dal bordo, passo Y e numero di righe.');
+          fori.push({ nome: 'Foro riga ' + (gr + 1) + ' colonna ' + (gc + 1), riga: gc > 0 ? 'px' : gr > 0 ? 'py' : 'bx', tipo: 'tondo', seg: [[cx, cy], [cx, cy]], r: rg0, c: [cx, cy], d: dg, hint: 'controlla distanza dal bordo e passi.', etich: (nr * nc <= 16) ? 'X ' + F(cx) + '  Y ' + F(cy) : null });
+        }
+        extra.note.push(nr * nc + ' fori Ø' + F(dg) + ' in ' + nr + ' righe × ' + nc + ' colonne' + (px ? ' - passo X ' + F(px) : '') + (py ? ' - passo Y ' + F(py) : ''));
+      }
+    } else if (modello === 'piastra') {
       righe('fori', ['d', 'x', 'y'], { d: 'il diametro Ø', x: 'X', y: 'Y' }, function (r, i, riga) {
         fori.push({ nome: 'Foro ' + (i + 1), riga: 'fori.' + i, tipo: 'tondo', seg: [[r.x, r.y], [r.x, r.y]], r: r.d / 2, c: [r.x, r.y], d: r.d, etich: riga.ang && riga.ox != null && riga.oy != null ? 'X ' + F(r.x) + '  Y ' + F(r.y) + '  (bordo ' + F(riga.ox) + ' / ' + F(riga.oy) + ')' : null });
       });
@@ -1540,7 +1663,7 @@ function pezzoVeloce(modello, v) {
       return true;
     };
     fori.forEach(function (f) {
-      if (!dentroP(f.seg[0][0], f.seg[0][1], f.r) || !dentroP(f.seg[1][0], f.seg[1][1], f.r)) err(f.riga, f.nome + ' esce dal pezzo: controlla le misure X e Y.');
+      if (!dentroP(f.seg[0][0], f.seg[0][1], f.r) || !dentroP(f.seg[1][0], f.seg[1][1], f.r)) err(f.riga, f.nome + ' esce dal pezzo: ' + (f.hint || 'controlla le misure X e Y.'));
     });
     box = [0, 0, L, H];
     /* contorno */
@@ -1555,32 +1678,104 @@ function pezzoVeloce(modello, v) {
       var mn = Math.min(f.seg[0][0], f.seg[1][0], L - f.seg[0][0], L - f.seg[1][0], f.seg[0][1], f.seg[1][1], H - f.seg[0][1], H - f.seg[1][1]) - f.r;
       f.web = mn;
     });
-  } else if (modello === 'flangia') {
-    var De = dato('De', 'il diametro esterno', { pos: true, max: 5000 }), Di = dato('Di', 'il diametro del foro centrale (scrivi 0 se non c\'è)', { zero: true });
-    var N = dato('N', 'il numero dei fori (scrivi 0 se non ce ne sono)', { zero: true, intero: true, max: 200 });
-    var Dc = null, Df = null;
-    if (N != null && N > 0) { Dc = dato('Dc', 'il diametro della circonferenza dei fori', { pos: true }); Df = dato('Df', 'il diametro dei fori', { pos: true }); }
+  } else if (modello === 'flangia' || modello === 'disco') {
+    var disco = modello === 'disco';
+    var De = dato('De', 'il diametro esterno', { pos: true, max: 5000 }), Di = disco ? dato('Di', '', { facolt: true, zero: true }) : dato('Di', 'il diametro del foro centrale (scrivi 0 se non c\'è)', { zero: true });
+    if (Di == null) Di = 0;
+    /* i giri di fori: il primo (campi N, Dc, Df, gradi) e, se serve, il secondo (N2, Dc2, Df2, gradi2). Massimo 2 giri. */
+    var giri = [];
+    if (!disco) {
+      var N = dato('N', '', { facolt: true, zero: true, intero: true, max: 72 });
+      if (N == null) N = 0;
+      var g1 = { s: '', nome: '', N: N, Dc: null, Df: null, gr: dato('gradi', '', { facolt: true }), rot: String(get('rotModo') || '0') };
+      if (N > 0) { g1.Dc = dato('Dc', 'il diametro della circonferenza dei fori', { pos: true }); g1.Df = dato('Df', 'il diametro dei fori', { pos: true }); giri.push(g1); }
+      if (get('giro2') === 1) {
+        var N2 = dato('N2', 'il numero dei fori del secondo giro', { pos: true, intero: true, max: 72 });
+        var g2 = { s: '2', nome: 'Secondo giro: ', N: N2, Dc: null, Df: null, gr: dato('gradi2', '', { facolt: true }), rot: String(get('rotModo2') || '0') };
+        g2.Dc = dato('Dc2', 'il diametro della circonferenza del secondo giro', { pos: true }); g2.Df = dato('Df2', 'il diametro dei fori del secondo giro', { pos: true });
+        if (N2 != null) giri.push(g2);
+      }
+    }
     if (E.length) return out;
     if (Di >= De) { err('Di', 'Il foro centrale deve essere più piccolo del diametro esterno (' + F(De) + ').'); return out; }
-    var cc = [De / 2, De / 2];
+    var cc = [De / 2, De / 2], minimi = { bordo: Infinity, centro: Infinity, tra: Infinity, giri: Infinity }, nTot = 0;
     if (Di > 0) fori.push({ nome: 'Il foro centrale', riga: 'Di', tipo: 'tondo', seg: [cc, cc], r: Di / 2, c: cc, d: Di, etich: 'Foro centrale' });
-    for (var k = 0; k < (N || 0); k++) {
-      var an = 2 * PI * k / N, p = [cc[0] + Dc / 2 * Math.cos(an), cc[1] + Dc / 2 * Math.sin(an)];
-      fori.push({ nome: 'Foro ' + (k + 1), riga: 'Dc', tipo: 'tondo', seg: [p, p], r: Df / 2, c: p, d: Df, bullone: true });
+    giri.forEach(function (g) {
+      g.ang0 = g.gr != null ? g.gr : g.rot === '90' ? 90 : g.rot === 'mezzo' ? 180 / g.N : 0;
+      g.fori = [];
+      for (var k = 0; k < g.N; k++) {
+        var an = rad(g.ang0) + 2 * PI * k / g.N, p = [cc[0] + g.Dc / 2 * Math.cos(an), cc[1] + g.Dc / 2 * Math.sin(an)];
+        var fo = { nome: g.nome + 'Foro ' + (k + 1), riga: 'Dc' + g.s, tipo: 'tondo', seg: [p, p], r: g.Df / 2, c: p, d: g.Df, bullone: true, ang: norm360(g.ang0 + 360 * k / g.N), giro: g.s };
+        fori.push(fo); g.fori.push(fo);
+      }
+      /* controlli di questo giro, con la distanza che resta in mm */
+      var rr2 = g.Dc / 2, rf = g.Df / 2, fuori = De / 2 - rr2 - rf, pre = g.s ? 'Secondo giro: ' : '', cD = 'Dc' + g.s, cF = 'Df' + g.s;
+      if (fuori < -1e-9) err(cD, pre + 'I fori escono dal bordo: sporgono di ' + F(-fuori) + ' mm. Fai più piccolo il Ø della circonferenza o dei fori, oppure più grande il Ø esterno.');
+      else if (fuori < 1e-6) err(cD, pre + 'I fori toccano il bordo del pezzo: non resta lamiera (0 mm). Allontanali dal bordo.');
+      minimi.bordo = Math.min(minimi.bordo, fuori);
+      if (Di > 0) {
+        var dentroC = rr2 - rf - Di / 2;
+        if (dentroC < -1e-9) err(cD, pre + 'I fori coprono il foro centrale di ' + F(-dentroC) + ' mm. Fai più grande la circonferenza dei fori o più piccoli i fori.');
+        else if (dentroC < 1e-6) err(cD, pre + 'I fori toccano il foro centrale: non resta lamiera (0 mm). Allarga la circonferenza dei fori.');
+        minimi.centro = Math.min(minimi.centro, dentroC);
+      }
+      if (g.N >= 2) {
+        var tra = 2 * rr2 * Math.sin(PI / g.N) - 2 * rf;
+        if (tra < -1e-9) err(cF, pre + 'I fori si sovrappongono di ' + F(-tra) + ' mm: sono troppi o troppo grandi per questa circonferenza. Metti meno fori o falli più piccoli.');
+        else if (tra < 1e-6) err(cF, pre + 'I fori si toccano tra loro: non resta lamiera (0 mm). Metti meno fori o falli più piccoli.');
+        else if (t != null && tra < t - 1e-9) W.push(pre + 'Tra un foro e il vicino restano solo ' + F(tra) + ' mm, meno dello spessore (' + F(t) + ' mm).');
+        minimi.tra = Math.min(minimi.tra, tra);
+      }
+      nTot += g.N;
+    });
+    /* tra un giro e l'altro */
+    if (giri.length === 2) {
+      var dm = Infinity;
+      giri[0].fori.forEach(function (a) { giri[1].fori.forEach(function (b2) { dm = Math.min(dm, dist(a.c, b2.c) - a.r - b2.r); }); });
+      if (dm < -1e-9) err('Df2', 'Secondo giro: i fori toccano quelli del primo giro e si sovrappongono di ' + F(-dm) + ' mm. Cambia il Ø della circonferenza, il Ø dei fori o la rotazione (a metà passo i fori stanno tra quelli del primo giro).');
+      else if (dm < 1e-6) err('Df2', 'Secondo giro: i fori toccano quelli del primo giro: non resta lamiera (0 mm). Cambia il Ø della circonferenza, il Ø dei fori o la rotazione.');
+      else if (t != null && dm < t - 1e-9) W.push('Tra un foro del primo giro e uno del secondo restano solo ' + F(dm) + ' mm, meno dello spessore (' + F(t) + ' mm).');
+      minimi.giri = dm;
+    }
+    if (!E.length && giri.length) {
+      out.minimi = { bordo: minimi.bordo, centro: minimi.centro === Infinity ? null : minimi.centro, tra: minimi.tra === Infinity ? null : minimi.tra, giri: minimi.giri === Infinity ? null : minimi.giri };
+      if (t != null && minimi.bordo < t - 1e-9) W.push('I fori sono vicini al bordo: restano ' + F(minimi.bordo) + ' mm, meno dello spessore (' + F(t) + ' mm).');
+      if (t != null && Di > 0 && minimi.centro < t - 1e-9) W.push('I fori sono vicini al foro centrale: restano ' + F(minimi.centro) + ' mm, meno dello spessore (' + F(t) + ' mm).');
     }
     fori.forEach(function (f) {
       var dd = dist(f.c, cc);
-      if (f.bullone) {
-        if (dd + f.r > De / 2 + 1e-9) { err('Dc', f.nome + ' esce dal pezzo: la circonferenza dei fori (Ø ' + F(Dc) + ') con fori Ø ' + F(Df) + ' non sta dentro il Ø esterno ' + F(De) + '.'); }
-        else if (Di > 0 && dd - f.r < Di / 2 - 1e-9) { err('Dc', f.nome + ' tocca il foro centrale: la circonferenza dei fori è troppo piccola.'); }
-        f.web = Math.min(De / 2 - dd - f.r, Di > 0 ? dd - f.r - Di / 2 : Infinity);
-      } else f.web = De / 2 - f.r;
+      if (f.bullone) f.web = Math.min(De / 2 - dd - f.r, Di > 0 ? dd - f.r - Di / 2 : Infinity);
+      else f.web = De / 2 - f.r;
     });
     if (E.length) return out;
     box = [0, 0, De, De];
     cerchi.push([cc, De / 2]);
-    if (N > 0) extra.note.push(N + ' fori Ø' + F(Df) + ' su Ø' + F(Dc) + (N > 1 ? ' (il primo a destra)' : ''));
+    giri.forEach(function (g, i) { extra.note.push((giri.length > 1 ? (i + 1) + 'o giro: ' : '') + g.N + (g.N === 1 ? ' foro Ø' : ' fori Ø') + F(g.Df) + ' su Ø' + F(g.Dc) + (g.N > 1 ? ' (il primo a ' + F(g.ang0) + '°)' : ' a ' + F(g.ang0) + '°')); });
     if (Di > 0) extra.note.push('Foro centrale Ø' + F(Di));
+    out.riepilogo = (disco ? 'Disco' : 'Flangia') + ' Ø' + F(De) + (Di > 0 ? ' con foro Ø' + F(Di) : '') + giri.map(function (g, i) { return (i ? ' e ' : ' e ') + g.N + (g.N === 1 ? ' foro Ø' : ' fori Ø') + F(g.Df); }).join('') + '.';
+  } else if (modello === 'fazzoletto') {
+    var Ac = dato('A', 'il cateto A', { pos: true, max: 5000 }), Bc = dato('B', 'il cateto B', { pos: true, max: 5000 });
+    var Sm = dato('S', '', { facolt: true, zero: true });
+    var dz = dato('d', '', { facolt: true, pos: true }), fx = dato('x', '', { facolt: true, zero: true }), fy = dato('y', '', { facolt: true, zero: true });
+    if (dz == null && (fx != null || fy != null)) err('d', 'Manca il diametro Ø del foro.');
+    if (dz != null && fx == null) err('x', 'Manca X del foro (dal cateto B, quello in verticale).');
+    if (dz != null && fy == null) err('y', 'Manca Y del foro (dal cateto A, quello in orizzontale).');
+    if (Ac && Bc && Sm != null && Sm > 0 && Sm >= Math.min(Ac, Bc) - 1e-9) err('S', 'Lo smusso è troppo grande: deve essere più piccolo di ' + F(Math.min(Ac, Bc)) + ' mm.');
+    if (E.length) return out;
+    var poli = Sm > 0 ? [[Sm, 0], [Ac, 0], [0, Bc], [0, Sm]] : [[0, 0], [Ac, 0], [0, Bc]];
+    poli.forEach(function (p, i) { var q = poli[(i + 1) % poli.length]; linee.push([p, q]); });
+    if (dz != null) {
+      var cz = [fx, fy], rz = dz / 2, dm = Infinity;
+      for (var iz = 0; iz < poli.length; iz++) dm = Math.min(dm, pvDistPS(cz, poli[iz], poli[(iz + 1) % poli.length]));
+      var inz = false;
+      for (var a1 = 0, b1 = poli.length - 1; a1 < poli.length; b1 = a1++) { if (((poli[a1][1] > cz[1]) !== (poli[b1][1] > cz[1])) && (cz[0] < (poli[b1][0] - poli[a1][0]) * (cz[1] - poli[a1][1]) / (poli[b1][1] - poli[a1][1]) + poli[a1][0])) inz = !inz; }
+      if (!inz || dm < rz - 1e-9) err('x', 'Il foro esce dal fazzoletto o tocca un bordo (anche quello obliquo): controlla Ø, X e Y.');
+      else fori.push({ nome: 'Il foro', riga: 'x', tipo: 'tondo', seg: [cz, cz], r: rz, c: cz, d: dz, web: dm - rz, etich: 'X ' + F(fx) + '  Y ' + F(fy) });
+    }
+    if (E.length) return out;
+    box = [0, 0, Ac, Bc];
+    extra.note.push('Fazzoletto cateti ' + F(Ac) + ' × ' + F(Bc) + (Sm > 0 ? ' - smusso ' + F(Sm) : '') + (dz != null ? ' - foro Ø' + F(dz) : ''));
+    out.riepilogo = 'Fazzoletto triangolare ' + F(Ac) + ' × ' + F(Bc) + ' mm' + (Sm > 0 ? ' con smusso ' + F(Sm) : '') + (dz != null ? ' e un foro Ø' + F(dz) : '') + '.';
   } else if (modello === 'staffaL' || modello === 'staffaU') {
     var U = modello === 'staffaU';
     var A = dato('A', 'il lato A', { pos: true, max: 5000 }), B = dato('B', 'il lato B', { pos: true, max: 5000 }), C = U ? dato('C', 'il lato C', { pos: true, max: 5000 }) : null;
@@ -1636,9 +1831,13 @@ function pezzoVeloce(modello, v) {
 
   /* ---- controlli sui fori (tutti i modelli) ---- */
   if (fori.length) {
+    var stretti = ['flangia', 'disco', 'base', 'griglia', 'fazzoletto'].indexOf(modello) !== -1;
     for (var i = 0; i < fori.length; i++) for (var j = i + 1; j < fori.length; j++) {
       var a = fori[i], b2 = fori[j];
-      if (pvDistSS(a.seg[0], a.seg[1], b2.seg[0], b2.seg[1]) < a.r + b2.r - 1e-6) err(b2.riga, a.nome + ' e ' + b2.nome.charAt(0).toLowerCase() + b2.nome.slice(1) + ' si sovrappongono.');
+      if (E.length > 20) break;
+      var dd2 = pvDistSS(a.seg[0], a.seg[1], b2.seg[0], b2.seg[1]);
+      if (dd2 < a.r + b2.r - 1e-6) err(b2.riga, a.nome + ' e ' + b2.nome.charAt(0).toLowerCase() + b2.nome.slice(1) + ' si sovrappongono.');
+      else if (stretti && dd2 < a.r + b2.r + 1e-6) err(b2.riga, a.nome + ' e ' + b2.nome.charAt(0).toLowerCase() + b2.nome.slice(1) + ' si toccano: lascia un po\' di lamiera tra i due fori.');
     }
   }
   if (E.length) return out;
@@ -1670,7 +1869,7 @@ function pezzoVeloce(modello, v) {
 
 return {
   decodifica: decodifica, analizza: analizza, controlli: controlli, dxfLaser: dxfLaser, dxfQuotato: dxfQuotato,
-  quote: quote, solido: solido, step: step, volumePrisma: volumePrisma, puntiBordi: puntiBordi, bordiTaglio: bordiTaglio,
+  quote: quote, solido: solido, step: step, iges: iges, volumePrisma: volumePrisma, puntiBordi: puntiBordi, bordiTaglio: bordiTaglio,
   letturaTesti: letturaTesti, leggiDati: leggiDati, leggi: leggi, analizzaLettura: analizzaLettura, fattoreSuggerito: fattoreSuggerito, LIMITE_PRIM: LIMITE_PRIM, lettMat: lettMat, lettSp: lettSp, lettPz: lettPz, pezzoVeloce: pezzoVeloce, fmt: fmt, puntiLato: puntiLato, arcoAmpiezza: arcoAmpiezza, puntoArco: puntoArco
 };
 })();
