@@ -81,7 +81,7 @@
   /* ============ Materiali ============ */
   var MATERIALI = [
     [/\b(?:inox|aisi\s*3\d\d|acciaio inox|acciaio inossidabile|3(?:04|16)l?)\b/, 'Inox'], [/\b(?:alluminio|alu|alluminio)\b/, 'Alluminio'], [/\b(?:zincat[oaie]|zincatura|zincato)\b/, 'Zincato'],
-    [/\bcorten\b/, 'Corten'], [/\b(?:ferro|s\s?235(?:\s?jr)?|s\s?275|s\s?355|fe\s?360|fe\s?430|acciaio(?: al carbonio| nero)?|nero)\b/, 'Ferro']
+    [/\bbugnat[aoie]\b/, 'Bugnata'], [/\bmandorlat[aoie]\b/, 'Mandorlato'], [/\b(?:ferro|s\s?235(?:\s?jr)?|s\s?275|s\s?355|fe\s?360|fe\s?430|acciaio(?: al carbonio| nero)?|nero)\b/, 'Ferro']
   ];
 
   /* ============ Tipi di pezzo ============ */
@@ -306,7 +306,7 @@
      campo per campo (si può correggere), cosa non ho capito, cosa manca e il revisore. Il pezzo si genera SOLO dopo «Conferma».
      Niente librerie, niente IA, niente rete: l'interprete è interpreta() qui sopra. Il microfono compare solo se il browser
      ha il riconoscimento vocale (SpeechRecognition). */
-  var MAT_UI = ['Ferro', 'Inox', 'Alluminio', 'Zincato', 'Corten'];
+  var MAT_UI = ['Ferro', 'Inox', 'Alluminio', 'Zincato', 'Bugnata', 'Mandorlato'];
   var SPIG = [['vivo', 'Vivo', 0], ['r2', 'R2', 2], ['r3', 'R3', 3], ['r5', 'R5', 5]];
   var SCELTE = {
     misure: { et: 'Le misure sono', voci: [['int', 'Interne'], ['est', 'Esterne'], ['med', 'Medie']] },

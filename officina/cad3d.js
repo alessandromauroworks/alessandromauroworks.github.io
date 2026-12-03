@@ -14,7 +14,7 @@
   var DIS = window.DIS;
   var K_TAB = 'officina_cad3d_scheda';
   var TOLL_3D = 0.01;         /* tolleranza del controllo dell'ingombro, in mm */
-  var MATERIALI = ['Ferro', 'Inox', 'Alluminio', 'Zincato', 'Corten'];
+  var MATERIALI = ['Ferro', 'Inox', 'Alluminio', 'Zincato', 'Bugnata', 'Mandorlato'];
 
   function h(a, b, c) { return D.h(a, b, c); }
   function F(x, n) { return DIS.fmt(x, n == null ? 2 : n); }

@@ -837,7 +837,7 @@ function disImp() {
     h('div', { class: 'pv-grid' }, [
       lab('Aliquota IVA predefinita', inSel(ALIQUOTE.map(function (a) { return { v: String(a), t: a + '%' }; }), String(I.iva), function (v) { I.iva = Number(v); ch(); }, { tid: 'imp-iva' }), 'L\'aliquota giusta la conferma l\'ufficio.'),
       lab('Giorni di validità dell\'offerta', inNum(I.validita, function (n) { I.validita = n; ch(); }, { tid: 'imp-validita' }), 'Per quanti giorni l\'offerta resta valida.'),
-      lab('Arrotondamento del prezzo', inSel([{ v: 'nessuno', t: 'Nessuno' }, { v: 'euro', t: 'All\'euro' }, { v: 'cinque', t: 'Ai 5 euro' }], I.arrotondamento, function (v) { I.arrotondamento = v; ch(); }, { tid: 'imp-arrot' }), 'Arrotonda il prezzo finale senza IVA.'),
+      lab('Arrotondamento del prezzo', inSel([{ v: 'nessuno', t: 'Nessuno: prezzo esatto' }, { v: 'euro', t: 'All\'euro (107,40 → 107)' }, { v: 'cinque', t: 'Ai 5 euro (107,40 → 105 · 108 → 110)' }], I.arrotondamento, function (v) { I.arrotondamento = v; ch(); }, { tid: 'imp-arrot' }), 'Arrotonda il prezzo finale senza IVA.'),
       lab('Ricarico predefinito (%)', inNum(I.ricarico, function (n) { I.ricarico = n; ch(); }, { tid: 'imp-ricarico' }), 'Quanto aggiungi ai costi per guadagnarci. Vuoto = niente.'),
       lab('Sfrido della lamiera (%)', inNum(I.sfrido, function (n) { I.sfrido = n; ch(); }, { tid: 'imp-sfrido' }), 'Lamiera persa negli scarti: si aggiunge al peso. Vuoto = 0.')
     ]),
@@ -969,15 +969,16 @@ function disEditor() {
     dinamico(function () {
       var c = P.calc, out = [];
       out.push(h('p', { class: 'pv-tot', testid: 'prev-totale-grande', text: M.euro(c.mostra) + (c.conIva ? ' con IVA' : ' senza IVA') }));
-      out.push(h('p', { class: 'pv-sub', testid: 'prev-totale-dettaglio', text: 'Imponibile ' + M.euro(c.imponibile) + ' · IVA ' + M.fmt(c.aliquota, 2) + '%: ' + M.euro(c.iva) + ' · Totale con IVA ' + M.euro(c.totale) }));
+      out.push(h('p', { class: 'pv-sub', testid: 'prev-totale-dettaglio', text: c.conIva ? 'Imponibile ' + M.euro(c.imponibile) + ' · IVA ' + M.fmt(c.aliquota, 2) + '%: ' + M.euro(c.iva) + ' · Totale con IVA ' + M.euro(c.totale) : 'Prezzo IVA esclusa: nel foglio e nel messaggio il cliente vede «IVA esclusa». L\'IVA si aggiunge in fattura.' }));
       if (c.vuoto) out.push(h('p', { class: 'pv-avv', text: 'Il preventivo è vuoto: aggiungi un pezzo, una fase o una voce a corpo.' }));
       else if (!c.completo) out.push(h('div', { class: 'pv-avv', testid: 'prev-incompleto' }, [h('p', { text: 'Attenzione: il totale è INCOMPLETO. Mancano ' + c.mancanti.length + (c.mancanti.length === 1 ? ' tariffa o dato' : ' tariffe o dati') + ' (sono contati come 0 €).' }), vaiImp()]));
       else out.push(h('p', { class: 'pv-ok', testid: 'prev-completo', text: 'Tutte le tariffe ci sono: il totale è completo.' }));
       return out;
     }),
-    h('div', { class: 'pv-grid', style: 'margin-top:10px' }, [
+    /* con «Senza IVA» l'aliquota non serve: non si vede (resta salvata per quando si passa a «Con IVA») */
+    (function () { var g = h('div', { class: 'pv-grid', style: 'margin-top:10px', testid: 'prev-aliquota-box', hidden: d.conIva ? null : true }, [
       lab('Aliquota IVA', inSel(ALIQUOTE.map(function (a) { return { v: String(a), t: a + '%' }; }), String(d.aliquota), function (v) { d.aliquota = Number(v); agg(); mostraNotaIva(); }, { tid: 'prev-aliquota' }), 'L\'aliquota giusta la conferma l\'ufficio.')
-    ]),
+    ]); P.aliqBox = g; return g; })(),
     (function () { var b = h('div', { testid: 'prev-nota-iva-box' }); P.notaBox = b; mostraNotaIva(); return b; })()
   ], 'prev-prezzo');
   k.push(iva);
@@ -1037,7 +1038,7 @@ function disEditor() {
       lab('Ricarico (%)', inNum(d.ricarico, function (n) { d.ricarico = n; agg(); }, { tid: 'prev-ricarico', ph: I.ricarico != null ? numIn(I.ricarico) : '0' }), 'Quanto aggiungi ai costi per guadagnarci. Vuoto = quello delle Impostazioni.'),
       lab('Sconto (%)', inNum(d.scontoPerc, function (n) { d.scontoPerc = n; agg(); }, { tid: 'prev-sconto-perc' }), 'Sconto in percentuale sul prezzo.'),
       lab('Sconto (€)', inNum(d.scontoEuro, function (n) { d.scontoEuro = n; agg(); }, { tid: 'prev-sconto-euro' }), 'Sconto in euro, tolto dopo la percentuale.'),
-      lab('Arrotondamento', inSel([{ v: '', t: 'Come nelle Impostazioni' }, { v: 'nessuno', t: 'Nessuno' }, { v: 'euro', t: 'All\'euro' }, { v: 'cinque', t: 'Ai 5 euro' }], d.arrot || '', function (v) { d.arrot = v || null; agg(); }, { tid: 'prev-arrot' }), 'Arrotonda il prezzo senza IVA.')
+      lab('Arrotondamento', inSel([{ v: '', t: 'Come nelle Impostazioni' }, { v: 'nessuno', t: 'Nessuno: prezzo esatto' }, { v: 'euro', t: 'All\'euro (107,40 → 107)' }, { v: 'cinque', t: 'Ai 5 euro (107,40 → 105 · 108 → 110)' }], d.arrot || '', function (v) { d.arrot = v || null; agg(); }, { tid: 'prev-arrot' }), 'Arrotonda il prezzo senza IVA.')
     ])
   ]);
   if (!semp) reg.open = true;
@@ -1054,9 +1055,9 @@ function disEditor() {
       if (c.ricaricoPerc) r('Con ricarico del ' + M.fmt(c.ricaricoPerc, 2) + '%', c.conRicarico, 'conto-ricarico');
       if (c.scontoPerc_c) r('Sconto in percentuale', -c.scontoPerc_c, 'conto-sconto-perc');
       if (c.scontoEuro_c) r('Sconto in euro', -c.scontoEuro_c, 'conto-sconto-euro');
+      if (c.imponibile !== c.dopoSconto) r('Arrotondamento ' + (c.arrot === 'cinque' ? 'ai 5 euro' : 'all\'euro') + ' (' + M.euro(c.dopoSconto) + ' → ' + M.euro(c.imponibile) + ')', c.imponibile - c.dopoSconto, 'conto-arrot');
       r('Imponibile (prezzo senza IVA)', c.imponibile, 'conto-imponibile', true);
-      r('IVA ' + M.fmt(c.aliquota, 2) + '%', c.iva, 'conto-iva');
-      r('Totale con IVA', c.totale, 'conto-totale', true);
+      if (c.conIva) { r('IVA ' + M.fmt(c.aliquota, 2) + '%', c.iva, 'conto-iva'); r('Totale con IVA', c.totale, 'conto-totale', true); }
       rows.push(h('tr', null, [h('td', { text: 'Il tuo guadagno sul costo' }), h('td', { class: 'd', text: M.euro(c.imponibile - c.costo), testid: 'conto-guadagno' })]));
       return [h('table', { class: 'pv-tab' }, h('tbody', null, rows)), h('p', { class: 'pv-aiuto', text: 'Nel foglio per il cliente i costi interni (fasi e voci a corpo) sono divisi sui pezzi: il cliente non vede le tue tariffe.' })];
     }),
@@ -1096,12 +1097,14 @@ function aggiornaContatti() {
 }
 function mostraNotaIva() {
   var d = P.cur.dati, b = P.notaBox; if (!b) return;
-  if (Number(d.aliquota) === 0) {
+  if (d.conIva && Number(d.aliquota) === 0) {
     b.replaceChildren(lab('Nota per IVA 0% (la scrivi tu)', inArea(d.notaIva0, function (v) { d.notaIva0 = v; pianificaSalva(); }, { tid: 'prev-nota-iva', max: 400 }), 'Scrivi la frase che ti dà l\'ufficio. Compare sul preventivo. Il pannello non dà consigli fiscali.'));
   } else b.replaceChildren();
 }
 function impostaIva(con) {
   var d = P.cur.dati; d.conIva = con;
+  if (P.aliqBox) P.aliqBox.hidden = !con;
+  mostraNotaIva();
   document.querySelectorAll('[data-testid=prev-senza-iva]').forEach(function (b) { b.setAttribute('aria-pressed', con ? 'false' : 'true'); });
   document.querySelectorAll('[data-testid=prev-con-iva]').forEach(function (b) { b.setAttribute('aria-pressed', con ? 'true' : 'false'); });
   agg();

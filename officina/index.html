@@ -1825,7 +1825,8 @@ var FASI = [
    nel lavoro, e i lavori vecchi tengono le loro. */
 var FASI_DEFAULT = ['disegno', 'taglio'];
 function testoFine(l) { return haFase(l, 'consegna') ? 'Consegnato' : 'Finito'; }
-var MATERIALI_BASE = ['Ferro', 'Inox', 'Alluminio', 'Zincato', 'Corten'];
+/* materiali dell'officina (03/12/2026): principali, poi le lamiere decorate che si tagliano di rado. Il Corten non c'è. */
+var MATERIALI_BASE = ['Ferro', 'Inox', 'Alluminio', 'Zincato', 'Bugnata', 'Mandorlato'];
 var K_TEMA = 'officina_tema';
 var K_VECCHI = ['officina_pin_hash', 'officina_pin_salt', 'officina_pin_errori'];
 var BUCKET = 'officina-foto';
@@ -2792,6 +2793,23 @@ function bottoneLeggiLavoro(l) {
   var n = fotoDi(l.id).length; if (!n) return null;
   return h('button', { class: 'btn primary blocco lett-btn', testid: 'leggi-disegni', onclick: function () { leggiFotoLavoro(l); } }, [icona('lente', 22), n > 4 ? 'Leggi i disegni (prime 4 foto)' : n > 1 ? 'Leggi i disegni di queste foto' : 'Leggi il disegno di questa foto']);
 }
+/* «Duplica»: un cliente che rifà lo stesso lavoro. Copia cliente, titolo, cartella, note, fasi e pezzi (da tagliare di nuovo).
+   Le foto non si copiano: restano nel lavoro di partenza (un file condiviso tra due lavori si cancellerebbe con uno dei due). */
+async function duplicaLavoro(l) {
+  var si = await conferma({ titolo: 'Duplicare «' + l.titolo + '»?', corpo: h('p', { text: 'Faccio un lavoro nuovo uguale, con gli stessi pezzi da tagliare. Scadenza vuota, nessuna fase fatta. Le foto restano nel lavoro di partenza.' }), no: 'No', si: 'Sì, duplica' });
+  if (!si) return;
+  var nuovoId = null;
+  var ok = await salva(async function () {
+    var dati = { cliente: l.cliente, titolo: String(l.titolo || '').slice(0, 186) + ' (copia)', scadenza: null, cartella: l.cartella || null, tipo: l.tipo || 'lavoro', fasi: fasiDi(l).slice(), fasi_fatte: [], note: l.note || null };
+    var r = await sb.from('officina_lavori').insert(dati).select('id').single();
+    if (r.error) throw r.error;
+    nuovoId = r.data && r.data.id;
+    var ps = pezziDi(l.id).map(function (p) { return { lavoro_id: nuovoId, quantita: p.quantita, descrizione: p.descrizione, materiale: p.materiale || null, spessore: p.spessore, misure: p.misure || null, note: p.note || null }; });
+    if (nuovoId && ps.length) { var r2 = await sb.from('officina_pezzi').insert(ps); if (r2.error) throw r2.error; }
+  });
+  if (ok && nuovoId) { await loadAll(); go('scheda', { lavoroId: nuovoId }); showSaved('Lavoro duplicato: scrivi la scadenza.'); }
+}
+function bottoneDuplica(l) { return h('button', { class: 'btn', text: 'Duplica', testid: 'duplica-lavoro', onclick: function () { duplicaLavoro(l); } }); }
 /* ---- Scheda lavoro ---- */
 function viewScheda() {
   var l = lavoroDi(S.lavoroId);
@@ -2896,6 +2914,7 @@ function viewScheda() {
   out.push(h('div', { class: 'riga-bottoni', style: 'margin-top:28px' }, [
     bottoneSospeso(l),
     bottoneStampa(),
+    bottoneDuplica(l),
     h('button', { class: 'btn', text: 'Modifica lavoro', testid: 'modifica-lavoro', onclick: function () { go('modifica', { lavoroId: l.id }); } }),
     h('button', { class: 'btn danger', text: 'Elimina lavoro', testid: 'elimina-lavoro', onclick: function () { eliminaLavoro(l); } })
   ]));
@@ -3553,6 +3572,7 @@ function viewSchedaDesk() {
     h('span', { class: 'dk-azioni' }, [
       bottoneSospeso(l),
       bottoneStampa(),
+      bottoneDuplica(l),
       h('button', { class: 'btn', text: 'Modifica lavoro', testid: 'modifica-lavoro', onclick: function () { go('modifica', { lavoroId: l.id }); } }),
       h('button', { class: 'btn danger', text: 'Elimina lavoro', testid: 'elimina-lavoro', onclick: function () { eliminaLavoro(l); } })
     ])
@@ -6588,13 +6608,13 @@ async function disSalvaInCartella() {
 
 /* ---- Pezzo veloce: scrivi le misure (il disegno lo faccio io, poi passa dal motore di sopra) ---- */
 var PV_MODELLI = [
-  { id: 'piastra', nome: 'Piastra con fori liberi', riga: 'Ogni foro dove vuoi, ognuno con la sua misura' },
+  { id: 'piastra', nome: 'Piastra con fori', riga: 'Fori dove vuoi, 4 agli angoli o uno al centro (anche senza fori)' },
   { id: 'asole', nome: 'Piastra con asole', riga: 'Rettangolo con asole' },
   { id: 'flangia', nome: 'Flangia tonda', riga: 'Foro e fori in cerchio (anche zero)' },
   { id: 'striscia', nome: 'Striscia', riga: 'Rettangolo semplice' },
   { id: 'disco', nome: 'Disco', riga: 'Cerchio pieno o con foro' },
   { id: 'fazzoletto', nome: 'Fazzoletto triangolare', riga: 'Triangolo con smusso e foro' },
-  { id: 'base', nome: 'Piastra 4 fori agli angoli', riga: 'Più veloce: 4 fori uguali, stessa distanza dai bordi (+ foro al centro)' },
+  { id: 'base', nome: 'Piastra 4 fori agli angoli', riga: 'Più veloce: 4 fori uguali, stessa distanza dai bordi (+ foro al centro)', nascosto: true },   /* tolta dal menu (03/12/2026): la fa «Piastra con fori» con i tasti «4 fori agli angoli» e «foro al centro»; resta per «Dimmi il pezzo» */
   { id: 'griglia', nome: 'Griglia di fori', riga: 'Fori in righe e colonne' },
   { id: 'staffaL', nome: 'Staffa a L', riga: 'Una piega' },
   { id: 'staffaU', nome: 'Staffa a U', riga: 'Due pieghe a 90°' },
@@ -6982,7 +7002,7 @@ function disPassoPv() {
   };
   kids.push(h('div', { class: 'pv-gruppi', role: 'group', 'aria-label': 'Che pezzo vuoi fare' }, [
     h('p', { class: 'pv-gruppo-t', testid: 'pv-gruppo-piani', text: 'Pezzi piani e staffe' }),
-    h('div', { class: 'pv-modelli' }, PV_MODELLI.filter(function (x) { return !x.gruppo; }).map(bottoneModello)),
+    h('div', { class: 'pv-modelli' }, PV_MODELLI.filter(function (x) { return !x.gruppo && !x.nascosto; }).map(bottoneModello)),
     h('p', { class: 'pv-gruppo-t', testid: 'pv-gruppo-sviluppi', text: 'Sviluppi lamiera: coni, tubi, tramogge' }),
     h('div', { class: 'pv-modelli', testid: 'pv-modelli-sviluppi' }, PV_MODELLI.filter(function (x) { return x.gruppo === 'sv'; }).map(bottoneModello))
   ]));
@@ -8661,7 +8681,7 @@ function espTabella(d, apriDir, rifai, testid) {
 /* «FE · SP 8 · PZ 5»: solo quello che è scritto nel nome del file */
 function caEtichettaScritto(r) {
   var base = String(r.n).replace(/\.[A-Za-z0-9]{2,4}$/, ''), dn = DIS.leggiDati(base, 'nome'), m = dn.materiale, sp = dn.spessore, pz = dn.pezzi, v = [];
-  var brevi = { Ferro: 'FE', Inox: 'INOX', Zincato: 'ZINC', Alluminio: 'ALU', Corten: 'CORTEN' };
+  var brevi = { Ferro: 'FE', Inox: 'INOX', Zincato: 'ZINC', Alluminio: 'ALU', Bugnata: 'BUGN', Mandorlato: 'MAND' };
   if (m) v.push(brevi[m] || m);
   if (sp !== null) v.push('SP ' + disFmt(sp));
   if (pz !== null) v.push('PZ ' + pz);

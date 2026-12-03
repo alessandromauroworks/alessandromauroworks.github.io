@@ -1911,7 +1911,7 @@ function pezzoVeloce(modello, v) {
      quindi ogni bordo dello sviluppo è lungo come il bordo vero del pezzo.
    Lo sviluppo si disegna visto dalla parte ESTERNA del pezzo. */
 var SV_MODELLI = { cono: 1, cilindro: 1, quadrotondo: 1, tramoggia: 1 };
-var SV_DENSITA = { Ferro: 7.85, Inox: 7.9, Alluminio: 2.7, Zincato: 7.85, Corten: 7.85 };
+var SV_DENSITA = { Ferro: 7.85, Inox: 7.9, Alluminio: 2.7, Zincato: 7.85, Bugnata: 7.85, Mandorlato: 7.85, Corten: 7.85 };
 var SV_FOGLI = [[3000, 1500], [2000, 1000]];
 var SV_GIRO = 144;   /* punti sul giro intero per il 3D di cono e cilindro (si divide per 1, 2, 3, 4, 6, 8) */
 
