@@ -952,6 +952,18 @@ main.wrap{padding-bottom:calc(74px + 12px + 24px + env(safe-area-inset-bottom,0p
 .pl-foglio .pf-pz{fill:var(--quota);fill-opacity:.25;stroke:var(--quota);stroke-width:.8}
 .pv-rapidi .pv-scelte{flex-wrap:wrap}
 .pv-rapidi-az{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.hm-taglio .hm-tg-lista{display:grid;gap:6px}
+.hm-tg{border:1px solid var(--sep);border-radius:12px;padding:8px 12px;background:var(--field)}
+.hm-tg summary{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;cursor:pointer;list-style:none}
+.hm-tg summary::-webkit-details-marker{display:none}
+.hm-tg-n{color:var(--muted);font-size:14px}
+.hm-tg-u{font-size:13px;font-weight:700;color:var(--amber)}
+.hm-tg-u.rosso{color:var(--danger,#C62828)}
+.hm-tg-dentro{display:grid;gap:4px;margin-top:6px}
+.gia-fatti:empty{display:none}
+.gia-fatti{border:1px dashed var(--sep);border-radius:12px;padding:8px 12px;display:grid;gap:6px}
+.gia-riga{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.gia-t{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .pl-note{list-style:none;margin:6px 0 0;padding:0;font-size:15px;line-height:1.35;color:var(--quota);font-weight:600}
 .v3-box{position:relative}
 .v3-strato{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
@@ -2421,7 +2433,7 @@ async function entraApp() {
   render();
   await loadAll();
   if (S.screen === 'app') render();
-  if (S.screen === 'app' && S.loaded) { avviaDiretta(); controllaCondivisi(); fgAvvia(); }
+  if (S.screen === 'app' && S.loaded) { avviaDiretta(); controllaCondivisi(); fgAvvia(); try { avvisaScadenze(); } catch (e) {} }
   if (S.screen === 'app' && S.dopoCodice) { var vv = S.dopoCodice; S.dopoCodice = null; go(vv); }
   if (S.screen === 'app') fgApriDaLink();
 }
@@ -3233,7 +3245,7 @@ function viewFormLavoro(l) {
     dlClienti,
     l ? null : bottoneFoto('📷 Nuovo lavoro con foto', 'foglio-con-foto', 'input-foto-foglio', function (files) { S.nuoveFoto = files; render(); }, 'btn primary blocco grande', true),
     segm,
-    f.cliente.wrap, f.titolo.wrap, sceltaUrgenza(f.scadenza.input), f.scadenza.wrap, wrapFasi, f.cartella.wrap, f.note.wrap,
+    f.cliente.wrap, l ? null : giaFattiCliente(f.cliente.input), f.titolo.wrap, sceltaUrgenza(f.scadenza.input), f.scadenza.wrap, wrapFasi, f.cartella.wrap, f.note.wrap,
     h('div', { class: 'riga-bottoni' }, [
       salvaBtn,
       h('button', { class: 'btn', text: 'Annulla', onclick: function () { l ? go('scheda', { lavoroId: l.id }) : go(S.baseView || 'lavori'); } })
@@ -3308,7 +3320,7 @@ function viewFormLavoroFoto() {
     if (S.fotoErrori) showError('Lavoro salvato, ma non tutte le foto sono state caricate'); else showSaved();
     go('scheda', { lavoroId: id });
   } }, [
-    dlClienti, anteprime, h('div', { class: 'nf-altre' }, [altre, nota]), f.cliente.wrap, f.titolo.wrap, sceltaUrgenza(f.scadenza.input), f.scadenza.wrap,
+    dlClienti, anteprime, h('div', { class: 'nf-altre' }, [altre, nota]), f.cliente.wrap, giaFattiCliente(f.cliente.input), f.titolo.wrap, sceltaUrgenza(f.scadenza.input), f.scadenza.wrap,
     h('div', { class: 'riga-bottoni' }, [
       salvaBtn,
       h('button', { class: 'btn', text: 'Nuovo lavoro senza foto', testid: 'senza-foto', onclick: function () { S.nuoveFoto = null; render(); } }),
@@ -3461,6 +3473,7 @@ function viewImpostazioni() {
       impCampo('Raccordo degli angoli delle piastre (mm)', '0 = angoli vivi', racc),
       impCampo('Spazio tra i pezzi sul laser (mm)', 'Minimo 10, su X e su Y, anche dal bordo', spazio),
       impCampo('Lamiera per i pezzi multipli (mm)', 'Dove si dispongono i pezzi quando ne metti più di uno', foglio),
+      impSwitch('Avviso delle scadenze', 'Una notifica al giorno: lavori che scadono oggi o domani', notificheAccese(), 'imp-notifiche', cambiaNotifiche),
       impSwitch('Quote sul 3D', 'Le misure scritte sopra il pezzo in 3D', plQuoteOn(), 'imp-quote3d', function () { plMostraQuote(PL.v, !plQuoteOn()); render(); })
     ]),
     boxInstalla(),
@@ -4184,6 +4197,7 @@ function calcolaAvvisi(tutti) {
   apertiAttivi().forEach(function (l) {
     var d = diffGiorni(l.scadenza), vai = function () { go('scheda', { lavoroId: l.id }); };
     if (d !== null && d < 0) out.push({ k: 'rit-' + l.id, liv: 0, testo: l.cliente + ' — ' + l.titolo + ': in ritardo di ' + (-d) + ' ' + plurale(-d, 'giorno', 'giorni') + '.', vai: vai });
+    else if (d === 0) out.push({ k: 'ogg-' + l.id, liv: 0, testo: 'Scade oggi: ' + l.cliente + ' — ' + l.titolo + '.', vai: vai });
     else if (d === 1) out.push({ k: 'dom-' + l.id, liv: 1, testo: 'Domani scade: ' + l.cliente + ' — ' + l.titolo + '.', vai: vai });
     var att = faseAttuale(l), fa = giorniDa(l.fase_aggiornata) || 0;
     if (att && fa > 7) out.push({ k: 'fer-' + l.id + '-' + att, liv: 1, testo: l.cliente + ' — ' + l.titolo + ': fermo in ' + nomeFase(att) + ' da ' + fa + ' giorni.', vai: vai });
@@ -4453,6 +4467,81 @@ function bandaLaser() {
   img.addEventListener('error', function () { img.remove(); box.append(svgLaser()); });
   return box;
 }
+
+/* ---- Da tagliare, raggruppato per lamiera (03/12/2026): i pezzi non ancora tagliati dei lavori aperti, insieme per materiale e spessore.
+   Così con un foglio di inox da 2 si fanno tutti i pezzi da 2 di più clienti, invece di cambiare lamiera ogni volta. ---- */
+function gruppiDaTagliare() {
+  var g = {}, ordine = [];
+  aperti().forEach(function (l) {
+    if (eSospeso(l)) return;
+    pezziDi(l.id).forEach(function (p) {
+      if (p.tagliato) return;
+      var mat = String(p.materiale || '').trim(), sp = p.spessore != null ? Number(p.spessore) : null;
+      var k = (mat ? mat.toLowerCase() : '?') + '|' + (sp != null ? sp : '?');
+      if (!g[k]) { g[k] = { mat: mat || 'Materiale da scrivere', sp: sp, pezzi: 0, lavori: [], urg: null }; ordine.push(k); }
+      var G = g[k]; G.pezzi += Number(p.quantita) || 1;
+      if (G.lavori.indexOf(l) === -1) G.lavori.push(l);
+      var d = diffGiorni(l.scadenza); if (d !== null && (G.urg === null || d < G.urg)) G.urg = d;
+    });
+  });
+  return ordine.map(function (k) { return g[k]; }).sort(function (a, b) { var ua = a.urg === null ? 999 : a.urg, ub = b.urg === null ? 999 : b.urg; return (ua - ub) || (b.pezzi - a.pezzi); });
+}
+function cardDaTagliare() {
+  var G = gruppiDaTagliare();
+  return h('section', { class: 'dk-card hm-taglio', testid: 'home-da-tagliare' }, [
+    h('h2', { class: 'hm-card-h' }, h('span', { class: 'hm-card-hs', text: 'Da tagliare, per lamiera' })),
+    G.length ? h('div', { class: 'hm-tg-lista' }, G.slice(0, 6).map(function (x) {
+      var urg = x.urg === null ? '' : x.urg < 0 ? 'in ritardo' : x.urg === 0 ? 'scade oggi' : x.urg === 1 ? 'scade domani' : 'entro ' + x.urg + ' giorni';
+      return h('details', { class: 'hm-tg', testid: 'taglio-gruppo' }, [
+        h('summary', null, [h('strong', { text: x.mat + (x.sp != null ? ' ' + String(x.sp).replace('.', ',') + ' mm' : ' (spessore da scrivere)') }), h('span', { class: 'hm-tg-n', text: x.pezzi + ' ' + plurale(x.pezzi, 'pezzo', 'pezzi') + ' · ' + x.lavori.length + ' ' + plurale(x.lavori.length, 'lavoro', 'lavori') }), urg ? h('span', { class: 'hm-tg-u' + (x.urg !== null && x.urg <= 0 ? ' rosso' : ''), text: urg }) : null]),
+        h('div', { class: 'hm-tg-dentro' }, x.lavori.map(function (l) { return h('button', { class: 'link', testid: 'taglio-lavoro', text: l.cliente + ' — ' + l.titolo, onclick: function () { go('scheda', { lavoroId: l.id }); } }); }))
+      ]);
+    })) : h('p', { class: 'muted', style: 'margin:0', text: 'Niente da tagliare: tutti i pezzi dei lavori aperti sono già tagliati ✓' })
+  ]);
+}
+/* ---- Lavori già fatti per lo stesso cliente: nel lavoro nuovo, appena scrivi il cliente, i suoi ultimi lavori con «Rifai uguale» ---- */
+function giaFattiCliente(input) {
+  var box = h('div', { class: 'gia-fatti', testid: 'gia-fatti' });
+  function agg() {
+    var nome = String(input.value || '').trim().toLowerCase(); box.replaceChildren();
+    if (nome.length < 2) return;
+    var L = S.lavori.filter(function (l) { return String(l.cliente || '').trim().toLowerCase() === nome; }).sort(function (a, b) { return a.creato < b.creato ? 1 : -1; }).slice(0, 3);
+    if (!L.length) return;
+    box.append(h('p', { class: 'pv-et', text: 'Già fatti per questo cliente' }));
+    L.forEach(function (l) {
+      var pz = pezziDi(l.id).map(function (p) { return (p.quantita || 1) + '× ' + (p.descrizione || '') + (p.misure ? ' ' + p.misure : ''); }).slice(0, 2).join(', ');
+      box.append(h('div', { class: 'gia-riga' }, [h('span', { class: 'gia-t', text: l.titolo + (pz ? ' — ' + pz : '') }), h('button', { class: 'btn piccolo', testid: 'gia-rifai', text: 'Rifai uguale', onclick: function () { duplicaLavoro(l); } })]));
+    });
+  }
+  input.addEventListener('input', agg); input.addEventListener('change', agg); agg();
+  return box;
+}
+/* ---- Notifiche di sistema per le scadenze (una volta al giorno, quando il pannello si apre): «scade oggi» e «scade domani».
+   Arrivano solo se il pannello è aperto o installato e aperto almeno una volta nel giorno: senza un server di notifiche
+   il telefono non può svegliarsi da solo a pannello chiuso. ---- */
+var K_NOTIF = 'officina_notifiche', K_NOTIF_GIORNO = 'officina_notifiche_giorno';
+function notificheAccese() { return lsGet(K_NOTIF) === 'on' && typeof Notification !== 'undefined' && Notification.permission === 'granted'; }
+async function cambiaNotifiche() {
+  if (typeof Notification === 'undefined') { showError('Questo browser non sa mostrare notifiche.'); return; }
+  if (notificheAccese()) { lsSet(K_NOTIF, 'off'); render(); return; }
+  var r = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+  if (r !== 'granted') { showError('Notifiche non permesse: si accendono dalle impostazioni del browser.'); render(); return; }
+  lsSet(K_NOTIF, 'on'); lsSet(K_NOTIF_GIORNO, ''); avvisaScadenze(); render();
+}
+function avvisaScadenze() {
+  if (!notificheAccese()) return;
+  var oggi = isoOggi(); if (lsGet(K_NOTIF_GIORNO) === oggi) return;
+  var ogg = [], dom = [];
+  apertiAttivi().forEach(function (l) { var d = diffGiorni(l.scadenza); if (d === 0 || (d !== null && d < 0)) ogg.push(l); else if (d === 1) dom.push(l); });
+  lsSet(K_NOTIF_GIORNO, oggi);
+  if (!ogg.length && !dom.length) return;
+  var testo = (ogg.length ? 'Oggi (o in ritardo): ' + ogg.slice(0, 3).map(function (l) { return l.cliente + ' — ' + l.titolo; }).join('; ') + (ogg.length > 3 ? ' e altri ' + (ogg.length - 3) : '') + '. ' : '') + (dom.length ? 'Domani: ' + dom.slice(0, 3).map(function (l) { return l.cliente + ' — ' + l.titolo; }).join('; ') + (dom.length > 3 ? ' e altri ' + (dom.length - 3) : '') + '.' : '');
+  try {
+    var titolo = 'Officina: ' + (ogg.length + dom.length) + ' ' + plurale(ogg.length + dom.length, 'lavoro in scadenza', 'lavori in scadenza');
+    if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function (reg) { reg.showNotification(titolo, { body: testo, icon: 'icone/officina-192.png', tag: 'scadenze' }); }).catch(function () { new Notification(titolo, { body: testo }); });
+    else new Notification(titolo, { body: testo });
+  } catch (e) {}
+}
 function viewHomeDesk(P) {
   var sem = semplice(), ap = P.ap, oggi = isoOggi(), ora = new Date();
   var dataTxt = ora.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -4562,7 +4651,7 @@ function viewHomeDesk(P) {
   ]);
   var griglia = h('div', { class: 'hm-griglia' }, [
     h('div', { class: 'hm-col' }, [stats, h('div', { class: 'hm-liste' }, [cardLav, sem ? cardProd : cardRic])]),
-    h('div', { class: 'hm-col' }, [cardAg, cardCom])
+    h('div', { class: 'hm-col' }, [cardDaTagliare(), cardAg, cardCom])
   ]);
   /* Tutto quello che la Home faceva già: sta qui sotto, senza toglierne niente */
   var altro = [sem ? null : cardProd, P.boxSosp, P.boxConf, P.boxTel, P.perFase, P.boxLav, h('div', { id: 'home-avvisi' }, boxAvvisi())].filter(Boolean);
