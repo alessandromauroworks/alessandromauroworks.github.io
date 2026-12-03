@@ -260,6 +260,7 @@
       v.A = A; v.B = B; if (U) { v.C = C; if (C != null) C = null; } else usaTerzo();
       v.W = dim.larghezza != null ? dim.larghezza : dim.lunghezza != null ? dim.lunghezza : (singoli.length ? singoli.shift() : null);
       if (!U) v.ang = 90; v.fA = []; v.fB = []; if (U) v.fC = [];
+      v.misure = misureTipo === 'int' || misureTipo === 'est' ? misureTipo : null;   /* non si dà per scontato: se non lo dici, lo chiedo */
       if (!U && /\b90\b/.test(T)) { }
       if (nFori) spec.mancaExtra.push({ id: 'foriStaffa', frase: 'Manca dove vanno i fori della staffa (lato, diametro e posizione): per ora la preparo senza fori' });
     } else if (f === 'cono') {
@@ -278,7 +279,15 @@
       v.misure = misureTipo;
     }
     if (!spec.fam) { return { ok: false, spec: null, nonCapito: ['Non ho capito che pezzo vuoi fare (piastra, flangia, disco, staffa, vassoio, cono, tubo…)'], ipotesi: [], testoPulito: t.trim() }; }
-    if (mFilettatura && (spec.fam === 'base' || spec.fam === 'piastra' || spec.fam === 'flangia' || spec.fam === 'asole' || spec.fam === 'griglia')) spec.mancaExtra.push({ id: 'filetto', frase: 'Manca il diametro dei fori: hai detto M' + mFilettatura + ' (è il filetto della vite, non il foro): dimmi il diametro del foro' });
+    if (mFilettatura && (spec.fam === 'base' || spec.fam === 'piastra' || spec.fam === 'flangia' || spec.fam === 'asole' || spec.fam === 'griglia')) {
+      /* M10 è la vite, non il foro: non lo do per scontato. Valori ISO: preforo per filettare (passo grosso) e foro passante medio (ISO 273) */
+      var PREFORO = { 3: '2,5', 4: '3,3', 5: '4,2', 6: '5', 8: '6,8', 10: '8,5', 12: '10,2', 14: '12', 16: '14', 18: '15,5', 20: '17,5', 22: '19,5', 24: '21', 27: '24', 30: '26,5' };
+      var PASSANTE = { 3: '3,4', 4: '4,5', 5: '5,5', 6: '6,6', 8: '9', 10: '11', 12: '13,5', 14: '15,5', 16: '17,5', 18: '20', 20: '22', 22: '24', 24: '26', 27: '30', 30: '33' };
+      var mm = Number(mFilettatura), pf = PREFORO[mm], pa = PASSANTE[mm];
+      var guida = pf ? ' Se va filettato il foro è Ø' + pf + ' (preforo per M' + mm + '); se la vite deve solo passare, di solito Ø' + pa + '.' : '';
+      var dGia = spec.v && spec.v.d != null ? spec.v.d : null;
+      spec.mancaExtra.push({ id: 'filetto', frase: (dGia != null ? 'Hai scritto Ø' + String(dGia).replace('.', ',') + ' e M' + mm + ': confermami il diametro del foro.' : 'Manca il diametro dei fori: M' + mm + ' è la vite, non il foro.') + guida + ' Dimmi quale.' });
+    }
     /* spessore trovato dopo? */
     spec.sp = sp != null ? sp : spec.sp;
     /* ---- quello che resta e non ho capito ---- */

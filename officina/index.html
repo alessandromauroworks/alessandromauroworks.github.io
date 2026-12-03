@@ -972,6 +972,22 @@ main.wrap{padding-bottom:calc(74px + 12px + 24px + env(safe-area-inset-bottom,0p
 .ca-sparsi{margin:12px 0 0;font-size:19px}
 .ca-filtri{margin:12px 0 0}
 .ca-lista{display:flex;flex-direction:column;gap:10px;margin:8px 0 14px}
+.esp-scroll{overflow-x:auto;margin:8px 0 12px;border:1px solid var(--sep);border-radius:14px;background:var(--card)}
+.esp{width:100%;border-collapse:collapse;font-size:15px}
+.esp th{position:sticky;top:0;background:var(--card);text-align:left;border-bottom:1px solid var(--sep);padding:0}
+.esp-th{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px 12px;font-weight:700;cursor:pointer;color:var(--muted)}
+.esp-th:hover,.esp-th:focus-visible{color:var(--text);background:var(--primary-soft)}
+.esp td{padding:8px 12px;border-bottom:1px solid var(--sep);white-space:nowrap}
+.esp-r{cursor:pointer}
+.esp-r:hover,.esp-r:focus-visible{background:var(--primary-soft);outline:none}
+.esp-r.sel{background:var(--primary-soft);box-shadow:inset 3px 0 0 var(--primary)}
+.esp-nome{white-space:normal;min-width:260px}
+.esp-nome-in{display:flex;align-items:center;gap:10px}
+.esp-ic{flex:0 0 auto;display:inline-grid;place-items:center;min-width:40px;height:26px;border-radius:7px;font-size:11px;font-weight:800;background:var(--primary-soft);color:var(--primary-text)}
+.esp-ic.dir{background:transparent;color:#C9902B}
+.esp-dim{text-align:right}
+.esp-dett{margin:4px 0 14px}
+@media (max-width:900px){.esp .esp-data{display:none}}
 .ca-cart{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:12px 16px;border:1px solid var(--sep);border-radius:16px;background:var(--card);color:var(--text);cursor:pointer;text-align:left;font:inherit}
 .ca-cart:hover,.ca-cart:focus-visible{border-color:var(--primary);background:var(--primary-soft)}
 .ca-cart-ic{flex:0 0 auto;color:var(--primary-text);display:inline-flex}
@@ -1776,7 +1792,10 @@ var FASI = [
   { v: 'rifinitura', t: 'Rifinitura' },
   { v: 'consegna', t: 'Consegna' }
 ];
-var FASI_DEFAULT = ['disegno', 'taglio', 'pulizia', 'piegatura', 'saldatura', 'rifinitura', 'consegna'];
+/* Dal 03/12/2026 i lavori nuovi hanno solo Disegno e Taglio laser (il resto non serve all'officina). Le altre fasi restano scegliibili
+   nel lavoro, e i lavori vecchi tengono le loro. */
+var FASI_DEFAULT = ['disegno', 'taglio'];
+function testoFine(l) { return haFase(l, 'consegna') ? 'Consegnato' : 'Finito'; }
 var MATERIALI_BASE = ['Ferro', 'Inox', 'Alluminio', 'Zincato', 'Corten'];
 var K_TEMA = 'officina_tema';
 var K_VECCHI = ['officina_pin_hash', 'officina_pin_salt', 'officina_pin_errori'];
@@ -1874,7 +1893,7 @@ function faseAttuale(l) { var f = fattiDi(l); return fasiDi(l).filter(function (
 function haFase(l, v) { return fasiDi(l).indexOf(v) !== -1; }
 function faseFatta(l, v) { return fattiDi(l).indexOf(v) !== -1; }
 function eLavoretto(l) { return l.tipo === 'lavoretto'; }
-function pillolaFase(l) { var f = faseAttuale(l); return h('span', { class: 'badge fs-' + (f || 'fine'), text: f ? nomeFase(f) : 'Consegnato', testid: 'pillola-fase' }); }
+function pillolaFase(l) { var f = faseAttuale(l); return h('span', { class: 'badge fs-' + (f || 'fine'), text: f ? nomeFase(f) : testoFine(l), testid: 'pillola-fase' }); }
 function fmtNum(n) { return String(Number(n)).replace('.', ','); }
 function errText(e) {
   var m = String((e && e.message) || e || '');
@@ -2773,7 +2792,7 @@ function viewScheda() {
     var att = faseAttuale(l);
     out.push(h('h2', { class: 'sez-titolo', text: 'Fasi del lavoro' }));
     if (att) out.push(h('button', { class: 'btn primary blocco grande', testid: 'fatto-fase', text: 'Fatto: ' + nomeFase(att) + ' →', onclick: function () { fattoFase(l, att); } }));
-    else out.push(h('div', { class: 'ok-card', testid: 'lavoro-consegnato', text: 'Consegnato ✓' }));
+    else out.push(h('div', { class: 'ok-card', testid: 'lavoro-consegnato', text: testoFine(l) + ' ✓' }));
     out.push(h('div', { class: 'inset', role: 'list', 'aria-label': 'Fasi previste' }, fasiDi(l).map(function (v) {
       var fatta = faseFatta(l, v), corrente = v === att;
       var cont = [
@@ -3685,7 +3704,7 @@ function cercaGlobale(q) {
   var out = [];
   S.lavori.filter(function (l) { return ok(l.cliente + ' ' + l.titolo + ' ' + (l.note || '')); })
     .sort(function (a, b) { return (lavoroAttivo(a) ? 0 : 1) - (lavoroAttivo(b) ? 0 : 1) || cmpScadenza(a, b); }).slice(0, 5).forEach(function (l) {
-      out.push({ tipo: 'Lavoro', ico: 'lavori', t: l.titolo, s: l.cliente + ' · ' + (lavoroAttivo(l) ? nomeFase(faseAttuale(l)) : 'Consegnato'), vai: function () { go('scheda', { lavoroId: l.id }); } });
+      out.push({ tipo: 'Lavoro', ico: 'lavori', t: l.titolo, s: l.cliente + ' · ' + (lavoroAttivo(l) ? nomeFase(faseAttuale(l)) : testoFine(l)), vai: function () { go('scheda', { lavoroId: l.id }); } });
     });
   if (!semplice()) S.clienti.filter(function (c) { return ok(c.nome); }).slice(0, 3).forEach(function (c) {
     out.push({ tipo: 'Cliente', ico: 'clienti', t: c.nome, s: 'Scheda cliente', vai: function () { go('clienteScheda', { schedaNome: c.nome }); } });
@@ -4228,7 +4247,7 @@ function percLavoro(l) {
 }
 function pillolaStatoHome(f) {
   var tono = !f ? 'ok' : f === 'disegno' ? 'blu' : f === 'consegna' ? 'giallo' : 'verde';
-  return h('span', { class: 'hm-pill ' + tono, testid: 'home-stato', text: f ? nomeFase(f) : 'Consegnato' });
+  return h('span', { class: 'hm-pill ' + tono, testid: 'home-stato', text: f ? nomeFase(f) : testoFine(l) });
 }
 function orarioArrivo(ts) {
   var d = new Date(ts); if (isNaN(d.getTime())) return '';
@@ -5311,7 +5330,7 @@ function costruisciCsv() {
   var lavori = S.lavori.slice().sort(function (a, b) { return a.cliente.localeCompare(b.cliente, 'it') || a.titolo.localeCompare(b.titolo, 'it'); });
   lavori.forEach(function (l) {
     var f = faseAttuale(l);
-    riga([l.cliente, l.titolo, dataIt(l.scadenza), f ? nomeFase(f) : 'Consegnato', siNo(!!l.sospeso && lavoroAttivo(l)), l.note || '']);
+    riga([l.cliente, l.titolo, dataIt(l.scadenza), f ? nomeFase(f) : testoFine(l), siNo(!!l.sospeso && lavoroAttivo(l)), l.note || '']);
   });
   righe.push('');
   riga(['PEZZI']);
@@ -6565,12 +6584,12 @@ function pvDatiVuoti(m) {
   if (m === 'fazzoletto') return { A: '', B: '', S: '', d: '', x: '', y: '' };
   if (m === 'base') return { L: '', H: '', raggio: pvRaggioIniz(), d: '', ox: '', oy: '', Dcen: '' };
   if (m === 'griglia') return { L: '', H: '', raggio: pvRaggioIniz(), d: '', righe: '', colonne: '', px: '', py: '', bx: '', by: '' };
-  if (m === 'staffaL') return { A: '', B: '', W: '', ang: '90', r: '', K: '', fA: [], fB: [] };
+  if (m === 'staffaL') return { A: '', B: '', W: '', ang: '90', misure: '', r: '', K: '', fA: [], fB: [] };
   if (m === 'cono') return { D: '', d: '', h: '', misure: '', parti: '1', sovr: '', K: '' };
   if (m === 'cilindro') return { D: '', h: '', hTipo: 'min', ang: '', estremi: 'uno', modoDue: 'spicchio', giunz: 'corto', misure: '', parti: '1', sovr: '', K: '' };
   if (m === 'quadrotondo') return { A: '', B: '', D: '', H: '', ex: '', ey: '', seg: '6', misure: '', parti: '1', giunz: 'lungo', sovr: '', K: '' };
   if (m === 'tramoggia') return { A: '', B: '', a: '', b: '', H: '', ex: '', ey: '', misure: '', parti: '1', giunz: 'spigolo', sovr: '', K: '' };
-  return { A: '', B: '', C: '', W: '', r: '', K: '', fA: [], fB: [], fC: [] };
+  return { A: '', B: '', C: '', W: '', misure: '', r: '', K: '', fA: [], fB: [], fC: [] };
 }
 function pvDati() { var pv = pvS(); if (!pv.dati[pv.modello]) pv.dati[pv.modello] = pvDatiVuoti(pv.modello); return pv.dati[pv.modello]; }
 function pvGetPath(d, p) { return String(p).split('.').reduce(function (a, k) { return a == null ? undefined : a[k]; }, d); }
@@ -6622,6 +6641,12 @@ function pvPerMotore() {
     else if (pvSv(pv.modello) && SV_SCELTE.indexOf(k) !== -1) v[k] = x || null;
     else v[k] = pvNumero(x);
   });
+  /* staffe: le misure non si danno per scontate. Interne -> esterne (+ spessore per lato, + 2 spessori sul fondo della U), come nel CAD 3D */
+  if (pv.modello === 'staffaL' || pv.modello === 'staffaU') {
+    v.misure = d.misure === 'int' || d.misure === 'est' ? d.misure : null;
+    var sS = Number(pv.sp) || 0;
+    if (v.misure === 'int' && sS > 0) { if (v.A > 0) v.A += sS; if (v.B > 0) v.B += pv.modello === 'staffaU' ? 2 * sS : sS; if (pv.modello === 'staffaU' && v.C > 0) v.C += sS; }
+  }
   if (pv.modello === 'flangia') { delete v.centro; delete v.rot; if (pvFlCentro(d) === 'no') v.Di = 0; v.rotModo = d.rot || '0'; delete v.g2; delete v.rot2; v.giro2 = d.g2 === 'si' ? 1 : 0; v.rotModo2 = d.rot2 || '0'; }
   return v;
 }
@@ -6784,8 +6809,8 @@ function pvFiguraLegenda(m) {
     fazzoletto: 'A e B = i due cateti (i lati che formano l\'angolo retto). S = smusso: quanto togli dallo spigolo dell\'angolo retto, su tutti e due i lati (facoltativo). Foro facoltativo: X = dal cateto B (quello in verticale), Y = dal cateto A (quello in basso), al centro del foro.',
     base: 'L = lunghezza e H = altezza. Ø = diametro dei 4 fori. X = dal bordo sinistro (e destro) al centro del foro. Y = dal bordo in basso (e in alto). Il foro in mezzo e gli angoli raggiati sono facoltativi.',
     griglia: 'L e H = misure della piastra. X e Y = dal bordo sinistro e dal bordo in basso al centro del primo foro (quello in basso a sinistra). PX e PY = passo: da centro a centro dei fori, in orizzontale e in verticale. Con una sola riga o una sola colonna il passo non serve.',
-    staffaL: 'A e B = misure esterne dei due lati. W = larghezza della staffa. Per un foro: X = distanza dal bordo libero del lato, Y = distanza dal bordo laterale del lato (quello in basso nel disegno di sviluppo).',
-    staffaU: 'A, B e C = misure esterne dei tre lati. W = larghezza della staffa. Per un foro: X = distanza dal bordo libero del lato (per il lato B, dal bordo esterno vicino al lato A), Y = distanza dal bordo laterale.'
+    staffaL: 'A e B = i due lati (esterni o interni: lo scegli in «Le misure dei lati sono»). W = larghezza della staffa. Per un foro: X = distanza dal bordo libero del lato, Y = distanza dal bordo laterale del lato (quello in basso nel disegno di sviluppo).',
+    staffaU: 'A, B e C = i tre lati (esterni o interni: lo scegli in «Le misure dei lati sono»). W = larghezza della staffa. Per un foro: X = distanza dal bordo libero del lato (per il lato B, dal bordo esterno vicino al lato A), Y = distanza dal bordo laterale.'
   }[m];
   return h('p', { class: 'pv-leg', testid: 'pv-legenda', text: t });
 }
@@ -6969,8 +6994,9 @@ function disPassoPv() {
       campi = campi.concat(pvCampiSv(m, d));
     } else {
       var U = m === 'staffaU';
-      campi.push(h('p', { class: 'dis-box ok pv-nota', testid: 'pv-aiuto-staffa', text: 'Le misure dei lati sono ESTERNE (come le prendi sul pezzo già piegato). Lo sviluppo lo calcolo io con il fattore K (0,44) e il raggio interno (uguale allo spessore), gli stessi usati nelle pieghe.' }));
-      campi.push(h('div', { class: 'pv-coppia' + (U ? ' tre' : '') }, [pvCampo('A', 'Lato A', 'mm', 'Misura esterna.'), pvCampo('B', 'Lato B', 'mm', U ? 'Misura esterna del lato di mezzo.' : 'Misura esterna.')].concat(U ? [pvCampo('C', 'Lato C', 'mm', 'Misura esterna.')] : [])));
+      campi.push(pvSceltaCampo('misure', 'Le misure dei lati sono', [['est', 'Esterne'], ['int', 'Interne']], 'Esterne = prese fuori, sul pezzo già piegato. Interne = prese dentro. Se il disegno non lo dice, chiedi: non lo do per scontato.'));
+      campi.push(h('p', { class: 'dis-box ok pv-nota', testid: 'pv-aiuto-staffa', text: 'Lo sviluppo lo calcolo io con il fattore K (0,44) e il raggio interno (uguale allo spessore), se non li cambi qui sotto.' }));
+      campi.push(h('div', { class: 'pv-coppia' + (U ? ' tre' : '') }, [pvCampo('A', 'Lato A', 'mm', 'Come scelto sopra: esterna o interna.'), pvCampo('B', 'Lato B', 'mm', U ? 'Il lato di mezzo (fondo).' : 'Come scelto sopra: esterna o interna.')].concat(U ? [pvCampo('C', 'Lato C', 'mm', 'Come scelto sopra: esterna o interna.')] : [])));
       campi.push(h('div', { class: 'pv-coppia' }, [pvCampo('W', 'Larghezza', 'mm', 'La larghezza della staffa, uguale per tutti i lati.')].concat(U ? [] : [pvCampo('ang', 'Angolo della piega', '°', 'Di solito 90.')])));
       var riga = function (s, aiuto) { return pvRighe('f' + s, [{ k: 'd', et: 'Ø', aria: 'diametro' }, { k: 'x', et: 'X', aria: 'X' }, { k: 'y', et: 'Y', aria: 'Y' }], 'Fori sul lato ' + s + ' (facoltativi)', aiuto, { d: '', x: '', y: '' }, '+ Aggiungi un foro sul lato ' + s, 'Foro lato ' + s); };
       campi.push(riga('A', 'X = dal bordo libero del lato. Y = dal bordo laterale. Misure riferite a quel lato.'));
@@ -7246,6 +7272,19 @@ function pvVaiErrore() {
   }, 0);
 }
 /* Genera: misure → DXF → motore di sempre (come se fosse un file caricato) */
+/* «M10» scritto in un diametro: è la vite, non il foro. Non lo trasformo da solo: dico i due valori ISO e chiedo. */
+var PV_PREFORO = { 3: '2,5', 4: '3,3', 5: '4,2', 6: '5', 8: '6,8', 10: '8,5', 12: '10,2', 14: '12', 16: '14', 18: '15,5', 20: '17,5', 22: '19,5', 24: '21', 27: '24', 30: '26,5' };
+var PV_PASSANTE = { 3: '3,4', 4: '4,5', 5: '5,5', 6: '6,6', 8: '9', 10: '11', 12: '13,5', 14: '15,5', 16: '17,5', 18: '20', 20: '22', 22: '24', 24: '26', 27: '30', 30: '33' };
+function pvFiletto(R) {
+  if (!R || !R.errori) return;
+  var d = pvDati();
+  R.errori.forEach(function (e) {
+    var raw = pvGetPath(d, e.campo); if (raw == null) raw = pvGetPath(d, String(e.campo || '').replace(/-/g, '.'));
+    var m = /^\s*m\s?(\d{1,2})\b/i.exec(String(raw == null ? '' : raw)); if (!m) return;
+    var n = Number(m[1]), pf = PV_PREFORO[n], pa = PV_PASSANTE[n];
+    e.msg = 'M' + n + ' è la vite, non il foro: scrivi il diametro.' + (pf ? ' Da filettare: ' + pf + '. Solo passante: di solito ' + pa + '.' : '');
+  });
+}
 function pvControlla() {
   var pv = pvS();
   pv.msg = ''; pv.fatto = '';
@@ -7253,7 +7292,7 @@ function pvControlla() {
   var er = {}, nome = String(pv.nome || '').trim();
   if (!nome) er.nome = 'Scrivi il nome del pezzo: diventa il nome dei file.';
   else if (/[\\/:*?"<>|]/.test(nome)) er.nome = 'Nel nome non si possono usare questi segni: \\ / : * ? " < > |';
-  var R = DIS.pezzoVeloce(pv.modello, pvPerMotore());
+  var R = DIS.pezzoVeloce(pv.modello, pvPerMotore()); pvFiletto(R);
   R.errori.forEach(function (e) { if (!er[e.campo]) er[e.campo] = e.msg; });
   pv.err = er; pv.avvisi = R.avvisi;
   if (Object.keys(er).length) { pvDisegna(); pvVaiErrore(); return null; }
@@ -7535,7 +7574,7 @@ function plCalcola() {
   if (S.view !== 'disegni' && S.view !== 'pvtel') return;
   var pv = pvS(); if (!pv.modello) return;
   PL.rif = pv; PL.mod = pv.modello;
-  var R; try { R = DIS.pezzoVeloce(pv.modello, pvPerMotore()); } catch (e) { return; }
+  var R; try { R = DIS.pezzoVeloce(pv.modello, pvPerMotore()); pvFiletto(R); } catch (e) { return; }
   if (R.errori.length) { PL.mancano = plMancano(R.errori); plAggiorna(); return; }
   PL.mancano = '';
   var A; try { A = DIS.analizza(R.dxf, { fattore: 1, pieghe: [] }); } catch (e) { return; }
@@ -8487,6 +8526,52 @@ function caRigaCartella(d, tks, conPercorso, vai) {
   return h('button', { class: 'ca-cart', testid: 'ca-cartella', 'data-nome': d.nome, 'data-fonte': d.fo.id, onclick: function () { if (vai) vai(d); else caApriCartella(d); } }, kids);
 }
 
+/* ---- Vista «come Esplora file» di Windows: Nome, Ultima modifica, Tipo, Dimensione; un clic sull'intestazione ordina,
+   un altro clic inverte. Prima le cartelle, poi i file (come Windows). Toccando un file si apre la sua scheda sotto la tabella. */
+var K_ESP = 'officina_esplora_ordine';
+var ESP = (function () { try { var x = JSON.parse(lsGet(K_ESP) || 'null'); if (x && /^(nome|data|tipo|dim)$/.test(x.col)) return { col: x.col, su: !!x.su, sel: null, mostra: 200 }; } catch (e) {} return { col: 'nome', su: true, sel: null, mostra: 200 }; })();
+function espTipoFile(r) { return r.x ? 'File ' + r.x.toUpperCase() : 'File'; }
+function espCmp(a, b) {
+  var c = 0;
+  if (ESP.col === 'nome') c = a.k < b.k ? -1 : a.k > b.k ? 1 : 0;
+  else if (ESP.col === 'data') c = (a.t || 0) - (b.t || 0);
+  else if (ESP.col === 'tipo') c = a.tipo < b.tipo ? -1 : a.tipo > b.tipo ? 1 : 0;
+  else c = (a.s || 0) - (b.s || 0);
+  if (!c) c = a.k < b.k ? -1 : a.k > b.k ? 1 : 0;
+  return ESP.su ? c : -c;
+}
+function espTabella(d, apriDir, rifai, testid) {
+  var dirs = d.sub.map(function (x) { return { dir: x, k: x.nn, t: x.rec, tipo: 'Cartella di file', s: -1 }; });
+  var fil = d.file.map(function (r) { return { file: r, k: r.nn, t: r.t, tipo: espTipoFile(r), s: r.s || 0 }; });
+  /* come Windows: le cartelle restano sopra; per dimensione le cartelle non hanno peso */
+  dirs.sort(function (a, b) { if (ESP.col === 'dim' || ESP.col === 'tipo') { var c = a.k < b.k ? -1 : a.k > b.k ? 1 : 0; return ESP.su ? c : -c; } return espCmp(a, b); });
+  fil.sort(espCmp);
+  var righe = dirs.concat(fil), vis = righe.slice(0, ESP.mostra);
+  function th(col, testo, cls) {
+    var on = ESP.col === col;
+    return h('th', { class: cls || null, 'aria-sort': on ? (ESP.su ? 'ascending' : 'descending') : 'none' }, h('button', { class: 'esp-th', testid: 'esp-ord-' + col, onclick: function () {
+      if (ESP.col === col) ESP.su = !ESP.su; else { ESP.col = col; ESP.su = col === 'nome' || col === 'tipo'; }
+      lsSet(K_ESP, JSON.stringify({ col: ESP.col, su: ESP.su })); rifai();
+    } }, [testo, on ? h('span', { class: 'esp-freccia', 'aria-hidden': 'true', text: ESP.su ? ' ▲' : ' ▼' }) : null]));
+  }
+  var corpo = vis.map(function (x) {
+    if (x.dir) return h('tr', { class: 'esp-r esp-dir', testid: 'esp-cartella', 'data-nome': x.dir.nome, tabindex: '0', onclick: function () { ESP.sel = null; ESP.mostra = 200; apriDir(x.dir); }, onkeydown: function (ev) { if (ev.key === 'Enter') { ESP.sel = null; apriDir(x.dir); } } }, [
+      h('td', { class: 'esp-nome' }, h('div', { class: 'esp-nome-in' }, [h('span', { class: 'esp-ic dir', 'aria-hidden': 'true' }, icona('cartella', 20)), h('span', { text: x.dir.nome })])),
+      h('td', { class: 'esp-data', text: x.t ? caDataOra(x.t) : '' }), h('td', { text: x.tipo }), h('td', { class: 'esp-dim', text: x.dir.cont.tot.toLocaleString('it-IT') + ' file' })]);
+    var r = x.file, sel = ESP.sel === r;
+    return h('tr', { class: 'esp-r' + (sel ? ' sel' : ''), testid: 'esp-file', 'data-nome': r.n, 'aria-selected': sel ? 'true' : 'false', tabindex: '0', onclick: function () { ESP.sel = sel ? null : r; rifai(); }, onkeydown: function (ev) { if (ev.key === 'Enter') { ESP.sel = sel ? null : r; rifai(); } } }, [
+      h('td', { class: 'esp-nome' }, h('div', { class: 'esp-nome-in' }, [h('span', { class: 'esp-ic f-' + r.e, 'aria-hidden': 'true', text: (r.x || 'file').slice(0, 4).toUpperCase() }), h('span', { text: r.n })])),
+      h('td', { class: 'esp-data', text: r.t ? caDataOra(r.t) : '' }), h('td', { text: x.tipo }), h('td', { class: 'esp-dim', text: r.s ? caDimensione(r.s) : '' })]);
+  });
+  var out = [h('div', { class: 'esp-scroll' }, h('table', { class: 'esp', testid: testid || 'esplora' }, [
+    h('thead', null, h('tr', null, [th('nome', 'Nome'), th('data', 'Ultima modifica', 'esp-data'), th('tipo', 'Tipo'), th('dim', 'Dimensione', 'esp-dim')])),
+    h('tbody', null, corpo.length ? corpo : [h('tr', null, h('td', { colspan: '4', class: 'muted', text: 'Questa cartella è vuota.' }))])
+  ]))];
+  if (righe.length > vis.length) out.push(h('button', { class: 'btn dis-grande ca-altri', testid: 'esp-altri', text: 'Mostra altri (' + (righe.length - vis.length).toLocaleString('it-IT') + ' ancora)', onclick: function () { ESP.mostra += 200; rifai(); } }));
+  if (ESP.sel && d.file.indexOf(ESP.sel) >= 0) out.push(h('div', { class: 'esp-dett', testid: 'esp-dettaglio' }, caRigaFile(ESP.sel, [])));
+  return out;
+}
+
 /* «FE · SP 8 · PZ 5»: solo quello che è scritto nel nome del file */
 function caEtichettaScritto(r) {
   var base = String(r.n).replace(/\.[A-Za-z0-9]{2,4}$/, ''), dn = DIS.leggiDati(base, 'nome'), m = dn.materiale, sp = dn.spessore, pz = dn.pezzi, v = [];
@@ -8579,19 +8664,13 @@ function caNavigazione(R) {
     });
     kids.push(h('div', { class: 'ca-briciole', testid: 'ca-briciole' }, [h('button', { class: 'btn piccolo', testid: 'ca-indietro', onclick: function () { if (CA.path.length > 1) CA.path = CA.path.slice(0, -1); else { CA.path = []; CA.fonteSel = null; } CA.mostra = CA.mostraC = CA.mostraF = CA_PAG; caCorpo(); window.scrollTo(0, 0); } }, [icona('indietro', 20), 'Indietro']), h('nav', { class: 'ca-cr', 'aria-label': 'Percorso' }, cr)]));
     kids.push(h('p', { class: 'dis-riga', testid: 'ca-riepilogo', text: d.nome + ': ' + caContaTesto(d.cont) }));
-    kids.push(h('h2', { class: 'sez-titolo', text: 'Disegni sciolti (' + d.file.length.toLocaleString('it-IT') + ')' }));
-    if (!d.file.length) kids.push(h('p', { class: 'dis-riga', testid: 'ca-no-sciolti', text: 'Qui non ci sono disegni sciolti.' }));
-    else kids = kids.concat(caElencoFile(caOrdinaFile(d.file), [], CA.mostraF, function () { CA.mostraF += CA_PAG; caCorpo(); }, 'ca-altri-sciolti'));
-    kids.push(h('h2', { class: 'sez-titolo', text: 'Sottocartelle (' + d.sub.length + ')' }));
-    if (!d.sub.length) kids.push(h('p', { class: 'dis-riga', testid: 'ca-no-sub', text: 'Non ci sono sottocartelle.' }));
-    else {
-      var vs = caOrdinaDirs(d.sub).slice(0, CA.mostraC);
-      kids.push(h('div', { class: 'ca-lista' }, vs.map(function (x) { return caRigaCartella(x, [], false); })));
-      var a1 = caAltri(d.sub.length, vs.length, function () { CA.mostraC += CA_PAG; caCorpo(); }, 'ca-altri'); if (a1) kids.push(a1);
-    }
+    kids = kids.concat(espTabella(d, function (x) { caApriCartella(x); }, function () { caCorpo(); }, 'esplora'));
   } else {
     var tot = R.radici.length;
     kids.push(h('p', { class: 'dis-riga', testid: 'ca-conta', text: tot.toLocaleString('it-IT') + (tot === 1 ? ' cartella' : ' cartelle') }));
+    /* una sola cartella collegata e nessun filtro: la cartella principale si vede come in Esplora file */
+    var unica = CA.fonti.length === 1 && CA.fonti[0].dirs.get('');
+    if (unica) { return kids.concat(espTabella(unica, function (x) { caApriCartella(x); }, function () { caCorpo(); }, 'esplora')); }
     var vr = R.radici.slice(0, CA.mostraC);
     kids.push(h('div', { class: 'ca-lista' }, vr.map(function (x) { return caRigaCartella(x, [], false); })));
     var a2 = caAltri(R.radici.length, vr.length, function () { CA.mostraC += CA_PAG; caCorpo(); }, 'ca-altri'); if (a2) kids.push(a2);
@@ -8840,20 +8919,7 @@ function clCorpo(d, cli, nome) {
     riga.push(h('div', { class: 'ca-briciole', testid: 'cl-briciole' }, cr));
     kids.push(h('div', { class: 'ca-briciole', style: 'margin-top:10px' }, riga));
     kids.push(h('p', { class: 'dis-riga', testid: 'cl-riepilogo', text: cur.nome + ': ' + caContaTesto(cur.cont) }));
-    kids.push(h('h3', { class: 'sez-titolo', text: 'Disegni sciolti (' + cur.file.length.toLocaleString('it-IT') + ')' }));
-    if (!cur.file.length) kids.push(h('p', { class: 'dis-riga', testid: 'cl-no-sciolti', text: 'Qui non ci sono disegni sciolti.' }));
-    else {
-      var vf = caOrdinaFile(cur.file).slice(0, CL.mostra);
-      kids.push(caListaConGruppi(vf, [], opz, 'cl-lista'));
-      var a2 = caAltri(cur.file.length, vf.length, function () { CL.mostra += CA_PAG; clCorpo(d, cli, nome); }, 'cl-altri'); if (a2) kids.push(a2);
-    }
-    kids.push(h('h3', { class: 'sez-titolo', text: 'Sottocartelle (' + cur.sub.length + ')' }));
-    if (!cur.sub.length) kids.push(h('p', { class: 'dis-riga', testid: 'cl-no-sub', text: 'Non ci sono sottocartelle.' }));
-    else {
-      var vc = caOrdinaDirs(cur.sub).slice(0, CL.mostraC);
-      kids.push(h('div', { class: 'ca-lista' }, vc.map(function (x) { return caRigaCartella(x, [], false, function () { CL.cur = x; CL.mostra = CL.mostraC = CA_PAG; clCorpo(d, cli, nome); }); })));
-      var a3 = caAltri(cur.sub.length, vc.length, function () { CL.mostraC += CA_PAG; clCorpo(d, cli, nome); }, 'cl-altri-sub'); if (a3) kids.push(a3);
-    }
+    kids = kids.concat(espTabella(cur, function (x) { CL.cur = x; CL.mostra = CL.mostraC = CA_PAG; clCorpo(d, cli, nome); }, function () { clCorpo(d, cli, nome); }, 'cl-esplora'));
   }
   CL.corpo.replaceChildren.apply(CL.corpo, kids);
 }
