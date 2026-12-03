@@ -330,7 +330,7 @@
   function blocchi(rev) { return rev.manca.length + rev.errori.length; }
 
   function apri(host) {
-    var h = host.h, prev = document.activeElement, st = { r: null, spec: null, altro: false }, rec = null;
+    var h = host.h, prev = document.activeElement, st = { r: null, spec: null, altro: false, dubbi: [], spuntati: {} }, rec = null;
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     var ta = h('textarea', { class: 'cmd-ta', rows: '3', testid: 'cmd-testo', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Descrivi il pezzo',
       placeholder: 'Per esempio: piastra 200 per 200 spessore 10 ferro, 4 fori da 14, offset 20 e 15, 3 pezzi' });
@@ -399,7 +399,10 @@
       var riga = n ? null : PEZ.riassunto(spec);
       boxCm.replaceChildren(PEZ.riquadro(h, rev, { testid: 'cosa-manca' }),
         h('p', { class: 'pz-riassunto', testid: 'cmd-riassunto', text: riga ? 'Sto per fare: ' + riga : 'Appena i dati sono tutti, qui trovi la riga che riassume il pezzo.' }));
-      btnConferma.disabled = n > 0;
+      /* dubbi della lettura del disegno: ognuno va spuntato a mano prima di generare (nessuno si dà per scontato) */
+      var nDubbi = st.dubbi.filter(function (_, i) { return !st.spuntati[i]; }).length;
+      btnConferma.disabled = n > 0 || nDubbi > 0;
+      btnConferma.textContent = n > 0 ? 'Conferma e genera il pezzo' : nDubbi > 0 ? 'Spunta i ' + nDubbi + ' controlli qui sopra' : 'Conferma e genera il pezzo';
       if (spec.fam === 'base') testoOffset.textContent = 'Centro dei fori a ' + PEZ.F(spec.v.ox) + ' dal bordo (larghezza) e a ' + PEZ.F(spec.v.oy) + ' dal bordo (lunghezza)';
     }
     function disegna() {
@@ -412,6 +415,10 @@
       var spec = st.spec, fam = PEZ.FAMIGLIE[spec.fam];
       kids.push(h('p', { class: 'cmd-titolo', testid: 'cmd-tipo', text: 'Ho capito: ' + fam.nome }));
       if (r.nonCapito.length) kids.push(h('div', { class: 'dis-box att', role: 'status', testid: 'cmd-non-capito' }, r.nonCapito.map(function (x) { return h('span', { text: x }); })));
+      if (st.dubbi.length) kids.push(h('div', { class: 'cmd-dubbi dis-box att', testid: 'cmd-dubbi' }, [h('p', { class: 'pv-et', text: 'Dalla lettura del disegno: controlla e spunta' })].concat(st.dubbi.map(function (x, i) {
+        var c = h('input', { type: 'checkbox', testid: 'cmd-dubbio-' + i, checked: st.spuntati[i] ? true : null, onchange: function (ev) { st.spuntati[i] = ev.target.checked; aggiorna(); } });
+        return h('label', { class: 'dis-check cmd-dubbio' }, [c, h('span', { text: x })]);
+      }))));
       if (r.ipotesi.length) kids.push(h('div', { class: 'cmd-ipotesi', testid: 'cmd-ipotesi' }, [h('p', { class: 'pv-et', text: 'Ho supposto (controlla)' }), h('ul', { class: 'pz-lista' }, r.ipotesi.map(function (x) { return h('li', { class: 'pz-voce', text: x }); }))]));
       /* campi: misure della famiglia */
       var campi = [], visti = {};
@@ -473,7 +480,14 @@
     ta.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); capisci(); } });
     document.addEventListener('keydown', onKey, true);
     document.body.append(ov);
-    ta.focus();
+    /* aperta dalla lettura di un disegno: la card parte già compilata, con i dubbi da spuntare */
+    if (host.precarica && host.precarica.r) {
+      var pc = host.precarica;
+      ta.value = pc.testo || '';
+      st.r = pc.r; st.spec = pc.r.ok ? pc.r.spec : null; st.dubbi = (pc.dubbi || []).slice(0, 30); st.spuntati = {};
+      if (st.spec && !st.spec.nome) st.spec.nome = pc.nome || nomeAuto(st.spec);
+      disegna();
+    } else ta.focus();
     return { chiudi: chiudi, capisci: capisci };
   }
 
