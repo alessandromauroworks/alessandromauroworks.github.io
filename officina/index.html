@@ -18,7 +18,17 @@
 <script>
 /* Tema applicato subito, prima del disegno della pagina */
 try { var t = localStorage.getItem('officina_tema'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-tema', t); } catch (e) {}
-try { if (localStorage.getItem('officina_vetro') === 'on') document.documentElement.setAttribute('data-vetro', 'on'); } catch (e) {}
+/* Modalità leggera: la prima volta riconosco da solo i computer con scheda grafica semplice (es. GeForce GT 710) e la accendo; chi l'ha scelta a mano (on/off) non viene toccato */
+try {
+  var L = localStorage.getItem('officina_leggera');
+  if (L === null) {
+    var cv = document.createElement('canvas'), gl = null, nomeGpu = '';
+    try { gl = cv.getContext('webgl') || cv.getContext('experimental-webgl'); } catch (e) {}
+    try { if (gl) { var ex = gl.getExtension('WEBGL_debug_renderer_info'); nomeGpu = ex ? String(gl.getParameter(ex.UNMASKED_RENDERER_WEBGL)) : ''; } } catch (e) {}
+    if (/GT ?[2-7]\d\d\b|GeForce [4-9]\d\d\b|basic render|GMA /i.test(nomeGpu)) { L = 'on'; localStorage.setItem('officina_leggera', 'on'); localStorage.setItem('officina_leggera_auto', '1'); }
+  }
+  if (L === 'on') document.documentElement.setAttribute('data-leggera', 'on');
+} catch (e) {}
 </script>
 <style>
 :root{
@@ -87,7 +97,7 @@ try { if (localStorage.getItem('officina_vetro') === 'on') document.documentElem
 *{box-sizing:border-box}
 [hidden]{display:none !important}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background-color:var(--bg);background-image:radial-gradient(70% 55% at 6% 0%,var(--aura-1),transparent 72%),radial-gradient(55% 50% at 98% 10%,var(--aura-2),transparent 72%),radial-gradient(70% 55% at 62% 104%,var(--aura-3),transparent 72%);background-repeat:no-repeat;background-attachment:fixed;color:var(--text);font:18px/1.4 var(--font);letter-spacing:-.01em;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{margin:0;background-color:var(--bg);color:var(--text);font:18px/1.4 var(--font);letter-spacing:-.01em;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 body.foglio-aperto{overflow:hidden}
 button,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 h1{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.02em;margin:6px 0 8px;text-wrap:balance}
@@ -580,10 +590,12 @@ a.btn{text-decoration:none}
 @media (prefers-reduced-transparency: reduce){:root:root:root{--glass:var(--glass-solid);--glass-lite:var(--glass-solid);--glass-strong:var(--glass-solid);--sheen:transparent;--blur:none}}
 /* VETRO con un tasto (default spento): spento = fondi pieni e sfondo piatto, acceso = trasparenza e sfocatura vere.
    Il vetro resta solo su barre, menu, fogli e finestre (classe .vetro): mai su tabelle, moduli, grafici e numeri. */
-:root:root:root:not([data-vetro="on"]){--glass:var(--glass-solid);--glass-lite:var(--glass-solid);--glass-strong:var(--glass-solid);--sheen:transparent;--blur:none;--aura-1:transparent;--aura-2:transparent;--aura-3:transparent}
-:root:root[data-vetro="on"]{--glass:rgba(255,255,255,.46);--glass-lite:rgba(255,255,255,.36);--glass-strong:rgba(255,255,255,.62);--sheen:rgba(255,255,255,.62);--blur:blur(28px) saturate(190%);--aura-1:rgba(70,150,255,.55);--aura-2:rgba(160,120,255,.46);--aura-3:rgba(40,200,230,.46)}
-:root:root[data-vetro="on"][data-tema="dark"]{--glass:rgba(28,28,30,.60);--glass-lite:rgba(32,35,44,.50);--glass-strong:rgba(28,30,38,.78);--sheen:rgba(255,255,255,.14);--aura-1:rgba(30,110,255,.50);--aura-2:rgba(110,80,230,.42);--aura-3:rgba(20,170,210,.38)}
+:root:root:root{--glass:var(--glass-solid);--glass-lite:var(--glass-solid);--glass-strong:var(--glass-solid);--sheen:transparent;--blur:none;--aura-1:transparent;--aura-2:transparent;--aura-3:transparent}
 @media (prefers-reduced-transparency: reduce){:root:root:root:root{--glass:var(--glass-solid);--glass-lite:var(--glass-solid);--glass-strong:var(--glass-solid);--sheen:transparent;--blur:none}}
+/* Modalità leggera (computer con grafica semplice): niente sfocature né trasparenze, sfondo che scorre con la pagina (non ridisegnato a ogni scorrimento), animazioni quasi istantanee */
+:root:root:root:root[data-leggera="on"]{--glass:var(--glass-solid);--glass-lite:var(--glass-solid);--glass-strong:var(--glass-solid);--sheen:transparent;--blur:none}
+:root[data-leggera="on"] *{-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+:root[data-leggera="on"] *,:root[data-leggera="on"] *::before,:root[data-leggera="on"] *::after{transition-duration:.01ms !important;animation-duration:.01ms !important;animation-iteration-count:1 !important;scroll-behavior:auto !important}
 
 .dk-tile.blu{background:var(--primary-soft);border-color:var(--primary)}
 .dk-tile.blu .n,.dk-tile.blu .e{color:var(--primary-text)}
@@ -1295,7 +1307,6 @@ body.foglio-aperto .nonchiaro-bt,html.tastiera .nonchiaro-bt{display:none}
   .dk-brand-i{display:grid;place-items:center;flex:0 0 auto;width:52px;height:52px;border-radius:15px;background:linear-gradient(180deg,var(--carbone-1),var(--carbone-2));color:#fff;box-shadow:var(--carbone-ombra)}
   .dk-logo{margin:0;font-size:22px;font-weight:700;line-height:1.15}
   .dk-brand-s{margin:2px 0 0;font-size:14px;color:var(--muted);line-height:1.25}
-  :root[data-vetro="on"] .dk-brand-s{color:var(--text)}
   .dk-nav{gap:5px}
   .dk-nav button{min-height:48px;padding:6px 14px;gap:14px;border-radius:14px;font-size:17px;font-weight:500;color:var(--text);background:transparent}
   .dk-nav button:hover{background:var(--primary-soft)}
@@ -1306,7 +1317,6 @@ body.foglio-aperto .nonchiaro-bt,html.tastiera .nonchiaro-bt{display:none}
   .dk-side-fondo{margin-top:auto;padding-top:14px;gap:8px}
   .dk-side-fondo .btn{min-height:46px;font-size:16px;border-radius:14px}
   .dk-side-fondo .btn.primary{font-size:18.7px;letter-spacing:-.01em;padding:6px 8px}
-  :root[data-vetro="on"] .dk-bar,:root[data-vetro="on"] .dk-side{background:linear-gradient(180deg,var(--sheen),transparent 60%),var(--glass-lite);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
   /* corpo */
   .dk-main{grid-column:2;grid-row:2;min-width:0;max-width:1760px;padding:0 30px 48px 34px}
   .dk-head{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin:0;padding:24px 0 20px;background:transparent;border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -1585,6 +1595,11 @@ body.foglio-aperto .nonchiaro-bt,html.tastiera .nonchiaro-bt{display:none}
 @media (min-width:1280px) and (min-height:720px){
   .c3-area.dk-card{position:sticky;top:76px}
 }
+/* Tablet in orizzontale e PC piccoli (1024-1279 px): qui le barre del 3D vanno a capo e l'area è più alta; resta ferma solo se ci sta tutta (schermo alto almeno 820 px) e il 3D si abbassa un po' per lasciarle spazio */
+@media (min-width:1024px) and (max-width:1279px) and (min-height:820px){
+  .c3-area.dk-card{position:sticky;top:76px}
+  .c3-vp{height:clamp(300px,calc(100vh - 560px),780px)}
+}
 /* Telefono: la barra in basso (84 px + 12 di margine) non deve coprire il 3D né il riquadro verde; il tondo «Non mi è chiaro» sta subito sopra la barra e il 3D finisce sopra di lui */
 @media (max-width:819px){
   .c3-vp{height:clamp(280px,calc(100svh - 520px),470px)}
@@ -1593,6 +1608,127 @@ body.foglio-aperto .nonchiaro-bt,html.tastiera .nonchiaro-bt{display:none}
 }
 .c3-file p{margin:8px 0 0}
 .c3-file .c3-file-bt{width:100%;min-height:48px;margin-top:6px}
+
+/* ===== Comando rapido «Dimmi il pezzo» (comando.js) ===== */
+.cmd-dialog{max-width:680px}
+.cmd-ta{width:100%;box-sizing:border-box;min-height:84px;font:inherit;font-size:19px;line-height:1.35;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--field);color:var(--text);resize:vertical}
+.cmd-azioni{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px}
+.cmd-azioni .btn{width:auto;margin-top:0;flex:1 1 200px}
+.cmd-area{margin-top:14px;display:flex;flex-direction:column;gap:12px}
+.cmd-titolo{margin:0;font-size:20px;font-weight:700}
+.cmd-campi{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 14px}
+.cmd-campo .pv-in{width:100%}
+.cmd-riga{border-top:1px solid var(--line);padding-top:8px}
+.cmd-ipotesi{background:var(--amber-bg);border-radius:14px;padding:10px 14px}
+.cmd-ipotesi ul{background:none;padding:0 0 0 20px;margin:4px 0 0}
+.cmd-offset{margin:-4px 0 0;font-weight:600}
+.cmd-mic[aria-pressed="true"]{background:var(--primary);color:#fff}
+.hm-azioni.cinque{grid-template-columns:1fr 1fr 1fr 1fr 1.5fr}
+/* ===== CAD 3D: sezione rapida e ricerca nell'archivio ===== */
+.c3-corpo{display:flex;flex-direction:column;gap:14px}
+.c3-rapida{padding:12px}
+.c3-rap-riga{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.c3-rap-b{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--field);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.c3-rap-b.primario{background:var(--primary);color:#fff;border-color:transparent}
+.c3-rap-b svg{flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.c3-rap-t{display:flex;flex-direction:column;min-width:0;gap:2px}
+.c3-rap-t strong{font-size:17px}
+.c3-rap-t span{font-size:14px;opacity:.8;line-height:1.25}
+.c3-ricerca{display:grid;gap:10px;margin:10px 0 4px}
+.c3-cerca{width:100%;min-height:50px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--text);font:inherit;font-size:17px}
+.c3-chips-f{display:flex;flex-wrap:wrap;gap:6px}
+.c3-chip-f{min-height:40px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;background:var(--field);color:var(--text);font:inherit;font-size:15px;cursor:pointer}
+.c3-chip-f[aria-pressed="true"]{background:var(--primary);color:#fff;border-color:transparent}
+.c3-gia{display:grid;gap:6px;margin:0 0 10px}
+@media (max-width:900px){.c3-rapida{order:2;padding:8px}.c3-rap-riga{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.c3-rap-b{flex-direction:column;justify-content:center;text-align:center;min-height:72px;padding:8px 6px;gap:4px}.c3-rap-t span{display:none}.c3-rap-t strong{font-size:14px;line-height:1.2}}
+
+/* ===== «Cosa manca» e «Da controllare» (pezzi.js), usati nel Pezzo veloce, nel CAD 3D e nel comando rapido ===== */
+.pv-cm{margin:18px 0 0;display:flex;flex-direction:column;gap:10px}
+.pz-box{border-radius:16px;padding:14px 16px;border:1.5px solid var(--sep,rgba(120,120,128,.28));background:var(--card-solid,#fff);color:var(--text,inherit)}
+.pz-box.pz-manca{border-color:var(--red-text,#c0392b);background:var(--red-bg,#fdecea)}
+.pz-box.pz-pieno{border-color:var(--ok,#1f8a4c);background:var(--ok-bg,#e8f6ee)}
+.pz-titolo{margin:0 0 6px;font-size:18px;font-weight:700}
+.pz-titolo.pz-sec{margin-top:12px;font-size:17px}
+.pz-lista{margin:0;padding:0 0 0 22px;display:flex;flex-direction:column;gap:5px}
+.pz-voce{font-size:17px;line-height:1.35}
+.pz-manca .pz-voce{color:var(--red-text,#c0392b);font-weight:600}
+.pz-att .pz-voce{color:var(--amber,#9a6700)}
+.pz-ok{margin:0;font-size:17px;font-weight:600;color:var(--ok,#1f8a4c)}
+.pz-riassunto{margin:0;font-size:17px;line-height:1.4;padding:10px 14px;border-radius:14px;background:var(--primary-soft,rgba(255,138,0,.12))}
+.pv-genera-spento,button[data-testid="pv-genera"]:disabled{opacity:.45;cursor:not-allowed}
+/* ===== Controlli iOS 27 (controlli.js): scelta, calendario, ricerca cliente. Chiaro, scuro, vetro. ===== */
+select.sc-nativo,input.sc-nativo{position:absolute !important;width:1px !important;height:1px !important;min-height:0 !important;min-width:0 !important;margin:-1px !important;padding:0 !important;border:0 !important;opacity:0 !important;overflow:hidden !important;pointer-events:none !important;clip-path:inset(50%) !important}
+.sc-solo-voce{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sc-trig{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--field);color:var(--text);font:inherit;font-size:18px;font-weight:600;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sc-trig.sel-cliente{border:0;background:var(--card);font-weight:600}
+.campo .sc-trig.sel-cliente,.ca-ordine .sc-trig.sel-cliente,.cl-cambia .sc-trig.sel-cliente,.cl-form-dis .sc-trig.sel-cliente{border:1px solid var(--line);background:var(--field)}
+.dk-filtri .sc-trig{width:auto;min-height:42px;font-size:16px;padding:4px 14px}
+.sc-trig .sc-valore{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-trig svg{color:var(--muted)}
+.sc-trig.sc-vuoto .sc-valore{color:var(--muted);font-weight:500}
+.sc-trig[aria-expanded="true"]{border-color:var(--accent-forte);box-shadow:0 0 0 3px var(--accent-soft)}
+.sc-trig:disabled{opacity:.6;cursor:default}
+.sc-trig:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.sc-velo{position:fixed;inset:0;z-index:200;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center;animation:dissolvi .22s var(--ease)}
+.sc-foglio{z-index:201;background:var(--card-solid);color:var(--text);border:1px solid var(--card-edge);box-shadow:0 18px 50px rgba(20,30,50,.22),0 2px 8px rgba(20,30,50,.10);display:flex;flex-direction:column;overflow:hidden;font-size:18px}
+.sc-foglio.sc-pop{position:fixed;border-radius:16px;animation:sc-sale-pop .16s var(--ease)}
+.sc-foglio.sc-sheet{width:100%;max-width:560px;max-height:82vh;max-height:82dvh;border-radius:20px 20px 0 0;border-bottom:0;padding-bottom:env(safe-area-inset-bottom);animation:sc-sale .32s var(--ease)}
+@keyframes sc-sale{from{transform:translateY(100%)}to{transform:none}}
+@keyframes sc-sale-pop{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.sc-foglio.sc-sheet,.sc-foglio.sc-pop,.sc-velo{animation:none}}
+.sc-presa{width:40px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 2px;flex:0 0 auto}
+.sc-testa{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 8px 6px 18px;flex:0 0 auto}
+.sc-titolo{font-size:20px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-chiudi{min-height:48px;min-width:64px;border:0;background:transparent;color:var(--primary-text);font:inherit;font-size:18px;font-weight:700;cursor:pointer;border-radius:12px}
+.sc-corpo{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
+.sc-cerca-riga{padding:6px 12px 8px;flex:0 0 auto}
+.sc-cerca{width:100%;min-height:46px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--text);font:inherit;font-size:17px}
+.sc-lista{overflow:auto;overscroll-behavior:contain;padding:6px;flex:1 1 auto;min-height:0;outline:0}
+.sc-voce{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:10px 14px;border-radius:12px;font-size:18px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sc-pop .sc-voce{min-height:46px}
+.sc-voce.sc-attiva{background:var(--primary-soft)}
+.sc-voce.sc-scelta{color:var(--accent-text)}
+.sc-voce.sc-scelta svg{color:var(--accent-forte)}
+.sc-voce.sc-spenta{opacity:.45;cursor:default}
+.sc-voce-testo{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.sc-gruppo{padding:10px 14px 4px;font-size:14px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.sc-vuota{padding:16px;color:var(--muted);text-align:center}
+.sc-voce-cb{justify-content:flex-start}
+.sc-evid{background:var(--accent-soft);color:var(--accent-text);border-radius:4px;padding:0 1px;font-weight:700}
+.sc-iniziali{flex:0 0 auto;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;background:var(--primary-soft);color:var(--primary-text)}
+.sc-iniziali.sc-t-blu{background:var(--st-blu-bg);color:var(--st-blu-fg)}.sc-iniziali.sc-t-verde{background:var(--st-verde-bg);color:var(--st-verde-fg)}.sc-iniziali.sc-t-giallo{background:var(--st-giallo-bg);color:var(--st-giallo-fg)}.sc-iniziali.sc-t-arancio{background:var(--st-arancio-bg);color:var(--st-arancio-fg)}
+.sc-iniziali.sc-piu{background:var(--accent-soft);color:var(--accent-text)}
+.sc-nuovo{border-top:1px solid var(--sep);border-radius:0 0 12px 12px;margin-top:2px}
+.sc-cerca-foglio .sc-lista{max-height:min(340px,50vh)}
+/* calendario */
+.sc-cal-foglio{min-width:320px}
+.sc-cal-corpo{padding:10px 12px 12px;gap:8px}
+.sc-cal-testa{display:flex;align-items:center;justify-content:space-between}
+.sc-mese{font-size:20px;font-weight:700;text-align:center;flex:1}
+.sc-freccia{width:48px;height:48px;border:0;border-radius:50%;background:transparent;color:var(--primary-text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.sc-freccia:active,.sc-chip:active{background:var(--primary-soft)}
+.sc-griglia{display:flex;flex-direction:column;gap:2px}
+.sc-riga{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.sc-giorno-nome{text-align:center;font-size:14px;font-weight:700;color:var(--muted);padding:4px 0}
+.sc-giorno{height:44px;border:0;border-radius:50%;background:transparent;color:var(--text);font:inherit;font-size:17px;font-weight:600;cursor:pointer;aspect-ratio:1;margin:0 auto;width:100%;max-width:48px;-webkit-tap-highlight-color:transparent}
+.sc-sheet .sc-giorno{height:48px;max-width:52px}
+.sc-giorno.sc-fuori{color:var(--muted);font-weight:500;opacity:.7}
+.sc-giorno:hover:not(:disabled){background:var(--primary-soft)}
+.sc-giorno.sc-oggi{color:var(--accent-text);box-shadow:inset 0 0 0 2px var(--accent)}
+.sc-giorno.sc-scelta,.sc-giorno.sc-scelta:hover{background:var(--accent-forte);color:#fff;font-weight:700;box-shadow:var(--accent-ombra)}
+.sc-giorno:disabled{opacity:.3;cursor:default}
+.sc-giorno:focus-visible{outline:3px solid var(--primary);outline-offset:1px}
+.sc-scorciatoie{display:flex;flex-wrap:wrap;gap:8px;padding-top:6px;border-top:1px solid var(--sep)}
+.sc-chip{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:var(--field);color:var(--text);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.sc-chip.sc-primo{background:var(--accent-forte);border-color:var(--accent-forte);color:#fff}
+.sc-chip.sc-cancella{color:var(--red-text);margin-left:auto}
+.sc-chip:disabled{opacity:.4}
+.sc-ora-corpo{padding:10px 12px 12px;gap:8px}
+.sc-colonne{display:flex;align-items:stretch;justify-content:center;gap:6px;height:240px}
+.sc-colonna{flex:1;overflow:auto;display:flex;flex-direction:column;gap:2px;padding:2px;overscroll-behavior:contain}
+.sc-duepunti{align-self:center;font-size:24px;font-weight:700;color:var(--muted)}
+.sc-ora{min-height:46px;border:0;border-radius:12px;background:transparent;color:var(--text);font:inherit;font-size:20px;font-weight:600;cursor:pointer;flex:0 0 auto}
+.sc-ora.sc-scelta{background:var(--accent-forte);color:#fff;font-weight:700}
 </style>
 </head>
 <body>
@@ -1605,7 +1741,10 @@ body.foglio-aperto .nonchiaro-bt,html.tastiera .nonchiaro-bt{display:none}
 <noscript><p style="padding:20px">Serve JavaScript per usare Officina.</p></noscript>
 
 <script src="librerie/supabase-js-2.45.4.umd.js"></script>
+<script src="controlli.js"></script><!-- CONTROLLI iOS: scelta, calendario, ricerca cliente al posto delle finestre del browser -->
 <script src="lettore-dxf.js"></script>
+<script src="pezzi.js"></script><!-- PEZZI: regole uniche «Cosa manca» e «Da controllare» per tutte le famiglie -->
+<script src="comando.js"></script><!-- COMANDO RAPIDO: «Dimmi il pezzo» -->
 <script src="preventivi.js"></script><!-- PREVENTIVI: motore di calcolo e pagina «Preventivi» -->
 <script src="cad3d.js"></script><!-- CAD 3D: «Dal foglio al 3D» (famiglie, revisore, visualizzatore, archivio) -->
 <script>
@@ -1801,17 +1940,23 @@ function applicaTema() {
   var m = document.querySelector('meta[name="theme-color"]');
   if (m) m.setAttribute('content', temaEffettivo() === 'dark' ? '#0B0D12' : '#E9ECF2');
 }
-var K_VETRO = 'officina_vetro';
-function vetroAcceso() { return lsGet(K_VETRO) === 'on'; }
-function applicaVetro() {
-  if (vetroAcceso()) document.documentElement.setAttribute('data-vetro', 'on');
-  else document.documentElement.removeAttribute('data-vetro');
+/* Modalità leggera: per i computer con scheda grafica semplice. Tiene spento il vetro, ferma lo sfondo, toglie le animazioni e alleggerisce il 3D (senza bordi morbidi, risoluzione normale). */
+var K_LEGGERA = 'officina_leggera';
+function leggeraAccesa() { return lsGet(K_LEGGERA) === 'on'; }
+function leggeraAuto() { return lsGet('officina_leggera_auto') === '1' && leggeraAccesa(); }
+function applicaLeggera() {
+  if (leggeraAccesa()) document.documentElement.setAttribute('data-leggera', 'on');
+  else document.documentElement.removeAttribute('data-leggera');
 }
-function cambiaVetro() {
-  lsSet(K_VETRO, vetroAcceso() ? 'off' : 'on');
-  applicaVetro();
+function cambiaLeggera() {
+  lsSet(K_LEGGERA, leggeraAccesa() ? 'off' : 'on'); lsSet('officina_leggera_auto', '0');
+  applicaLeggera();
+  /* il 3D già aperto si rifà con le impostazioni nuove la prossima volta che lo apri */
   render();
 }
+/* opzioni del 3D: in modalità leggera niente antialias e risoluzione 1 (su una GT 710 è la differenza tra fluido e a scatti) */
+function opzioniRender3D(extra) { var o = { antialias: !leggeraAccesa(), alpha: true, preserveDrawingBuffer: true }; if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; }); return o; }
+function pixelRatio3D() { return leggeraAccesa() ? 1 : Math.min(2, window.devicePixelRatio || 1); }
 function cambiaTema() {
   lsSet(K_TEMA, temaEffettivo() === 'dark' ? 'light' : 'dark');
   applicaTema();
@@ -2320,6 +2465,7 @@ function apriMenuPiu() {
       voce('Nuovo lavoro', 'nuovo-lavoro', function () { go('nuovo'); }, true),
       voce('📷 Fotografa un foglio', 'menu-fogli', function () { fgCameraDiretta(); }),
       voce('📞 Nota veloce', 'menu-nota-veloce', function () { go('nota'); }),
+      voce('🎙 Dimmi il pezzo', 'menu-dimmi-pezzo', function () { dimmiPezzo(); }),
       voce('📐 Pezzo veloce dalla foto', 'menu-pezzo-veloce', function () { apriPvTel(); }),
       semplice() ? null : voce('Promemoria', 'menu-promemoria', function () { go('promemoria', { promId: null, promData: isoOggi() }); }),
       h('button', { class: 'btn ghost', text: 'Chiudi', testid: 'menu-chiudi', onclick: chiudi })
@@ -2797,7 +2943,7 @@ async function eliminaPezzo(p) {
 /* ---- Campi dei moduli ---- */
 function campo(o) {
   var inp;
-  var attr = { id: o.id, testid: o.testid, maxlength: o.max ? String(o.max) : null, value: o.valore != null ? String(o.valore) : '', autocomplete: 'off', list: o.lista || null, inputmode: o.inputmode || null, placeholder: o.placeholder || null };
+  var attr = { id: o.id, testid: o.testid, maxlength: o.max ? String(o.max) : null, value: o.valore != null ? String(o.valore) : '', autocomplete: 'off', list: o.lista || null, inputmode: o.inputmode || null, placeholder: o.placeholder || null, 'data-sc-obbligatorio': o.obbligatorio ? '1' : null };
   if (o.area) inp = h('textarea', attr);
   else { attr.type = o.tipo || 'text'; if (o.min) attr.min = o.min; inp = h('input', attr); }
   if (o.area) inp.value = attr.value;
@@ -3082,6 +3228,11 @@ function viewImpostazioni() {
     h('p', { class: 'muted', style: 'margin:6px 4px 0', text: semplice() ? 'Adesso vedi solo l\'essenziale. Vale su computer e telefono.' : 'Adesso vedi tutto. Vale su computer e telefono.' }),
     boxInstalla(),
     h('h2', { class: 'sez-titolo', text: 'Disegni' }),
+    h('div', { class: 'inset' }, h('div', { class: 'voce', style: 'cursor:default' }, [
+      h('span', { class: 'corpo' }, [h('label', { class: 'cliente', for: 'imp-raccordo', text: 'Raccordo di base delle piastre' }), h('span', { class: 'titolo muted', text: 'Raggio degli angoli esterni di ogni piastra nuova (mm). 0 = angoli vivi. Resta su questo dispositivo.' })]),
+      h('input', { type: 'text', id: 'imp-raccordo', inputmode: 'decimal', autocomplete: 'off', class: 'pv-in corto', testid: 'imp-raccordo', 'aria-label': 'Raccordo di base delle piastre in millimetri', value: String(raccordoBase()).replace('.', ','),
+        onchange: function (ev) { var x = parseFloat(String(ev.target.value).replace(',', '.')); if (!isFinite(x) || x < 0 || x > 200) { showError('Scrivi un numero da 0 a 200 (0 = angoli vivi).'); ev.target.value = String(raccordoBase()).replace('.', ','); return; } lsSet(K_RACCORDO, String(x)); showSaved('Raccordo di base: R' + String(x).replace('.', ',') + (x === 0 ? ' (angoli vivi)' : '') + '.'); } })
+    ])),
     h('div', { class: 'inset' }, h('button', { class: 'voce', testid: 'impostazioni-disegni', onclick: function () { go('disegni'); } }, [
       h('span', { class: 'corpo' }, [h('span', { class: 'cliente', text: 'Disegni per il laser' }), h('span', { class: 'titolo muted', text: 'Foto del disegno e, dal computer, controllo DXF e 3D' })]),
       h('span', { class: 'chev' }, icona('chev', 22))
@@ -3113,7 +3264,7 @@ function viewImpostazioni() {
     ])),
     h('h2', { class: 'sez-titolo', text: 'Colori' }),
     h('div', { class: 'inset' }, h('button', { class: 'voce', testid: 'tema', onclick: cambiaTema }, h('span', { class: 'corpo', text: scuro ? '☀ Passa al tema chiaro' : '☾ Passa al tema scuro' }))),
-    h('div', { class: 'inset' }, h('button', { class: 'voce', testid: 'vetro', onclick: cambiaVetro }, h('span', { class: 'corpo', text: vetroAcceso() ? '💧 Spegni l\u2019effetto vetro' : '💧 Accendi l\u2019effetto vetro' }))),
+    h('div', { class: 'inset' }, h('button', { class: 'voce', testid: 'leggera', onclick: cambiaLeggera }, h('span', { class: 'corpo', text: leggeraAccesa() ? '⚡ Spegni la modalità leggera' + (leggeraAuto() ? ' (accesa da sola: scheda grafica semplice)' : '') : '⚡ Accendi la modalità leggera (per computer lenti)' }))),
     boxSicurezza(),
     h('div', { class: 'esci-zona' }, [
       h('p', { class: 'muted', text: 'Se scolleghi questo dispositivo, per rientrare serve il codice.' }),
@@ -3591,7 +3742,6 @@ function viewShellDesk() {
     guida,
     (function () { var nc = chiaroBottone(); nc.title = 'Non mi è chiaro'; return nc; })(),
     h('button', { class: 'btn dk-ib', testid: 'tema-testata', title: scuro ? 'Tema chiaro' : 'Tema scuro', 'aria-label': scuro ? 'Passa al tema chiaro' : 'Passa al tema scuro', onclick: cambiaTema }, icona(scuro ? 'sole' : 'luna', 24)),
-    h('button', { class: 'btn dk-ib', testid: 'vetro-testata', title: vetroAcceso() ? 'Vetro: acceso' : 'Accendi l\'effetto vetro', 'aria-label': vetroAcceso() ? 'Vetro: acceso (premi per spegnere)' : 'Accendi l\'effetto vetro', 'aria-pressed': vetroAcceso() ? 'true' : 'false', onclick: cambiaVetro }, icona('goccia', 24)),
     h('span', { class: 'dk-bar-sep', 'aria-hidden': 'true' }),
     sem ? null : h('button', { class: 'btn dk-ib', testid: 'campanella', title: 'Avvisi', 'aria-label': nAv ? 'Avvisi: ' + nAv + (nAv === 1 ? ' da vedere' : ' da vedere') : 'Avvisi: nessuno', onclick: function () { go('avvisi'); } }, [icona('campana', 24), nAv ? h('span', { class: 'dk-pallino', testid: 'campanella-pallino' }) : null]),
     h('a', { class: 'btn dk-ib dk-wa', testid: 'barra-whatsapp', href: linkWa(''), target: '_blank', rel: 'noopener', title: 'Apri WhatsApp', 'aria-label': 'Apri WhatsApp (si apre in una nuova scheda)' }, icona('wa', 26)),
@@ -3908,7 +4058,7 @@ function viewFormPromemoria() {
   var p = S.promId ? S.promemoria.filter(function (x) { return x.id === S.promId; })[0] : null;
   if (S.promId && !p) return { titolo: 'Promemoria non trovato', corpo: h('p', { class: 'vuoto', text: 'Questo promemoria non c\'è più.' }), chiudi: function () { go('calendario'); } };
   var f = {
-    data: campo({ id: 'pr-data', etichetta: 'Giorno', tipo: 'date', valore: p ? p.data : (S.promData || isoOggi()), testid: 'campo-data-promemoria' }),
+    data: campo({ id: 'pr-data', etichetta: 'Giorno', tipo: 'date', obbligatorio: true, valore: p ? p.data : (S.promData || isoOggi()), testid: 'campo-data-promemoria' }),
     ora: campo({ id: 'pr-ora', etichetta: 'Ora (si può lasciare vuota)', tipo: 'time', valore: p && p.ora ? oraBreve(p) : '', testid: 'campo-ora-promemoria' }),
     testo: campo({ id: 'pr-testo', etichetta: 'Cosa devi ricordare', max: 500, valore: p ? p.testo : '', testid: 'campo-testo-promemoria', aiuto: DETTA })
   };
@@ -4081,9 +4231,10 @@ function viewHomeDesk(P) {
   function az(ico, testo, tid, fn, scuro) {
     return h('button', { class: 'hm-az' + (scuro ? ' scuro' : ''), testid: tid, onclick: fn }, [h('span', { class: 'hm-az-i' }, icona(ico, 36)), h('span', { text: testo })]);
   }
-  var azioni = h('div', { class: 'hm-azioni' }, [
+  var azioni = h('div', { class: 'hm-azioni cinque' }, [
     az('piuCerchio', 'Nuovo lavoro', 'nuovo-lavoro', function () { go('nuovo'); }, true),
     az('triangoli', 'Disegno rapido', 'home-disegno-rapido', function () { go('disegni'); }),
+    az('disegno', 'Dimmi il pezzo', 'home-dimmi-pezzo', function () { dimmiPezzo(); }),
     az('cartella', 'Cerca archivio', 'home-cerca-archivio', function () { var i = document.getElementById('ricerca-globale'); if (i) { i.focus(); i.select(); } else apriLavori(); }),
     az('preventivi', 'Nuovo preventivo', 'home-nuovo-preventivo', function () { go('preventivi'); if (window.PREV && PREV.nuovo) PREV.nuovo(); })
   ]);
@@ -5160,7 +5311,7 @@ function disAzzeraDisegno() {
   DS.lavoro = false; DS.errore = ''; DS.lavoroCollegato = null;
   DS.A = null; DS.C = null; DS.lettura = null; DS.testo = null; DS.nome = ''; DS.base = ''; DS.letto = null; DS.dd = null; DS.cambia = {}; DS.pz = null; DS.rif = null; DS.rifPending = null;
   DS.fattore = 1; DS.scelte = []; DS.impPieghe = {}; DS.esiti = {}; DS.materiale = ''; DS.soglia = null; DS.sp = null; DS.k = 0.44;
-  DS.extra = null; DS.pvOrigine = false; DS.apriPieghe = false; DS.tavola = null; DS.S = null; DS.numMap = null; DS.forma = null; DS.sv = null;
+  DS.extra = null; DS.pvOrigine = false; DS.pvAtteso = null; DS.dxfControllo = null; DS.apriPieghe = false; DS.tavola = null; DS.S = null; DS.numMap = null; DS.forma = null; DS.sv = null;
   if (DS.v3 && DS.v3.gruppo) { while (DS.v3.gruppo.children.length) { var o = DS.v3.gruppo.children.pop(); if (o.geometry) o.geometry.dispose(); } }
 }
 /* la foto messa accanto alle misure del Pezzo veloce */
@@ -5622,14 +5773,14 @@ function disPasso2() {
   return disPasso(2, 'Controllo per il laser', [
     h('div', { class: 'dis-due' }, [h('div', { class: 'dis-col' }, [lista].concat(extra)), h('div', { class: 'dis-col' }, anteprima)]),
     errori ? h('p', { class: 'dis-box err', text: 'Ci sono ' + (errori === 1 ? 'un problema' : errori + ' problemi') + ' in rosso: meglio correggerli in AutoCAD prima di tagliare.' }) : null,
-    bottoni, disWaDxf(), spiega, esito
+    bottoni, disWaDxf(), dxfBox(), spiega, esito
   ]);
 }
 function disWaDxf() {
   var cli = function () { return waClienteRiservato(DS.rif); }, base = DS.base;
   return h('div', { class: 'dis-scarica dis-wa', testid: 'dis-wa-dxf' }, [
-    waBottone(function () { return new File([DIS.dxfLaser(DS.A)], base + '_LASER.dxf', { type: 'application/dxf' }); }, { id: 'laser', nome: base + '_LASER.dxf', cliente: cli, etichetta: 'Manda su WhatsApp il DXF per il laser' }),
-    waBottone(function () { return new File([DIS.dxfQuotato(DS.A, { spessore: DS.sp, materiale: DS.materiale, pieghe: disPieghe(), extra: DS.extra })], base + '_QUOTATO.dxf', { type: 'application/dxf' }); }, { id: 'quotato', nome: base + '_QUOTATO.dxf', cliente: cli, etichetta: 'Manda su WhatsApp il DXF con quote' })
+    waBottone(function () { var t = DIS.dxfLaser(DS.A); if (!dxfPortone(t, base + '_LASER.dxf', dxfAttesoCorrente())) return null; return new File([t], base + '_LASER.dxf', { type: 'application/dxf' }); }, { id: 'laser', nome: base + '_LASER.dxf', cliente: cli, etichetta: 'Manda su WhatsApp il DXF per il laser' }),
+    waBottone(function () { var t = DIS.dxfQuotato(DS.A, { spessore: DS.sp, materiale: DS.materiale, pieghe: disPieghe(), extra: DS.extra }); if (!dxfPortone(t, base + '_QUOTATO.dxf', dxfAttesoCorrente())) return null; return new File([t], base + '_QUOTATO.dxf', { type: 'application/dxf' }); }, { id: 'quotato', nome: base + '_QUOTATO.dxf', cliente: cli, etichetta: 'Manda su WhatsApp il DXF con quote' })
   ]);
 }
 
@@ -5725,12 +5876,36 @@ function disSvg(c) {
 }
 
 /* ---- Scaricare e salvare ---- */
-function disScarica(nome, contenuto, tipo) {
+/* ---- Controllo del DXF a OGNI esportazione: rileggo il file appena fatto con lo stesso motore e lo confronto con le misure
+   confermate (tolleranza 0,01 mm). Se qualcosa non torna il file NON si scarica e si dice in rosso cosa non corrisponde. ---- */
+function dxfAttesoCorrente() { return DS.pvAtteso || (DS.A ? DIS.attesoDaAnalisi(DS.A) : null); }
+function dxfBoxFigli() {
+  var c = DS.dxfControllo; if (!c) return [];
+  if (c.ok) return [h('p', { class: 'dis-box ok', role: 'status', testid: 'dxf-controllato', text: 'DXF controllato: misure uguali al disegno' })];
+  return [h('div', { class: 'dis-box err', role: 'alert', testid: 'dxf-bloccato' }, [h('strong', { text: 'DXF non scaricato: le misure del file non sono uguali al disegno.' }), h('ul', { class: 'pv-ul' }, c.fallite.map(function (x) { return h('li', { text: x }); }))])];
+}
+function dxfBox() { return h('div', { class: 'dxf-esito', testid: 'dxf-esito-box' }, dxfBoxFigli()); }
+function dxfAggiornaBox() { document.querySelectorAll('[data-testid="dxf-esito-box"]').forEach(function (b) { b.replaceChildren.apply(b, dxfBoxFigli()); }); }
+function dxfPortone(testo, nome, atteso) {
+  var V;
+  try {
+    if (!atteso) { var A = DIS.analizza(testo, { fattore: 1, pieghe: [] }); atteso = DIS.attesoDaAnalisi(A); }
+    V = DIS.verificaDxf(testo, atteso, 0.01);
+  } catch (e) { V = { ok: false, righe: [], fallite: ['Non riesco a rileggere il file appena creato.'] }; }
+  DS.dxfControllo = { nome: nome, ok: V.ok, righe: V.righe, fallite: V.fallite };
+  if (V.ok) showSaved('DXF controllato: misure uguali al disegno');
+  else showError('DXF non scaricato: ' + (V.fallite[0] || 'le misure non tornano.'));
+  dxfAggiornaBox();
+  return V.ok;
+}
+function disScarica(nome, contenuto, tipo, atteso) {
+  if (tipo === 'application/dxf' && typeof contenuto === 'string' && !dxfPortone(contenuto, nome, atteso)) return false;
   var blob = contenuto instanceof Blob ? contenuto : new Blob([contenuto], { type: tipo || 'application/octet-stream' });
   var url = URL.createObjectURL(blob);
   var a = h('a', { href: url, download: nome, class: 'dis-nascosto' });
   document.body.append(a); a.click(); a.remove();
   setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  return true;
 }
 var DIS_APRI = 'Clicca il file scaricato per aprirlo in AutoCAD / SolidWorks.';
 async function disScaricaLaser() {
@@ -5739,13 +5914,13 @@ async function disScaricaLaser() {
     if (!ok) return;
   }
   var nome = DS.base + '_LASER.dxf';
-  disScarica(nome, DIS.dxfLaser(DS.A), 'application/dxf');
-  DS.esiti.laser = 'Scaricato ' + nome + '. ' + DIS_APRI; disDisegna();
+  var okL = disScarica(nome, DIS.dxfLaser(DS.A), 'application/dxf', dxfAttesoCorrente());
+  DS.esiti.laser = okL ? 'Scaricato ' + nome + '. ' + DIS_APRI : 'Non l\'ho scaricato: il file non è uguale al disegno (vedi sopra).'; disDisegna();
 }
 function disScaricaQuotato() {
   var nome = DS.base + '_QUOTATO.dxf';
-  disScarica(nome, DIS.dxfQuotato(DS.A, { spessore: DS.sp, materiale: DS.materiale, pieghe: disPieghe(), extra: DS.extra }), 'application/dxf');
-  DS.esiti.laser = 'Scaricato ' + nome + '. ' + DIS_APRI; disDisegna();
+  var okQ = disScarica(nome, DIS.dxfQuotato(DS.A, { spessore: DS.sp, materiale: DS.materiale, pieghe: disPieghe(), extra: DS.extra }), 'application/dxf', dxfAttesoCorrente());
+  DS.esiti.laser = okQ ? 'Scaricato ' + nome + '. ' + DIS_APRI : 'Non l\'ho scaricato: il file non è uguale al disegno (vedi sopra).'; disDisegna();
 }
 function disStep() { var S = DS.S || DIS.solido(DS.A, { spessore: DS.sp, pieghe: disPieghe(), k: DS.k, forma: DS.forma }); return DIS.step(S.corpi, DS.base + '_3D'); }
 function disScaricaStep() {
@@ -5856,7 +6031,7 @@ function disPasso3() {
 }
 function disMettiSpessore(s) {
   if (DS.cambia) DS.cambia.sp = false;
-  if (DS.pvOrigine && DS.pv) { DS.pv.sp = s; DS.pv.spStr = ''; pvGenera({ senzaScroll: true }); return; }  /* le pieghe dipendono dallo spessore: rifaccio lo sviluppo */
+  if (DS.pvOrigine && DS.pv) { DS.pv.sp = s; DS.pv.spStr = ''; pvGenera({ senzaScroll: true, senzaGate: true }); return; }  /* le pieghe dipendono dallo spessore: rifaccio lo sviluppo */
   DS.sp = s; disRicontrolla(); disDisegna(); disAggiorna3D();
 }
 
@@ -6016,8 +6191,8 @@ function disInit3D() {
   var v = { box: box, th: 0.9, ph: 1.0, dist: 200, centro: new T.Vector3(), errore: '' };
   DS.v3 = v;
   try {
-    v.ren = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-    v.ren.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    v.ren = new T.WebGLRenderer(opzioniRender3D());
+    v.ren.setPixelRatio(pixelRatio3D());
     box.append(v.ren.domElement);
     v.ren.domElement.setAttribute('data-testid', 'dis-3d-canvas');
     v.ren.domElement.setAttribute('aria-label', 'Pezzo in 3D');
@@ -6262,7 +6437,9 @@ async function disSalvaInCartella() {
     var ok0 = await conferma({ titolo: 'Ci sono contorni aperti', attenzione: true, corpo: h('p', { text: 'Il laser potrebbe non tagliarli bene. Vuoi salvare lo stesso?' }), no: 'No, li correggo prima', si: 'Sì, salva lo stesso' });
     if (!ok0) return;
   }
-  var file = [[DS.base + '_LASER.dxf', DIS.dxfLaser(DS.A)]];
+  var testoLaser = DIS.dxfLaser(DS.A);
+  if (!dxfPortone(testoLaser, DS.base + '_LASER.dxf', dxfAttesoCorrente())) { DS.esiti.cartella = 'Non salvo: il DXF non è uguale al disegno (vedi il controllo).'; DS.esiti.cartellaErr = true; disDisegna(); return; }
+  var file = [[DS.base + '_LASER.dxf', testoLaser]];
   if (DS.sp) file.push([DS.base + '_3D.step', disStep()]);
   var salvati = [];
   try {
@@ -6316,7 +6493,7 @@ function disChiudiBlocchi() {
   if (typeof FD !== 'undefined' && FD.visibile) fdMostra(false);
 }
 function pvS() {
-  if (!DS.pv) DS.pv = { aperto: lsGet(K_PV_APERTO) === '1', modello: null, sp: null, spStr: '', materiale: '', nome: '', dati: {}, err: {}, avvisi: [], msg: '', fatto: '' };
+  if (!DS.pv) DS.pv = { aperto: lsGet(K_PV_APERTO) === '1', modello: null, sp: null, spStr: '', materiale: '', qta: '1', nome: '', dati: {}, err: {}, avvisi: [], msg: '', fatto: '' };
   return DS.pv;
 }
 /* Scegliere un modello pronto è cominciare un pezzo nuovo: il disegno, i controlli, il 3D e i file di prima (da un DXF o da un
@@ -6328,15 +6505,19 @@ function pvScegliModello(id, forza) {
   pv.modello = id; pv.err = {}; pv.avvisi = []; pv.msg = '';
   if (!forza && !pvTel() && !pv.fotoLocale && FD.blob) { fdTogli(); showSaved('Ho tolto la foto di prima: non è di questo pezzo.'); }
 }
+/* Raccordo di base delle piastre: R3 su tutti gli angoli esterni, cambiabile in Impostazioni (resta sul dispositivo). */
+var K_RACCORDO = 'officina_raccordo_base';
+function raccordoBase() { var x = lsGet(K_RACCORDO); x = x == null ? NaN : parseFloat(String(x).replace(',', '.')); return isFinite(x) && x >= 0 ? x : 3; }
+function pvRaggioIniz() { return pvTesto(raccordoBase()); }
 function pvDatiVuoti(m) {
-  if (m === 'piastra') return { L: '', H: '', raggio: '', fori: [], ang: { d: '', ox: '', oy: '' } };
-  if (m === 'asole') return { L: '', H: '', asole: [{ lung: '', larg: '', x: '', y: '', ori: 'o' }] };
+  if (m === 'piastra') return { L: '', H: '', raggio: pvRaggioIniz(), fori: [], ang: { d: '', ox: '', oy: '' } };
+  if (m === 'asole') return { L: '', H: '', raggio: pvRaggioIniz(), asole: [{ lung: '', larg: '', x: '', y: '', ori: 'o' }] };
   if (m === 'flangia') return { De: '', Di: '', N: '', Dc: '', Df: '', centro: 'si', rot: '0', gradi: '', g2: 'no', N2: '', Dc2: '', Df2: '', rot2: '0', gradi2: '' };
-  if (m === 'striscia') return { L: '', H: '', raggio: '' };
+  if (m === 'striscia') return { L: '', H: '', raggio: pvRaggioIniz() };
   if (m === 'disco') return { De: '', Di: '' };
   if (m === 'fazzoletto') return { A: '', B: '', S: '', d: '', x: '', y: '' };
-  if (m === 'base') return { L: '', H: '', raggio: '', d: '', ox: '', oy: '', Dcen: '' };
-  if (m === 'griglia') return { L: '', H: '', raggio: '', d: '', righe: '', colonne: '', px: '', py: '', bx: '', by: '' };
+  if (m === 'base') return { L: '', H: '', raggio: pvRaggioIniz(), d: '', ox: '', oy: '', Dcen: '' };
+  if (m === 'griglia') return { L: '', H: '', raggio: pvRaggioIniz(), d: '', righe: '', colonne: '', px: '', py: '', bx: '', by: '' };
   if (m === 'staffaL') return { A: '', B: '', W: '', ang: '90', r: '', K: '', fA: [], fB: [] };
   if (m === 'cono') return { D: '', d: '', h: '', misure: '', parti: '1', sovr: '', K: '' };
   if (m === 'cilindro') return { D: '', h: '', hTipo: 'min', ang: '', estremi: 'uno', modoDue: 'spicchio', giunz: 'corto', misure: '', parti: '1', sovr: '', K: '' };
@@ -6596,6 +6777,26 @@ function pvIn(path, aria, opz) {
   return h('input', { type: 'text', inputmode: opz.testo ? 'text' : 'decimal', autocomplete: 'off', spellcheck: 'false', class: 'pv-in' + (opz.corto ? ' corto' : '') + (pv.err[path] ? ' errore' : ''), testid: 'pv-' + path.replace(/\./g, '-'), 'aria-label': aria, placeholder: opz.ph || '', value: val == null ? '' : String(val),
     oninput: function (ev) { pvSetPath(d, path, ev.target.value); if (opz.dopo) opz.dopo(); pvPulisciErr(ev.target, path); } });
 }
+/* Spigoli della piastra: Vivo · R2 · R3 · R5 · Altro. Il raccordo è un arco tangente su tutti gli angoli ESTERNI; fori e angoli interni non cambiano. */
+var PV_SPIGOLI = [['vivo', 'Vivo', 0], ['r2', 'R2', 2], ['r3', 'R3', 3], ['r5', 'R5', 5]];
+function pvSpigoli() {
+  var pv = pvS(), d = pvDati(), er = pv.err.raggio, cur = String(d.raggio == null ? '' : d.raggio).trim(), n = pvNumero(cur), sel = null;
+  if (pv.spigAltro === pv.modello) sel = 'altro';
+  else if (cur !== '') { PV_SPIGOLI.forEach(function (q) { if (n === q[2]) sel = q[0]; }); if (!sel) sel = 'altro'; }
+  var chips = PV_SPIGOLI.map(function (q) {
+    return h('button', { class: 'btn piccolo dis-chip', testid: 'pv-spigoli-' + q[0], 'aria-pressed': sel === q[0] ? 'true' : 'false', text: q[1],
+      onclick: function () { pv.spigAltro = null; d.raggio = String(q[2]); delete pv.err.raggio; pvDisegna(); } });
+  });
+  chips.push(h('button', { class: 'btn piccolo dis-chip', testid: 'pv-spigoli-altro', 'aria-pressed': sel === 'altro' ? 'true' : 'false', text: 'Altro',
+    onclick: function () { pv.spigAltro = pv.modello; if (n === 0 || n === 2 || n === 3 || n === 5) d.raggio = ''; delete pv.err.raggio; pvDisegna(); } }));
+  return h('div', { class: 'pv-campo' + (er ? ' errore' : ''), 'data-campo': 'raggio', 'data-err': er ? '1' : null, testid: 'pv-spigoli' }, [
+    h('p', { class: 'pv-et', text: 'Spigoli' }),
+    h('div', { class: 'dis-chips', role: 'group', 'aria-label': 'Spigoli degli angoli esterni' }, chips),
+    sel === 'altro' ? h('div', { class: 'pv-riga-in' }, [pvIn('raggio', 'Raggio degli spigoli in millimetri', { corto: true }), h('span', { class: 'pv-un', text: 'mm' })]) : null,
+    h('p', { class: 'pv-aiuto', text: 'Raccordo su tutti gli angoli esterni. Vivo = angoli a spigolo. I fori non cambiano.' }),
+    er ? h('p', { class: 'pv-err', role: 'alert', testid: 'pv-err-raggio', text: er }) : null
+  ]);
+}
 function pvCampo(path, etichetta, unita, aiuto, opz) {
   opz = opz || {};
   var pv = pvS(), er = pv.err[path];
@@ -6658,7 +6859,7 @@ function disPassoPv() {
     var campi = [];
     if (m === 'piastra') {
       campi.push(h('div', { class: 'pv-coppia' }, [pvCampo('L', 'Lunghezza L', 'mm', 'Da un bordo all\'altro, in orizzontale.'), pvCampo('H', 'Altezza H', 'mm', 'Da un bordo all\'altro, in verticale.')]));
-      campi.push(pvCampo('raggio', 'Angoli raggiati: raggio (facoltativo)', 'mm', 'Lascia vuoto se gli angoli sono vivi.'));
+      campi.push(pvSpigoli());
       campi.push(pvRighe('fori', [{ k: 'd', et: 'Ø', aria: 'diametro' }, { k: 'x', et: 'X', aria: 'X' }, { k: 'y', et: 'Y', aria: 'Y' }], 'Fori', 'Ø = diametro. X e Y = dal bordo sinistro e dal bordo in basso al centro del foro (come nella figura).', { d: '', x: '', y: '' }, '+ Aggiungi un foro', 'Foro'));
       var a = d.ang;
       campi.push(h('div', { class: 'pv-scorc' }, [
@@ -6669,6 +6870,7 @@ function disPassoPv() {
       ]));
     } else if (m === 'asole') {
       campi.push(h('div', { class: 'pv-coppia' }, [pvCampo('L', 'Lunghezza L', 'mm', 'Da un bordo all\'altro, in orizzontale.'), pvCampo('H', 'Altezza H', 'mm', 'Da un bordo all\'altro, in verticale.')]));
+      campi.push(pvSpigoli());
       campi.push(pvRighe('asole', [{ k: 'lung', et: 'Lunghezza', aria: 'lunghezza' }, { k: 'larg', et: 'Larghezza', aria: 'larghezza' }, { k: 'x', et: 'X', aria: 'X' }, { k: 'y', et: 'Y', aria: 'Y' }, { k: 'ori' }], 'Asole', 'Lunghezza = misura totale dell\'asola, teste tonde comprese. X e Y = dal bordo sinistro e dal bordo in basso al centro dell\'asola.', { lung: '', larg: '', x: '', y: '', ori: 'o' }, '+ Aggiungi un\'asola', 'Asola'));
     } else if (m === 'flangia') {
       var cen = pvFlCentro(d);
@@ -6688,7 +6890,7 @@ function disPassoPv() {
       }
     } else if (m === 'striscia') {
       campi.push(h('div', { class: 'pv-coppia' }, [pvCampo('L', 'Lunghezza L', 'mm', 'Il lato lungo.'), pvCampo('H', 'Larghezza H', 'mm', 'Il lato corto.')]));
-      campi.push(pvCampo('raggio', 'Angoli raggiati: raggio (facoltativo)', 'mm', 'Lascia vuoto se gli angoli sono vivi.'));
+      campi.push(pvSpigoli());
     } else if (m === 'disco') {
       campi.push(h('div', { class: 'pv-coppia' }, [pvCampo('De', 'Ø esterno', 'mm', 'Il diametro di tutto il disco.'), pvCampo('Di', 'Ø foro centrale (facoltativo)', 'mm', 'Lascia vuoto per un disco pieno.')]));
     } else if (m === 'fazzoletto') {
@@ -6701,7 +6903,7 @@ function disPassoPv() {
       ]));
     } else if (m === 'base') {
       campi.push(h('div', { class: 'pv-coppia' }, [pvCampo('L', 'Lunghezza L', 'mm', 'Da un bordo all\'altro, in orizzontale.'), pvCampo('H', 'Altezza H', 'mm', 'Da un bordo all\'altro, in verticale.')]));
-      campi.push(pvCampo('raggio', 'Angoli raggiati: raggio (facoltativo)', 'mm', 'Lascia vuoto se gli angoli sono vivi.'));
+      campi.push(pvSpigoli());
       campi.push(h('div', { class: 'pv-scorc' }, [
         h('p', { class: 'dis-etich', text: '4 fori agli angoli' }),
         h('div', { class: 'pv-coppia tre' }, [pvCampo('d', 'Ø dei fori', 'mm'), pvCampo('ox', 'Distanza X dal bordo', 'mm', 'Dal bordo sinistro e destro.'), pvCampo('oy', 'Distanza Y dal bordo', 'mm', 'Dal bordo in basso e in alto.')])
@@ -6709,7 +6911,7 @@ function disPassoPv() {
       campi.push(pvCampo('Dcen', 'Ø foro centrale (facoltativo)', 'mm', 'Lascia vuoto se in mezzo non c\'è il foro.'));
     } else if (m === 'griglia') {
       campi.push(h('div', { class: 'pv-coppia' }, [pvCampo('L', 'Lunghezza L', 'mm', 'Da un bordo all\'altro, in orizzontale.'), pvCampo('H', 'Altezza H', 'mm', 'Da un bordo all\'altro, in verticale.')]));
-      campi.push(pvCampo('raggio', 'Angoli raggiati: raggio (facoltativo)', 'mm', 'Lascia vuoto se gli angoli sono vivi.'));
+      campi.push(pvSpigoli());
       campi.push(h('div', { class: 'pv-scorc' }, [
         h('p', { class: 'dis-etich', text: 'I fori' }),
         h('div', { class: 'pv-coppia tre' }, [pvCampo('d', 'Ø dei fori', 'mm'), pvCampo('righe', 'Righe', null, 'Quanti fori in verticale.'), pvCampo('colonne', 'Colonne', null, 'Quanti fori in orizzontale.')]),
@@ -6737,8 +6939,8 @@ function disPassoPv() {
     var libero = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', class: 'pv-in corto', testid: 'pv-sp-libero', 'aria-label': 'Altro spessore in millimetri', placeholder: 'Altro', value: pv.spStr || (pv.sp != null && SPESSORI.indexOf(pv.sp) === -1 ? pvTesto(pv.sp) : ''),
       oninput: function (ev) { pv.spStr = ev.target.value; var x = pvNumero(ev.target.value); pv.sp = x == null ? null : x; var g = ev.target.closest('.pv-campo'); if (g) { g.querySelectorAll('.dis-chip').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); }); } pvPulisciErr(ev.target, 'sp'); } });
     var mats = MATERIALI_BASE.slice(); if (pv.materiale && mats.indexOf(pv.materiale) === -1) mats.unshift(pv.materiale);
-    var sel = h('select', { class: 'dis-sel pv-sel', testid: 'pv-materiale', 'aria-label': 'Materiale (facoltativo)', onchange: function (ev) { pv.materiale = ev.target.value; } },
-      [h('option', { value: '', text: 'Non indicato' })].concat(mats.map(function (x) { var o = h('option', { value: x, text: x }); if (x === pv.materiale) o.selected = true; return o; })));
+    var sel = h('select', { class: 'dis-sel pv-sel', testid: 'pv-materiale', 'aria-label': 'Materiale', onchange: function (ev) { pv.materiale = ev.target.value; } },
+      [h('option', { value: '', text: 'Scegli il materiale' })].concat(mats.map(function (x) { var o = h('option', { value: x, text: x }); if (x === pv.materiale) o.selected = true; return o; })));
     var erSp = pv.err.sp, erNome = pv.err.nome;
     campi.push(h('div', { class: 'pv-comuni' }, [
       h('div', { class: 'pv-campo' + (erSp ? ' errore' : ''), 'data-campo': 'sp', 'data-err': erSp ? '1' : null }, [
@@ -6746,7 +6948,10 @@ function disPassoPv() {
         h('div', { class: 'dis-chips', role: 'group', 'aria-label': 'Spessore in millimetri' }, chips.concat([libero, h('span', { class: 'pv-un', text: 'mm' })])),
         h('p', { class: 'pv-aiuto', text: 'Scegli uno spessore, oppure scrivine un altro.' }),
         erSp ? h('p', { class: 'pv-err', role: 'alert', testid: 'pv-err-sp', text: erSp }) : null]),
-      h('div', { class: 'pv-campo' }, [h('label', { class: 'pv-et', for: 'pv-materiale', text: 'Materiale (facoltativo)' }), sel, h('p', { class: 'pv-aiuto', text: 'Va scritto nel file con quote.' })]),
+      h('div', { class: 'pv-campo' }, [h('label', { class: 'pv-et', for: 'pv-materiale', text: 'Materiale' }), sel, h('p', { class: 'pv-aiuto', text: 'Va scritto nel file con quote.' })]),
+      h('div', { class: 'pv-campo' }, [h('label', { class: 'pv-et', for: 'pv-qta', text: 'Quantità (quanti pezzi)' }),
+        h('input', { type: 'text', id: 'pv-qta', inputmode: 'numeric', autocomplete: 'off', class: 'pv-in corto', testid: 'pv-qta', 'aria-label': 'Quantità: quanti pezzi', value: pv.qta == null ? '' : pv.qta, oninput: function (ev) { pv.qta = ev.target.value; } }),
+        h('p', { class: 'pv-aiuto', text: 'Quanti pezzi uguali servono.' })]),
       h('div', { class: 'pv-campo' + (erNome ? ' errore' : ''), 'data-campo': 'nome', 'data-err': erNome ? '1' : null }, [
         h('label', { class: 'pv-et', for: 'pv-nome', text: 'Nome del pezzo' }),
         h('input', { type: 'text', id: 'pv-nome', autocomplete: 'off', class: 'pv-in largo' + (erNome ? ' errore' : ''), testid: 'pv-nome', 'aria-label': 'Nome del pezzo', placeholder: 'per esempio Piastra base', value: pv.nome, oninput: function (ev) { pv.nome = ev.target.value; pvPulisciErr(ev.target, 'nome'); } }),
@@ -6756,9 +6961,12 @@ function disPassoPv() {
     var live = plBlocco();
     kids.push(h('div', { class: 'pv-corpo' + (tel ? ' tel' : '') }, [tel ? live : null, h('div', { class: 'pv-campi' }, campi), h('div', { class: 'pv-figura' }, pv.fotoLocale ? [pvtFotoLato(pv), tel ? null : live, pvFigura(m), pvFiguraLegenda(m)] : [tel ? null : live, pvtFotoLato(pv), pvFigura(m), pvFiguraLegenda(m)])]));
   }
+  /* «Cosa manca» sempre visibile sopra Genera: un'unica regola per tutto il pannello (pezzi.js) */
+  var revPv = pvRevisione();
+  if (m) kids.push(h('div', { class: 'pv-cm', testid: 'pv-cm' }, pvCmFigli(revPv)));
   /* pulsanti e messaggi */
   kids.push(h('div', { class: 'dis-scarica pv-azioni' }, [
-    h('button', { class: 'btn primary dis-grande', testid: 'pv-genera', onclick: function () { pvGenera(); } }, [icona('taglio', 24), tel ? 'Vedi il disegno' : 'Genera']),
+    h('button', { class: 'btn primary dis-grande', testid: 'pv-genera', disabled: (!m || revPv.nMancanti) ? true : null, 'aria-describedby': 'pv-cm-box', onclick: function () { pvGenera(); } }, [icona('taglio', 24), tel ? 'Vedi il disegno' : 'Genera']),
     h('button', { class: 'btn dis-grande', testid: 'pv-esempio', onclick: pvEsempio, text: 'Esempio' }),
     (!tel && pv.daTel && pv.fatto && !pv.daTelFatto) ? h('button', { class: 'btn dis-grande', testid: 'pv-segna-fatto', text: 'Segna come fatto', onclick: function () { var r = S.pezziTel.filter(function (x) { return x.id === pv.daTel; })[0]; if (r) pvtSegna(r, true); } }) : null
   ]));
@@ -6767,13 +6975,43 @@ function disPassoPv() {
   if (nErr) kids.push(h('p', { class: 'dis-box err', role: 'alert', testid: 'pv-errori', text: nErr === 1 ? 'Non genero: c\'è un campo da sistemare, è segnato in rosso.' : 'Non genero: ci sono ' + nErr + ' campi da sistemare, sono segnati in rosso.' }));
   if (pv.avvisi.length) kids.push(h('div', { class: 'dis-box att', testid: 'pv-avvisi' }, [h('strong', { text: pv.avvisi.length === 1 ? 'Un avviso' : pv.avvisi.length + ' avvisi' }), h('ul', { class: 'pv-ul' }, pv.avvisi.map(function (x) { return h('li', { text: x }); }))]));
   if (pv.fatto && !nErr) kids.push(h('p', { class: 'dis-box ok', role: 'status', testid: 'pv-fatto', text: pv.fatto }));
-  return h('section', { class: 'dk-card dis-passo pv', testid: 'dis-pv', 'aria-labelledby': 'dis-tpv' }, [
+  var sezPv = h('section', { class: 'dk-card dis-passo pv', testid: 'dis-pv', 'aria-labelledby': 'dis-tpv' }, [
     h('div', { class: 'pv-testa' }, [
       h('h2', { class: 'dis-titolo', id: 'dis-tpv' }, [h('span', { class: 'dis-num', 'aria-hidden': 'true' }, icona('disegno', 20)), h('span', { text: 'Pezzo veloce: piastre, asole, fori, flange e sviluppi' })]),
+      h('button', { class: 'btn dis-grande', testid: 'pv-dimmi-2', text: 'Dimmi il pezzo', onclick: dimmiPezzo }),
       tel ? null : h('button', { class: 'btn dis-grande', testid: 'pv-chiudi', 'aria-expanded': 'true', text: 'Chiudi', onclick: function () { pvImposta(false); } })
     ]),
     kids
   ]);
+  ['input', 'change', 'click'].forEach(function (e) { sezPv.addEventListener(e, pvPianificaCm); });
+  return sezPv;
+}
+/* ---- «Cosa manca» del Pezzo veloce ---- */
+function pvSpec() {
+  var pv = pvS(), v = pvPerMotore(), q = pvNumero(pv.qta);
+  var nome = String(pv.nome || '').trim(), extra = [];
+  if (!nome) extra.push({ id: 'nome', frase: 'Manca il nome del pezzo (diventa il nome dei file)' });
+  else if (/[\\/:*?"<>|]/.test(nome)) extra.push({ id: 'nome', frase: 'Nel nome del pezzo non si possono usare questi segni: \\ / : * ? " < > |' });
+  return { fam: pv.modello, sp: pv.sp == null || isNaN(pv.sp) ? null : pv.sp, mat: pv.materiale || '', qta: (q == null || isNaN(q)) ? null : q, v: v, mancaExtra: extra };
+}
+function pvRevisione() {
+  var pv = pvS();
+  if (!pv.modello || !window.PEZ) return { manca: [], errori: [], controlla: [], ok: false, nMancanti: 0 };
+  try { var rv = PEZ.revisiona(pvSpec()); rv.nMancanti = rv.manca.length + rv.errori.length; return rv; } catch (e) { return { manca: [], errori: [], controlla: [], ok: false, nMancanti: 0 }; }
+}
+function pvCmFigli(rev) {
+  var pv = pvS(), kids = [PEZ.riquadro(h, rev, { testid: 'cosa-manca' })];
+  kids[0].id = 'pv-cm-box';
+  var riga = rev.nMancanti || rev.errori.length ? null : PEZ.riassunto(pvSpec());
+  kids.push(h('p', { class: 'pz-riassunto', testid: 'pv-riassunto', text: riga ? 'Sto per fare: ' + riga : 'Appena i dati sono tutti, qui trovi la riga che riassume il pezzo.' }));
+  return kids;
+}
+var PV_CM = { t: 0 };
+function pvPianificaCm() { clearTimeout(PV_CM.t); PV_CM.t = setTimeout(pvAggiornaCm, 0); }
+function pvAggiornaCm() {
+  var box = document.querySelector('[data-testid="pv-cm"]'); if (!box) return;
+  var rev = pvRevisione(); box.replaceChildren.apply(box, pvCmFigli(rev));
+  var b = document.querySelector('[data-testid="pv-genera"]'); if (b) b.disabled = !!rev.nMancanti;
 }
 /* ---- Sviluppi lamiera: i campi (scelte a tocchi + misure) ---- */
 function pvSceltaCampo(path, etichetta, voci, aiuto) {
@@ -6851,6 +7089,7 @@ function pvCard() {
   return h('div', { class: 'pv-card', testid: 'pv-card' }, [
     h('p', { class: 'dis-zona-t', text: 'Non hai il file?' }),
     h('p', { class: 'muted', text: 'Scrivi le misure del tuo schizzo' }),
+    h('button', { class: 'btn primary dis-grande', testid: 'pv-dimmi', onclick: dimmiPezzo }, [icona('disegno', 24), 'Dimmi il pezzo']),
     h('button', { class: 'btn primary dis-grande', testid: 'pv-apri', 'aria-expanded': pv.aperto ? 'true' : 'false', onclick: function () { pvImposta(true); } }, [icona('disegno', 24), 'Pezzo veloce: scrivi le misure'])
   ]);
 }
@@ -6860,7 +7099,7 @@ var PV_ESEMPI = {
   flangia: { nome: 'Flangia 160', sp: 8, dati: { De: '160', Di: '50', N: '6', Dc: '120', Df: '14' } },
   fazzoletto: { nome: 'Fazzoletto 120x100', sp: 8, dati: { A: '120', B: '100', S: '10', d: '14', x: '30', y: '30' } },
   base: { nome: 'Piastra di base 200x150', sp: 10, dati: { L: '200', H: '150', raggio: '10', d: '14', ox: '25', oy: '25', Dcen: '30' } },
-  griglia: { nome: 'Griglia 240x120', sp: 4, dati: { L: '240', H: '120', raggio: '', d: '10', righe: '3', colonne: '5', px: '40', py: '30', bx: '30', by: '30' } },
+  griglia: { nome: 'Griglia 240x120', sp: 4, dati: { L: '240', H: '120', raggio: '3', d: '10', righe: '3', colonne: '5', px: '40', py: '30', bx: '30', by: '30' } },
   cono: { nome: 'Cono 500-300', sp: 3, dati: { D: '500', d: '300', h: '400', misure: 'med', parti: '1' } },
   cilindro: { nome: 'Tubo 200 taglio 30', sp: 3, dati: { D: '200', h: '150', hTipo: 'min', ang: '30', misure: 'est', estremi: 'uno', giunz: 'corto', parti: '1' } },
   quadrotondo: { nome: 'Quadro-tondo 600x400 D300', sp: 3, dati: { A: '600', B: '400', D: '300', H: '500', misure: 'int', seg: '6', parti: '2', giunz: 'lungo' } },
@@ -6871,7 +7110,7 @@ function pvEsempio() {
   if (ex) {
     var id = pv.modello;
     pvScegliModello(id, true);
-    pv.aperto = true; pv.modello = id; pv.sp = ex.sp; pv.spStr = ''; pv.nome = ex.nome;
+    pv.aperto = true; pv.modello = id; pv.sp = ex.sp; pv.spStr = ''; pv.nome = ex.nome; pv.materiale = 'Ferro'; pv.qta = '1'; pv.spigAltro = null;
     pv.dati[id] = Object.assign(pvDatiVuoti(id), JSON.parse(JSON.stringify(ex.dati)));
     pv.err = {}; pv.avvisi = []; pv.msg = ''; pv.fatto = '';
     pvDisegna();
@@ -6879,10 +7118,52 @@ function pvEsempio() {
   }
   var riga = function (x, y) { return { d: '8', x: String(x), y: String(y), ang: true, ox: '10', oy: '15' }; };
   pvScegliModello('piastra', true);
-  pv.aperto = true; pv.modello = 'piastra'; pv.sp = 5; pv.spStr = ''; pv.nome = 'Piastra 240x110';
-  pv.dati.piastra = { L: '240', H: '110', raggio: '', fori: [riga(10, 15), riga(230, 15), riga(10, 95), riga(230, 95)], ang: { d: '8', ox: '10', oy: '15' } };
+  pv.aperto = true; pv.modello = 'piastra'; pv.sp = 5; pv.spStr = ''; pv.nome = 'Piastra 240x110'; pv.materiale = 'Ferro'; pv.qta = '1'; pv.spigAltro = null;
+  pv.dati.piastra = { L: '240', H: '110', raggio: pvRaggioIniz(), fori: [riga(10, 15), riga(230, 15), riga(10, 95), riga(230, 95)], ang: { d: '8', ox: '10', oy: '15' } };
   pv.err = {}; pv.avvisi = []; pv.msg = ''; pv.fatto = '';
   pvDisegna();
+}
+/* ---- Comando rapido «Dimmi il pezzo»: dalla card confermata al pezzo fatto ---- */
+function dimmiPezzo() {
+  if (!window.CMD || !window.PEZ) { showError('Il comando rapido non è caricato. Ricarica la pagina.'); return; }
+  CMD.apri({ h: h, raccordoBase: raccordoBase, conferma: pvDaComando });
+}
+/* dai numeri del comando ai testi dei campi di Disegno rapido (il contrario di pvPerMotore) */
+function pvDatiDaSpec(spec) {
+  var m = spec.fam, d = pvDatiVuoti(m), v = spec.v || {};
+  Object.keys(d).forEach(function (k) {
+    var x = v[k];
+    if (Array.isArray(d[k])) {
+      if (Array.isArray(x)) d[k] = x.map(function (r) { var o = {}; Object.keys(r).forEach(function (c) { var y = r[c]; o[c] = (c === 'ori' || c === 'ang') ? y : (y == null ? '' : pvTesto(y)); }); return o; });
+      return;
+    }
+    if (d[k] && typeof d[k] === 'object') return;
+    if (x == null) return;
+    d[k] = typeof x === 'number' ? pvTesto(x) : String(x);
+  });
+  if (m === 'flangia') {
+    d.centro = (v.Di != null && v.Di > 0) ? 'si' : 'no'; if (!(v.Di > 0)) d.Di = '';
+    d.rot = v.rotModo || '0'; d.g2 = v.giro2 === 1 ? 'si' : 'no'; d.rot2 = v.rotModo2 || '0';
+    d.gradi = v.gradi == null ? '' : pvTesto(v.gradi); d.gradi2 = v.gradi2 == null ? '' : pvTesto(v.gradi2);
+  }
+  return d;
+}
+function pvDaComando(spec) {
+  var numTxt = function (x) { return x == null ? '' : pvTesto(x); };
+  if (spec.fam === 'vassoio') {
+    go('cad3d');
+    var v = spec.v, ok = window.CAD3D && CAD3D.imposta ? CAD3D.imposta('vassoio', { nome: spec.nome, materiale: spec.mat, sp: numTxt(spec.sp), misure: v.misure || '', L: numTxt(v.L), W: numTxt(v.W), H: numTxt(v.H), pezzi: numTxt(spec.qta) }) : false;
+    showSaved(ok ? 'Vassoio generato nel CAD 3D.' : 'Ho aperto il CAD 3D con i dati: controlla il revisore e premi Genera.');
+    return;
+  }
+  if (!MQ.matches) apriPvTel(); else go('disegni');
+  var pv = pvS(), id = spec.fam;
+  pvScegliModello(id, true);
+  pv.aperto = true; pv.modello = id; pv.sp = spec.sp; pv.spStr = ''; pv.materiale = spec.mat || ''; pv.qta = numTxt(spec.qta); pv.nome = spec.nome || ''; pv.spigAltro = null;
+  pv.dati[id] = pvDatiDaSpec(spec);
+  pv.err = {}; pv.avvisi = []; pv.msg = ''; pv.fatto = '';
+  var okG = pvGenera();
+  if (!okG) { pvDisegna(); showError('Non ho generato: guarda «Cosa manca» nel Disegno rapido.'); }
 }
 /* i 4 fori agli angoli: scrive le 4 righe a partire da L, H, Ø e offset */
 function pvAngoli() {
@@ -6921,7 +7202,12 @@ function pvControlla() {
   return R;
 }
 function pvGenera(opz) {
-  var pv = pvS(), tel = pvTel(), R = pvControlla();
+  var pv = pvS(), tel = pvTel();
+  if (!(opz && opz.senzaGate)) {
+    var rev = pvRevisione();
+    if (rev.nMancanti) { pv.msg = 'Non genero: nel riquadro «Cosa manca» c\'è ancora da scrivere qualcosa.'; pvDisegna(); return false; }
+  }
+  var R = pvControlla();
   if (!R) return false;
   var nome = String(pv.nome || '').trim();
   /* passa al motore come un DXF caricato (prima azzero tutto: niente del DXF o del pezzo di prima, e una lettura in ritardo non ricompare) */
@@ -6931,6 +7217,7 @@ function pvGenera(opz) {
   DS.materiale = pv.materiale || ''; DS.sp = R.sp; DS.k = R.k; DS.extra = R.extra; DS.pvOrigine = true; DS.rif = null;
   DS.forma = R.forma || null; DS.sv = R.sv || null;
   disAnalizza();
+  try { DS.pvAtteso = window.PEZ ? PEZ.attesoDxf(pvSpec()) : null; } catch (e) { DS.pvAtteso = null; }
   var P = disPieghe();
   P.forEach(function (p, i) { var imp = DS.impPieghe[p.k], rp = pvPiegaR(R, p, i); if (imp && rp) { imp.angolo = rp.angolo; imp.raggio = rp.raggio; imp.verso = 'su'; } });
   disRicontrolla();
@@ -6970,8 +7257,8 @@ function v3Crea(T, opz) {
     var prova = document.createElement('canvas'), gl = prova.getContext('webgl2') || prova.getContext('webgl');
     if (!gl) throw new Error('senza-webgl');
     try { var ext = gl.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext(); } catch (e2) {}
-    v.ren = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-    v.ren.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    v.ren = new T.WebGLRenderer(opzioniRender3D());
+    v.ren.setPixelRatio(pixelRatio3D());
     box.append(v.ren.domElement);
     v.ren.domElement.setAttribute('data-testid', opz.canvas || 'v3-canvas');
     v.ren.domElement.setAttribute('aria-label', opz.aria || 'Pezzo in 3D');
@@ -7251,15 +7538,17 @@ function plAzioni(U) {
       h('button', { class: 'btn primary dis-grande', testid: 'pv-live-dxf', onclick: function () { plScaricaLaser(); } }, [icona('taglio', 24), 'Scarica DXF per il laser']),
       h('button', { class: 'btn dis-grande', testid: 'pv-live-3d-scarica', onclick: function () { plScarica3d(); } }, [icona('file', 24), 'Scarica il 3D'])
     ]),
-    PL.esito ? h('p', { class: 'dis-esito', role: 'status', testid: 'pv-live-esito', text: PL.esito }) : null
+    PL.esito ? h('p', { class: 'dis-esito', role: 'status', testid: 'pv-live-esito', text: PL.esito }) : null,
+    dxfBox()
   ]);
 }
 function plEsito(t) { PL.esito = t; var e = document.querySelector('[data-testid="pv-live-azioni"]'); if (e) { var p = e.querySelector('[data-testid="pv-live-esito"]'); if (p) p.textContent = t; else e.append(h('p', { class: 'dis-esito', role: 'status', testid: 'pv-live-esito', text: t })); } }
 function plScaricaLaser() {
   var U = PL.ultimo, pv = pvS(); if (!U || U.rif !== pv || U.modello !== pv.modello) return;
   var nome = plNomeBase() + '_LASER.dxf';
-  disScarica(nome, DIS.dxfLaser(U.A), 'application/dxf');
-  plEsito('Scaricato ' + nome + '. Solo i contorni di taglio, senza quote.');
+  var attLive = null; try { attLive = (window.PEZ && pvS().modello) ? PEZ.attesoDxf(pvSpec()) : null; } catch (e) { attLive = null; }
+  var okV = disScarica(nome, DIS.dxfLaser(U.A), 'application/dxf', attLive || DIS.attesoDaAnalisi(U.A));
+  plEsito(okV ? 'Scaricato ' + nome + '. Solo i contorni di taglio, senza quote. DXF controllato: misure uguali al disegno.' : 'Non l\'ho scaricato: il file non è uguale al disegno.');
 }
 function pvFormato3d() {
   return new Promise(function (resolve) {
@@ -7586,6 +7875,7 @@ function pvtApriPc(r) {
   DS.pv = null; var pv = pvS();
   pv.aperto = true; pv.modello = r.modello; pv.sp = r.spessore == null ? null : Number(r.spessore); pv.spStr = ''; pv.materiale = r.materiale || ''; pv.nome = r.nome;
   pv.dati = {}; pv.dati[r.modello] = Object.assign(pvDatiVuoti(r.modello), JSON.parse(JSON.stringify(r.dati || {})));
+  if (pv.dati[r.modello].raggio === '') pv.dati[r.modello].raggio = '0'; /* i pezzi salvati prima: raggio vuoto = spigoli vivi */
   if (r.modello === 'flangia' && !(r.dati && (r.dati.centro === 'si' || r.dati.centro === 'no'))) delete pv.dati[r.modello].centro;
   pv.daTel = r.id; pv.daTelFatto = r.stato === 'fatto'; pv.foto = r.foto_percorso || null; if (pv.fotoLocale && pv.fotoLocale.url) { try { URL.revokeObjectURL(pv.fotoLocale.url); } catch (e) {} } pv.fotoLocale = null; pv.err = {}; pv.avvisi = []; pv.msg = ''; pv.fatto = '';
   disAzzeraDisegno();
@@ -8835,7 +9125,7 @@ function waBottone(prendi, opz) {
     }
     var f = null;
     try { f = await prendi(); } catch (e) { f = null; }
-    if (!f) { st.textContent = 'Non riesco a prendere il file. Riprova.'; return; }
+    if (!f) { st.textContent = DS.dxfControllo && !DS.dxfControllo.ok && /\.dxf$/i.test(opz.nome || '') ? 'Non lo mando: il file DXF non è uguale al disegno (vedi il controllo).' : 'Non riesco a prendere il file. Riprova.'; return; }
     await waManda(f, opz.nome || f.name || 'file', st);
   } }, opz.etichetta || 'Manda su WhatsApp');
   return h('div', { class: 'wa' }, [b, st]);
@@ -10037,7 +10327,7 @@ function cadSolido(modello, dati) {
   var So = DIS.solido(A, { spessore: R.sp, pieghe: pieghe, k: R.k, forma: R.forma });
   return { R: R, A: A, S: So, pieghe: pieghe, errori: [] };
 }
-if (window.CAD3D) CAD3D.init({ h: h, go: go, getSb: function () { return sb; }, showSaved: showSaved, showError: showError, temaEffettivo: temaEffettivo,
+if (window.CAD3D) CAD3D.init({ h: h, go: go, dimmi: dimmiPezzo, getSb: function () { return sb; }, showSaved: showSaved, showError: showError, temaEffettivo: temaEffettivo,
   getT: function () { return DS.T; }, threeErr: function () { return DS.threeErr; }, caricaThree: disCaricaThree,
   v3Crea: v3Crea, v3Subito: v3Subito, v3Disegna: v3Disegna, v3Svuota: v3Svuota, v3Materiali: v3Materiali, v3Adatta: v3Adatta, v3Misura: v3Misura,
   gruppoDaSolido: disGruppoDaSolido, disSvg: disSvg, solidoDaModello: cadSolido, disScarica: disScarica });

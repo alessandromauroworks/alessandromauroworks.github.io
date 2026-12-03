@@ -1638,9 +1638,9 @@ function pezzoVeloce(modello, v) {
 
   if (modello === 'piastra' || modello === 'asole' || modello === 'striscia' || modello === 'base' || modello === 'griglia') {
     var L = dato('L', 'la lunghezza L', { pos: true, max: 5000 }), H = dato('H', 'l\'altezza H', { pos: true, max: 5000 }), R = 0;
-    if (modello !== 'asole') {
+    {
       var rr = dato('raggio', '', { facolt: true, zero: true });
-      if (rr != null && rr > 0) { R = rr; if (L && H && R > Math.min(L, H) / 2 + 1e-9) { err('raggio', 'Il raggio è troppo grande: al massimo ' + F(Math.min(L, H) / 2) + ' mm.'); R = 0; } }
+      if (rr != null && rr > 0) { R = rr; if (L && H && R > Math.min(L, H) / 2 + 1e-9) { err('raggio', 'Il raggio è troppo grande: al massimo ' + F(Math.min(L, H) / 2) + ' mm (metà del lato più corto).'); R = 0; } }
     }
     if (modello === 'striscia') {
       /* niente fori: solo il rettangolo */
@@ -2369,10 +2369,72 @@ function svCatena(bs) { return bs.map(function (e) { if (e.t === 'L') return { t
 /* solido per il 3D (lo usano anteprima, STEP, IGES, STL e OBJ) */
 function svSolido(fo) { return { prismi: [], maglie: [fo.maglia], corpi: [{ maglia: fo.maglia }], avvisi: [], piegato: true, forma: true, quote3d: fo.quote3d }; }
 
+
+/* ---------------- Controllo del DXF appena creato ----------------
+   Il file si RILEGGE con questo stesso lettore e si confronta con quello che era stato confermato:
+   ingombro, numero e diametro dei fori, posizione dei centri, raggi di raccordo (tolleranza 0,01 mm).
+   atteso = { L, H, fori: [{tipo:'tondo', c:[x,y], d} | {tipo:'asola', c, lung, larg}], archi: [raggi del contorno esterno], cerchio: Ø del contorno tondo o null }
+   Per un disegno già letto si può ricavare l'atteso dalla sua analisi (attesoDaAnalisi). */
+function attesoDaAnalisi(A) {
+  var p = A && A.pezzi && A.pezzi[0]; if (!p) return null;
+  var e = p.esterno, b = e.box;
+  var tondo = e.bs.length === 1 && e.bs[0].t === 'C';
+  return {
+    L: b[2] - b[0], H: b[3] - b[1], origine: [b[0], b[1]],
+    fori: p.fori.map(function (f) { var i = f.info; return i.tipo === 'asola' ? { tipo: 'asola', c: i.c, lung: i.lunghezza, larg: i.larghezza } : i.tipo === 'tondo' ? { tipo: 'tondo', c: i.c, d: i.d } : { tipo: 'sagomato', c: i.c, l: i.l, h: i.h }; }),
+    archi: e.bs.filter(function (x) { return x.t === 'A'; }).map(function (x) { return x.r; }),
+    cerchio: tondo ? 2 * e.bs[0].r : null, pezzi: A.pezzi.length
+  };
+}
+function verificaDxf(testo, atteso, tol) {
+  tol = tol == null ? 0.01 : tol;
+  var righe = [], A;
+  function r(ok, t) { righe.push({ ok: !!ok, testo: t }); }
+  try { A = analizza(testo, { fattore: 1, pieghe: [] }); } catch (e) { return { ok: false, righe: [{ ok: false, testo: 'Non riesco a rileggere il file appena creato.' }], fallite: ['Non riesco a rileggere il file appena creato.'] }; }
+  if (!A.pezzi.length) r(false, 'Nel file non c\'è nessun contorno chiuso.');
+  else {
+    var q = attesoDaAnalisi(A), mm = function (x) { return fmt(x, 2); };
+    r(A.pezzi.length === 1, A.pezzi.length === 1 ? 'Un solo pezzo nel file' : 'Nel file ci sono ' + A.pezzi.length + ' pezzi invece di uno');
+    var nAp = (A.aperti || []).length;
+    r(nAp === 0, nAp === 0 ? 'Contorni tutti chiusi' : 'Nel file ci sono ' + nAp + (nAp === 1 ? ' contorno aperto' : ' contorni aperti') + ': le linee non si chiudono come nel disegno');
+    var o = atteso.origine || null;
+    var okL = Math.abs(q.L - atteso.L) <= tol, okH = Math.abs(q.H - atteso.H) <= tol;
+    r(okL && okH, okL && okH ? 'Ingombro ' + mm(q.L) + ' × ' + mm(q.H) + ': uguale al disegno' : 'Ingombro nel file ' + mm(q.L) + ' × ' + mm(q.H) + ', nel disegno ' + mm(atteso.L) + ' × ' + mm(atteso.H));
+    /* fori: ogni foro del disegno deve avere il suo nel file (stesso centro e stessa misura) */
+    var cx0 = atteso.origine ? 0 : 0, usati = {};
+    var del = function (c) { return [c[0] - q.origine[0], c[1] - q.origine[1]]; };
+    var mancanti = [], ok2 = 0;
+    (atteso.fori || []).forEach(function (f) {
+      var trovato = -1;
+      q.fori.forEach(function (g, j) {
+        if (trovato >= 0 || usati[j] || g.tipo !== f.tipo) return;
+        var c1 = del(g.c), c0 = o ? [f.c[0] - o[0], f.c[1] - o[1]] : f.c;
+        if (Math.abs(c1[0] - c0[0]) > tol || Math.abs(c1[1] - c0[1]) > tol) return;
+        if (f.tipo === 'tondo' && Math.abs(g.d - f.d) > tol) return;
+        if (f.tipo === 'asola' && (Math.abs(g.larg - f.larg) > tol || Math.abs(g.lung - f.lung) > tol)) return;
+        trovato = j;
+      });
+      if (trovato >= 0) { usati[trovato] = true; ok2++; }
+      else mancanti.push(f.tipo === 'asola' ? 'asola ' + mm(f.lung) + '×' + mm(f.larg) + ' al centro (' + mm(f.c[0]) + '; ' + mm(f.c[1]) + ')' : 'foro Ø' + mm(f.d) + ' al centro (' + mm(f.c[0]) + '; ' + mm(f.c[1]) + ')');
+    });
+    var nAtt = (atteso.fori || []).length;
+    r(q.fori.length === nAtt, q.fori.length === nAtt ? (nAtt ? nAtt + (nAtt === 1 ? ' foro' : ' fori') : 'Nessun foro') + ' nel file, come nel disegno' : 'Fori nel file ' + q.fori.length + ', nel disegno ' + nAtt);
+    if (nAtt) r(!mancanti.length, !mancanti.length ? 'Diametri e centri dei fori: uguali al disegno' : 'Non tornano: ' + mancanti.slice(0, 3).join('; ') + (mancanti.length > 3 ? ' e altri ' + (mancanti.length - 3) : ''));
+    /* raccordi / contorno tondo */
+    var aA = (atteso.archi || []).slice().sort(function (x, y) { return x - y; }), aQ = q.archi.slice().sort(function (x, y) { return x - y; });
+    var okA = aA.length === aQ.length && aA.every(function (x, i) { return Math.abs(x - aQ[i]) <= tol; });
+    var testoR = aA.length ? aA.length + ' raccordi R' + mm(aA[0]) : 'Spigoli vivi';
+    r(okA, okA ? testoR + ': uguale al disegno' : 'Raccordi nel file: ' + (aQ.length ? aQ.map(mm).join(', ') : 'nessuno') + '; nel disegno: ' + (aA.length ? aA.map(mm).join(', ') : 'nessuno'));
+    if (atteso.cerchio != null || q.cerchio != null) { var okC = atteso.cerchio != null && q.cerchio != null && Math.abs(atteso.cerchio - q.cerchio) <= tol; r(okC, okC ? 'Contorno tondo Ø' + mm(q.cerchio) + ': uguale' : 'Contorno tondo diverso: file ' + (q.cerchio != null ? 'Ø' + mm(q.cerchio) : 'non tondo') + ', disegno ' + (atteso.cerchio != null ? 'Ø' + mm(atteso.cerchio) : 'non tondo')); }
+  }
+  var fallite = righe.filter(function (x) { return !x.ok; }).map(function (x) { return x.testo; });
+  return { ok: !fallite.length, righe: righe, fallite: fallite };
+}
+
 return {
   decodifica: decodifica, analizza: analizza, controlli: controlli, dxfLaser: dxfLaser, dxfQuotato: dxfQuotato,
   quote: quote, solido: solido, step: step, iges: iges, ScrittoreDxf: ScrittoreDxf, volumePrisma: volumePrisma, puntiBordi: puntiBordi, bordiTaglio: bordiTaglio,
-  letturaTesti: letturaTesti, leggiDati: leggiDati, leggi: leggi, analizzaLettura: analizzaLettura, fattoreSuggerito: fattoreSuggerito, LIMITE_PRIM: LIMITE_PRIM, lettMat: lettMat, lettSp: lettSp, lettPz: lettPz, pezzoVeloce: pezzoVeloce, sviluppo: svSviluppo, svMaglia: svMaglia, svVolume: svVolume, svStriscia: svStriscia, svNormali: svNormali, SV_MODELLI: SV_MODELLI, SV_DENSITA: SV_DENSITA, fmt: fmt, puntiLato: puntiLato, arcoAmpiezza: arcoAmpiezza, puntoArco: puntoArco
+  letturaTesti: letturaTesti, leggiDati: leggiDati, leggi: leggi, analizzaLettura: analizzaLettura, fattoreSuggerito: fattoreSuggerito, LIMITE_PRIM: LIMITE_PRIM, lettMat: lettMat, lettSp: lettSp, lettPz: lettPz, pezzoVeloce: pezzoVeloce, verificaDxf: verificaDxf, attesoDaAnalisi: attesoDaAnalisi, sviluppo: svSviluppo, svMaglia: svMaglia, svVolume: svVolume, svStriscia: svStriscia, svNormali: svNormali, SV_MODELLI: SV_MODELLI, SV_DENSITA: SV_DENSITA, fmt: fmt, puntiLato: puntiLato, arcoAmpiezza: arcoAmpiezza, puntoArco: puntoArco
 };
 })();
 

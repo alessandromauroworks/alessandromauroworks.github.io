@@ -988,7 +988,7 @@ function disEditor() {
     dl,
     h('div', { class: 'pv-grid largo' }, [
       lab('Numero', h('input', { type: 'text', value: p.numero, readonly: true, testid: 'prev-numero', 'aria-label': 'Numero del preventivo' }), 'Lo dà il pannello: un numero per ogni preventivo dell\'anno.'),
-      lab('Data', h('input', { type: 'date', value: p.data, testid: 'prev-data', onchange: function (ev) { if (ev.target.value) { p.data = ev.target.value; pianificaSalva(); } } })),
+      lab('Data', h('input', { type: 'date', value: p.data, testid: 'prev-data', 'data-sc-obbligatorio': '1', onchange: function (ev) { if (ev.target.value) { p.data = ev.target.value; pianificaSalva(); } } })),
       lab('Cliente', inTxt(p.cliente_nome || '', function (v) { p.cliente_nome = v; var c = (C.S.clienti || []).filter(function (x) { return stessoNome(x.nome, v); })[0]; p.cliente_id = c ? c.id : null; aggiornaContatti(); pianificaSalva(); }, { tid: 'prev-cliente', lista: 'pv-clienti', max: 200 }), 'Scegli dall\'elenco dei tuoi clienti oppure scrivi un nome nuovo.'),
       lab('Oggetto (di cosa si tratta)', inTxt(p.titolo || '', function (v) { p.titolo = v; pianificaSalva(); }, { tid: 'prev-oggetto', max: 200 }), 'Per esempio: «Staffe per cancello».')
     ]),

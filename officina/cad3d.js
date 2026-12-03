@@ -61,6 +61,11 @@
   };
   function cNum(id, et, o) { o = o || {}; return { id: id, et: et, tipo: 'num', obbl: o.obbl !== false, zero: !!o.zero, intero: !!o.intero, aiuto: o.aiuto || '', ph: o.ph || '' }; }
   var SPIGOLI = { id: 'spigoli', et: 'Spigoli tondi', tipo: 'scelta', bottoni: true, voci: [['si', 'Sì'], ['no', 'No']] };
+  /* Piastra: raccordo di base R3. Vivo = 'no', R2/R3/R5 = 'r2'/'r3'/'r5', Altro = 'si' (con il raggio scritto a mano). */
+  var SPIGOLI_P = { id: 'spigoli', et: 'Spigoli', tipo: 'scelta', bottoni: true, obbl: true, manca: 'la scelta degli spigoli (Vivo, R2, R3, R5 o Altro)', voci: [['no', 'Vivo'], ['r2', 'R2'], ['r3', 'R3'], ['r5', 'R5'], ['si', 'Altro']],
+    aiuto: 'Raccordo su tutti gli angoli esterni, tagliato dal laser. I fori e gli angoli interni non cambiano.' };
+  function raccordoBase() { try { var x = parseFloat(String(localStorage.getItem('officina_raccordo_base')).replace(',', '.')); return isFinite(x) && x >= 0 ? x : 3; } catch (e) { return 3; } }
+  function datiPiastraIniziali() { var b = raccordoBase(); if (b === 0) return { spigoli: 'no' }; if (b === 2 || b === 3 || b === 5) return { spigoli: 'r' + b }; return { spigoli: 'si', rA: String(b).replace('.', ',') }; }
 
   /* ============ Famiglie di pezzo ============
      Ogni famiglia dice: che misure servono (campi), come si costruisce (motore o costruisci), che ingombro deve avere il 3D
@@ -74,13 +79,15 @@
   var FAMIGLIE = [
     {
       id: 'piastra', corto: 'Piastra', nome: 'Piastra', riga: 'Lamiera piana rettangolare', ico: 'M3 14l9-5 9 5-9 5-9-5zM3 14v2.2l9 5 9-5V14',
-      campi: [cNum('L', 'Lunghezza (mm)', { ph: 'es. 240' }), cNum('W', 'Larghezza (mm)', { ph: 'es. 110' }), SPIGOLI, cNum('rA', 'Raggio degli angoli (mm)', { obbl: false, aiuto: 'Se lo scrivi, lo taglia il laser (è una quota). Spigoli tondi senza raggio = finitura a mola.' })],
+      campi: [cNum('L', 'Lunghezza (mm)', { ph: 'es. 240' }), cNum('W', 'Larghezza (mm)', { ph: 'es. 110' }), SPIGOLI_P, cNum('rA', 'Raggio degli angoli (mm)', { obbl: false, aiuto: 'Lo taglia il laser (è una quota).' })],
       motore: function (c) { var v = c.v; return { modello: 'striscia', dati: { sp: c.s, L: v.L, H: v.W, raggio: v.spigoli === 'si' && v.rA > 0 ? v.rA : null } }; },
       ingombro: function (c) { return [c.v.L, c.v.W, c.s]; },
       quote: function (c) { return [{ val: c.v.L, testo: 'L ' + F(c.v.L) }, { val: c.v.W, testo: 'W ' + F(c.v.W) }, { val: c.s, testo: null }]; },
       spessore3d: true,
       sviluppo: function (c) { return [c.v.L, c.v.W]; },
       regole: [
+        { id: 'raggio-altro', tipo: 'manca', descr: 'Con «Altro» il raggio degli spigoli va scritto', f: function (c) { if (c.v.spigoli === 'si' && !(c.v.rA > 0)) return ['il raggio degli spigoli (scrivilo, oppure scegli Vivo)']; } },
+        { id: 'spigoli-vivi', tipo: 'nota', descr: 'Spigoli vivi: va chiesto se è voluto', f: function (c) { if (c.v.spigoli === 'no') return 'Spigoli vivi: voluto?'; } },
         { id: 'raggio-meta', tipo: 'impossibile', descr: 'Il raggio degli angoli non è più grande di metà del lato corto', f: function (c) { var v = c.v; if (c.ha(['L', 'W', 'rA']) && v.rA > Math.min(v.L, v.W) / 2) return 'Il raggio degli angoli (' + F(v.rA) + ') è più grande di metà del lato corto (' + F(Math.min(v.L, v.W) / 2) + ').'; } }
       ],
       struttura: function (c) { var v = c.v; return ['Lamiera piana ' + F(v.L) + ' × ' + F(v.W), v.spigoli === 'si' ? (v.rA > 0 ? '4 angoli R ' + F(v.rA) + ' (taglio laser)' : 'Spigoli tondi a mola (indicativo)') : 'Spigoli vivi']; },
@@ -223,7 +230,7 @@
     campiDi(f).forEach(function (k) {
       var raw = d[k.id], x;
       if (k.tipo === 'testo') { c.v[k.id] = String(raw || '').trim(); return; }
-      if (k.tipo === 'scelta') { x = raw || null; c.v[k.id] = x; if (k.obbl && !x) c.mancano.push(k.id === 'misure' ? 'se le misure sono interne o esterne' : k.et.toLowerCase()); return; }
+      if (k.tipo === 'scelta') { x = raw || null; c.v[k.id] = x; if (k.obbl && !x) c.mancano.push(k.manca || (k.id === 'misure' ? 'se le misure sono interne o esterne' : k.et.toLowerCase())); return; }
       if (k.tipo === 'lam') { x = leggiLamiera(raw); c.v.lamiera = Array.isArray(x) ? x : null; if (x !== null && !Array.isArray(x)) c.formato.push('Lamiera di partenza: scrivi due numeri, per esempio 620 × 1040.'); return; }
       x = k.tipo === 'sp' ? numSp(raw) : num(raw);
       if (x === null) { c.v[k.id] = null; if (k.obbl) c.mancano.push(nomeCorto(k)); return; }
@@ -232,6 +239,7 @@
       if (x < 0 || (x === 0 && !k.zero)) c.zeri.push(k.et.replace(/ \(.*\)$/, '') + ' deve essere più grande di zero.');
       else if (k.intero && Math.abs(x - Math.round(x)) > 1e-9) c.formato.push(k.et + ': scrivi un numero intero.');
     });
+    if (f.id === 'piastra' && /^r\d+$/.test(String(c.v.spigoli || ''))) { c.v.rA = parseFloat(String(c.v.spigoli).slice(1)); c.v.spigoli = 'si'; }
     c.s = c.v.sp;
     c.r = c.v.rInt != null ? c.v.rInt : c.s;
     c.K = c.v.K != null ? c.v.K : (f.calandra ? 0.5 : 0.33);
@@ -256,6 +264,7 @@
     } },
     { id: 'spigoli-a-mola', tipo: 'nota', descr: 'Spigoli tondi senza raggio = finitura a mano con la mola (non è un dato mancante)', f: function (c) {
       /* regola (a) confermata da Alessandro */
+      if (c.fam.id === 'piastra') return;
       var rid = c.fam.id === 'vassoio' ? 'rS' : 'rA';
       if (c.v.spigoli !== 'si') return;
       if (!(c.v[rid] > 0)) return 'Spigoli tondi senza raggio: finitura a mano con la mola, raggio indicativo.';
@@ -279,7 +288,7 @@
   /* Revisore: regole fisse, tre esiti. Certifica completezza e coerenza dei dati, NON l'intenzione del cliente. */
   function revisiona(fid, dati) {
     var f = FAM[fid]; if (!f) return { esito: 'non_coperta', motivi: ['Questa forma non è ancora coperta.'], note: [], righe: [], genera: false };
-    var c = contesto(f, dati || {}), righe = [], manca = [], nonTorna = [], blocca = false, note = [];
+    var c = contesto(f, dati || {}), righe = [], manca = [], nonTorna = [], blocca = false, note = [], blocchi = [], avvisi = [];
     REGOLE_COMUNI.concat(f.regole).forEach(function (r) {
       var m; try { m = r.f(c); } catch (e) { m = null; }
       if (m && m.nota) { note.push(m.nota); righe.push({ r: r, msg: [], nota: m.nota }); return; }
@@ -288,12 +297,12 @@
       if (!m.length) return;
       if (r.tipo === 'nota') note = note.concat(m);
       else if (r.tipo === 'manca') manca = manca.concat(m);
-      else { nonTorna = nonTorna.concat(m); if (r.tipo === 'impossibile') blocca = true; }
+      else { nonTorna = nonTorna.concat(m); if (r.tipo === 'impossibile') { blocca = true; blocchi = blocchi.concat(m); } else avvisi = avvisi.concat(m); }
     });
     var esito = manca.length ? 'manca' : nonTorna.length ? 'non_torna' : 'completo';
     var motivi = manca.length ? ['Manca: ' + manca.join(', ') + '.'] : [];
     motivi = motivi.concat(nonTorna);
-    return { esito: esito, manca: manca, nonTorna: nonTorna, motivi: motivi, note: note, righe: righe, c: c, genera: !manca.length && !blocca, sviluppo: sviluppoDi(c) };
+    return { esito: esito, manca: manca, nonTorna: nonTorna, blocchi: blocchi, avvisi: avvisi, motivi: motivi, note: note, righe: righe, c: c, genera: !manca.length && !blocca, sviluppo: sviluppoDi(c) };
   }
   function testoEsito(R) {
     if (R.esito === 'completo') return 'Completo';
@@ -363,7 +372,7 @@
   /* ============ Stato ============ */
   var ESEMPIO = { nome: 'Vassoio inox', materiale: 'Inox', sp: '2', misure: 'int', L: '980', W: '560', H: '30', spigoli: 'si', rS: '3', lamiera: '620 × 1040', pezzi: '3', rInt: '', K: '', toll: '' };
   var C = { fam: 'vassoio', dati: {}, scheda: 'modella', lato: 'misure', vista: '3d', quote: true, gen: null, v: null, stage: null, root: null, archivio: null, archivioAssente: false, nota: '', autore: 'Antonio', salvataggio: '' };
-  function datiFam(fid) { if (!C.dati[fid]) C.dati[fid] = {}; return C.dati[fid]; }
+  function datiFam(fid) { if (!C.dati[fid]) C.dati[fid] = fid === 'piastra' ? datiPiastraIniziali() : {}; return C.dati[fid]; }
   function caricaEsempio() { C.fam = 'vassoio'; C.dati.vassoio = JSON.parse(JSON.stringify(ESEMPIO)); C.gen = null; C.salvataggio = ''; C.fileMsg = ''; }
   caricaEsempio();
   function revCorrente() { return revisiona(C.fam, datiFam(C.fam)); }
@@ -695,7 +704,7 @@
     var R = revCorrente();
     if (C.fam !== 'vassoio' || R.esito !== 'completo') return;
     var nome = nomeFile(R.c, '_SVILUPPO.dxf');
-    try { D.disScarica(nome, dxfSviluppoVassoio(R.c), 'application/dxf'); C.fileMsg = 'Scaricato ' + nome + ': sviluppo ' + testo2(R.sviluppo) + ' mm, 4 ritagli e 4 pieghe (layer PIEGA).'; C.fileErr = false; }
+    try { var gV = geomVassoio(R.c), okV = D.disScarica(nome, dxfSviluppoVassoio(R.c), 'application/dxf', { L: gV.X, H: gV.Y, origine: [0, 0], fori: [], archi: [] }); C.fileMsg = okV ? 'Scaricato ' + nome + ': sviluppo ' + testo2(R.sviluppo) + ' mm, 4 ritagli e 4 pieghe (layer PIEGA). DXF controllato: misure uguali al disegno.' : 'Non l\'ho scaricato: il file DXF non è uguale al disegno (vedi l\'avviso in rosso).'; C.fileErr = !okV; }
     catch (e) { C.fileMsg = 'Non sono riuscito a preparare il file. Riprova.'; C.fileErr = true; }
     C.tieniMsg = true; aggiornaLato(); C.tieniMsg = false;
   }
@@ -746,6 +755,7 @@
     } else creaVista();
     if (!C.gen && FAM[C.fam] && revCorrente().genera) { genera(); }
     riempi(root);
+    if (!C.archivio && !C.archivioAssente && !C.archivioProvato && D.getSb()) { C.archivioProvato = true; caricaArchivio(); }
     return root;
   }
   function ridisegna() { if (C.root && C.root.isConnected) riempi(C.root); }
@@ -764,15 +774,29 @@
       })),
       h('div', { class: 'c3-azioni' }, [
         h('button', { class: 'btn c3-btn', testid: 'cad-esempio', onclick: function () { caricaEsempio(); C.scheda = 'modella'; genera(); ridisegna(); } }, [svgIco('M4 5h16v14H4zM8 9h8M8 13h5', 22), 'Esempio: Vassoio inox']),
-        h('button', { class: 'btn c3-btn', testid: 'cad-nuovo', onclick: function () { if (FAM[C.fam]) C.dati[C.fam] = {}; C.gen = null; C.salvataggio = ''; C.fileMsg = ''; ridisegna(); } }, [svgIco('M12 5v14M5 12h14', 22), 'Nuovo pezzo'])
+        h('button', { class: 'btn c3-btn', testid: 'cad-nuovo', onclick: function () { if (FAM[C.fam]) C.dati[C.fam] = C.fam === 'piastra' ? datiPiastraIniziali() : {}; C.gen = null; C.salvataggio = ''; C.fileMsg = ''; ridisegna(); } }, [svgIco('M12 5v14M5 12h14', 22), 'Nuovo pezzo'])
       ])
     ]);
   }
   function corpo() {
     var f = FAM[C.fam];
     var sinistra = h('section', { class: 'c3-area dk-card', 'aria-label': 'Area di modellazione' }, [barraFamiglie(), viewport(), barraBassa()]);
+    var rapida = sezioneRapida();
     var destra = h('div', { class: 'c3-lato' }, f ? [schedaMisure(f), schedaRevisore(), schedaProprieta(), schedaFile(), schedaSalva()] : [schedaNonCoperta()]);
-    return h('div', { class: 'c3-griglia' }, [sinistra, destra]);
+    return h('div', { class: 'c3-corpo' }, [rapida, h('div', { class: 'c3-griglia' }, [sinistra, destra])]);
+  }
+  /* ---- sezione rapida: le tre cose che si fanno più spesso, sempre in vista ---- */
+  function sezioneRapida() {
+    function b(tid, titolo, sotto, ico, fn, primario) {
+      return h('button', { type: 'button', class: 'c3-rap-b' + (primario ? ' primario' : ''), testid: tid, onclick: fn }, [svgIco(ico, 28), h('span', { class: 'c3-rap-t' }, [h('strong', { text: titolo }), h('span', { text: sotto })])]);
+    }
+    return h('section', { class: 'dk-card c3-rapida', testid: 'cad-rapida', 'aria-label': 'Pezzo rapido' }, [
+      h('div', { class: 'c3-rap-riga' }, [
+        b('cad-rapida-dimmi', 'Scrivi o detta il pezzo', 'es. «piastra 200 per 100, spessore 5, inox, 4 fori da 12»', 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4', function () { if (D.dimmi) D.dimmi(); }, true),
+        b('cad-rapida-cerca', 'Ho già fatto un disegno così?', 'cerca per nome, misura, materiale o cliente', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4', function () { C.archivioQ = ''; C.archivioFam = ''; C.scheda = 'archivio'; ridisegna(); setTimeout(function () { var i = C.root && C.root.querySelector('[data-testid="cad-archivio-cerca"]'); if (i) i.focus(); }, 60); }),
+        b('cad-rapida-foto', 'Foto o file del lavoro', 'allega la foto del foglio o del pezzo al lavoro', 'M4 7h3l2-2h6l2 2h3v12H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z', function () { if (D.go) D.go('fogli'); })
+      ])
+    ]);
   }
   function barraFamiglie() {
     return h('div', { class: 'c3-fam', role: 'toolbar', 'aria-label': 'Famiglia del pezzo', testid: 'cad-famiglie' }, FAMIGLIE.concat([ALTRA]).map(function (f, i) {
@@ -932,12 +956,22 @@
       R.motivi.length ? h('ul', { class: 'c3-motivi', testid: 'cad-motivi' }, R.motivi.map(function (m) { return h('li', { text: m }); })) : h('p', { class: 'c3-rev-ok', text: 'Ci sono tutti i dati e i numeri tornano tra loro.' }),
       R.note.length ? h('div', { class: 'c3-note', testid: 'cad-note' }, [h('p', { class: 'c3-gt', text: 'Note di lavorazione' })].concat(R.note.map(function (n) { return h('p', { class: 'c3-nota', text: n }); }))) : null,
       R.sviluppo ? h('p', { class: 'c3-svil-r', testid: 'cad-sviluppo-calc' }, [h('span', { text: 'Sviluppo calcolato: ' }), h('strong', { text: testo2(R.sviluppo) + ' mm' }), R.c.v.lamiera ? h('span', { text: ' · sul foglio ' + testo2(R.c.v.lamiera) }) : null]) : null,
+      cosaManca(R),
       h('button', { class: 'btn primary blocco c3-genera', testid: 'cad-genera', disabled: !R.genera, onclick: function () { genera(); } }, 'Genera il pezzo 3D'),
       !R.genera ? h('p', { class: 'c3-aiuto', testid: 'cad-genera-perche', text: R.manca.length ? 'Genera si accende quando ci sono tutti i dati obbligatori.' : 'Genera si accende quando i valori impossibili sono sistemati.' }) : null,
       G && G.S && aggiornato() ? controlloIngombro(G) : (G && G.errore ? h('p', { class: 'c3-ko', text: G.errore }) : null),
       h('p', { class: 'c3-disclaimer', testid: 'cad-disclaimer', text: 'Il revisore certifica che i dati sono completi e coerenti tra loro, non l\'intenzione del cliente: se sul foglio c\'è un numero sbagliato, resta sbagliato.' })
     ];
     return h('section', { class: 'dk-card c3-card c3-rev', testid: 'cad-revisore', 'aria-live': 'polite' }, kids);
+  }
+  /* «Cosa manca» (unica regola del pannello, pezzi.js) sopra Genera, con la riga che dice cosa sto per fare */
+  function cosaManca(R) {
+    var rev = { manca: R.manca.map(function (m, i) { return { id: 'm' + i, frase: 'Manca ' + m }; }), errori: R.blocchi.slice(),
+      controlla: R.note.map(function (n, i) { return { id: 'n' + i, frase: n }; }).concat(R.avvisi.map(function (n, i) { return { id: 'a' + i, frase: n }; })), ok: false, nMancanti: R.manca.length + R.blocchi.length };
+    var f = FAM[C.fam], riga = null;
+    if (!rev.nMancanti) { try { var c = R.c; riga = f.nome + ': ' + f.struttura(c).join(', ') + ', spessore ' + F(c.s) + ', ' + c.v.materiale + ', ' + F(c.v.pezzi, 0) + (c.v.pezzi === 1 ? ' pezzo' : ' pezzi'); } catch (e) { riga = null; } }
+    return h('div', { class: 'pv-cm', testid: 'cad-cosa-manca' }, [window.PEZ.riquadro(h, rev, { testid: 'cosa-manca' }),
+      h('p', { class: 'pz-riassunto', testid: 'cad-riassunto', text: riga ? 'Sto per fare: ' + riga : 'Appena i dati sono tutti, qui trovi la riga che riassume il pezzo.' })]);
   }
   function controlloIngombro(G) {
     return h('div', { class: 'c3-bb ' + (G.cf.ok ? 'ok' : 'ko'), testid: 'cad-controllo-ingombro', 'data-ok': G.cf.ok ? 'si' : 'no' }, [
@@ -987,6 +1021,44 @@
     ]);
   }
 
+  /* ============ Ricerca nell'archivio e «disegno già fatto» (funzioni pure, provate a parte) ============ */
+  function norm(x) { return String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/,/g, '.'); }
+  function pezziValori(o, out) {
+    if (o == null) return out;
+    if (Array.isArray(o)) { o.forEach(function (x) { pezziValori(x, out); }); return out; }
+    if (typeof o === 'object') { Object.keys(o).forEach(function (k) { pezziValori(o[k], out); }); return out; }
+    var t = String(o).trim(); if (t !== '') out.push(t);
+    return out;
+  }
+  function testoRiga(r) {
+    var f = FAM[r.famiglia];
+    var q = r.quote || {};
+    return norm([r.nome, f ? f.nome + ' ' + f.corto : r.famiglia, r.note, r.autore].concat(pezziValori(q.scritte, []), pezziValori(q.valori, [])).join(' '));
+  }
+  /* ogni parola scritta deve comparire nella riga; i numeri devono coincidere con un numero intero della riga (200 non trova 2000) */
+  function filtraArchivio(righe, testo, famiglia) {
+    var parole = norm(testo).split(/\s+/).filter(Boolean);
+    return (righe || []).filter(function (r) {
+      if (famiglia && r.famiglia !== famiglia) return false;
+      if (!parole.length) return true;
+      var t = testoRiga(r), gettoni = t.split(/[^0-9a-z.]+/).filter(Boolean);
+      return parole.every(function (w) { return /^[0-9.]+$/.test(w) ? gettoni.indexOf(w) >= 0 || gettoni.indexOf(w.replace(/\.0+$/, '')) >= 0 : t.indexOf(w) >= 0; });
+    });
+  }
+  function impronta(famiglia, scritte) {
+    function pulisci(o) {
+      if (Array.isArray(o)) return o.map(pulisci);
+      if (o && typeof o === 'object') { var n = {}; Object.keys(o).sort().forEach(function (k) { if (k === 'nome' || k === 'note') return; var v = pulisci(o[k]); if (v !== '' && v != null && !(Array.isArray(v) && !v.length)) n[k] = v; }); return n; }
+      return o == null ? '' : norm(String(o).trim()).replace(/\.0+$/, '');
+    }
+    return famiglia + '|' + JSON.stringify(pulisci(scritte || {}));
+  }
+  function uguali(righe, famiglia, scritte) {
+    var mia = impronta(famiglia, scritte), v = pezziValori(scritte, []);
+    if (!v.length) return [];
+    return (righe || []).filter(function (r) { return r.famiglia === famiglia && r.quote && r.quote.scritte && impronta(r.famiglia, r.quote.scritte) === mia; });
+  }
+
   /* ============ Archivio dei disegni (officina_disegni_3d) ============ */
   function tabellaAssente(err) {
     if (!err) return false;
@@ -1006,7 +1078,7 @@
       if (!sb) throw new Error('senza-sb');
       var r = await sb.from('officina_disegni_3d').insert(rigaArchivio());
       if (r && r.error) { if (tabellaAssente(r.error) || r.status === 404) { C.archivioAssente = true; C.salvataggio = 'assente'; } else C.salvataggio = 'errore'; }
-      else { C.salvataggio = 'ok'; C.archivio = null; }
+      else { C.salvataggio = 'ok'; C.archivio = null; setTimeout(caricaArchivio, 0); }
     } catch (e) { C.salvataggio = 'errore'; }
     aggiornaLato();
     if (C.salvataggio === 'ok') D.showSaved('Salvato in archivio ✓');
@@ -1017,12 +1089,22 @@
     if (stato === 'assente') msg = h('p', { class: 'c3-avviso', testid: 'cad-archivio-assente', text: 'Archivio non ancora attivato: il disegno non è stato salvato. Lo attiva Alessandro (una volta sola).' });
     else if (stato === 'ok') msg = h('p', { class: 'c3-rev-ok', testid: 'cad-archivio-ok', text: '✓ Salvato in archivio, con l\'esito del revisore e le tue note.' });
     else if (stato === 'errore') msg = h('p', { class: 'c3-ko', testid: 'cad-archivio-errore', text: 'Non sono riuscito a salvare. Controlla la rete e riprova.' });
+    var gia = C.archivio && C.archivio.righe ? uguali(C.archivio.righe, C.fam, datiFam(C.fam)) : [], boxGia = null;
+    if (gia.length) {
+      var g0 = gia[0], dg = g0.creato_il ? new Date(g0.creato_il).toLocaleDateString('it-IT') : '';
+      boxGia = h('div', { class: 'c3-avviso c3-gia', testid: 'cad-gia-fatto', role: 'status' }, [
+        h('strong', { text: gia.length === 1 ? 'Un disegno uguale è già in archivio' : gia.length + ' disegni uguali sono già in archivio' }),
+        h('span', { text: '«' + (g0.nome || (FAM[g0.famiglia] ? FAM[g0.famiglia].nome : g0.famiglia)) + '»' + (dg ? ' del ' + dg : '') + ', stesse misure. Non serve rifarlo: lo trovi nell\'archivio.' }),
+        h('button', { type: 'button', class: 'btn c3-btn', testid: 'cad-gia-vedi', text: 'Vedi in archivio', onclick: function () { C.archivioQ = ''; C.archivioFam = g0.famiglia; C.scheda = 'archivio'; ridisegna(); } })
+      ]);
+    }
     var ta = h('textarea', { testid: 'cad-nota', id: 'c3-nota', maxlength: '1000', rows: '2', placeholder: 'Per esempio: il cliente voleva le sponde esterne' });
     ta.value = C.nota; ta.addEventListener('input', function () { C.nota = ta.value; });
     var au = h('input', { testid: 'cad-autore', id: 'c3-autore', type: 'text', maxlength: '60', value: C.autore });
     au.addEventListener('input', function () { C.autore = au.value; });
     return h('section', { class: 'dk-card c3-card', testid: 'cad-salva', 'aria-label': 'Salva in archivio' }, [
       h('p', { class: 'c3-gt', text: 'Archivio dei disegni' }),
+      boxGia,
       h('div', { class: 'c3-campo' }, [h('label', { for: 'c3-nota', text: 'Correzioni o note (facoltative)' }), ta]),
       h('div', { class: 'c3-campo' }, [h('label', { for: 'c3-autore', text: 'Chi lo salva' }), au]),
       h('div', { class: 'c3-salva-r' }, [
@@ -1043,13 +1125,7 @@
     } catch (e) { C.archivio = { errore: true, righe: [] }; }
     ridisegna();
   }
-  function vistaArchivio() {
-    var A = C.archivio, kids = [h('h2', { text: 'Archivio dei disegni' }), h('p', { class: 'c3-aiuto', text: 'Ogni disegno salvato tiene famiglia, quote confermate, esito del revisore, correzioni e chi l\'ha salvato. Servono per aggiungere regole nuove al revisore.' })];
-    if (C.archivioAssente) kids.push(h('p', { class: 'c3-avviso', testid: 'cad-archivio-assente', text: 'Archivio non ancora attivato. Lo attiva Alessandro (una volta sola); fino ad allora il CAD 3D funziona, ma i disegni non si salvano.' }));
-    else if (!A || A.carico) kids.push(h('p', { class: 'c3-aiuto', text: 'Carico l\'archivio…' }));
-    else if (A.errore) kids.push(h('p', { class: 'c3-ko', text: 'L\'archivio non si è caricato. Controlla la rete e riprova.' }), h('button', { class: 'btn', text: 'Riprova', onclick: caricaArchivio }));
-    else if (!A.righe.length) kids.push(h('p', { class: 'c3-aiuto', testid: 'cad-archivio-vuoto', text: 'Ancora nessun disegno salvato.' }));
-    else kids.push(h('div', { class: 'c3-arch', testid: 'cad-archivio-lista' }, A.righe.map(function (r) {
+  function rigaArchivioUI(r) {
       var f = FAM[r.famiglia], data = r.creato_il ? new Date(r.creato_il).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
       return h('div', { class: 'c3-arch-r', testid: 'cad-archivio-riga' }, [
         h('span', { class: 'c3-arch-i' }, svgIco(f ? f.ico : ALTRA.ico, 26)),
@@ -1057,7 +1133,37 @@
         h('span', { class: 'c3-esito ' + ({ completo: 'ok', manca: 'manca', non_torna: 'ko' }[r.esito] || ''), text: { completo: 'Completo', manca: 'Manca', non_torna: 'Non torna' }[r.esito] || r.esito }),
         f && r.quote && r.quote.scritte ? h('button', { class: 'btn c3-btn', text: 'Apri', onclick: function () { C.fam = f.id; C.dati[f.id] = JSON.parse(JSON.stringify(r.quote.scritte)); C.gen = null; C.scheda = 'modella'; if (revCorrente().genera) genera(); ridisegna(); } }) : null
       ]);
-    })));
+  }
+  function righeArchivio(righe) {
+    var l = filtraArchivio(righe, C.archivioQ || '', C.archivioFam || '');
+    if (!l.length) return [h('p', { class: 'c3-aiuto', testid: 'cad-archivio-nulla', text: righe && righe.length ? 'Nessun disegno trovato con queste parole. Prova con meno parole o togli il filtro.' : 'Ancora nessun disegno salvato.' })];
+    return l.map(rigaArchivioUI);
+  }
+  function barraRicercaArchivio() {
+    var lista = null, conta = null;
+    function aggiorna() {
+      lista = lista || C.root.querySelector('[data-testid="cad-archivio-lista"]'); conta = conta || C.root.querySelector('[data-testid="cad-archivio-conta"]');
+      if (!lista) return;
+      var tot = (C.archivio && C.archivio.righe) || [], vis = filtraArchivio(tot, C.archivioQ || '', C.archivioFam || '');
+      lista.replaceChildren.apply(lista, righeArchivio(tot));
+      if (conta) conta.textContent = vis.length === tot.length ? tot.length + (tot.length === 1 ? ' disegno' : ' disegni') : vis.length + ' su ' + tot.length;
+    }
+    var inp = h('input', { type: 'search', class: 'c3-cerca', testid: 'cad-archivio-cerca', autocomplete: 'off', 'aria-label': 'Cerca nei disegni salvati', placeholder: 'Cerca: nome, tipo di pezzo, misura (es. 200), materiale, note…', value: C.archivioQ || '' });
+    inp.addEventListener('input', function () { C.archivioQ = inp.value; aggiorna(); });
+    var chips = [{ id: '', nome: 'Tutti' }].concat(FAMIGLIE.map(function (f) { return { id: f.id, nome: f.corto || f.nome }; })).map(function (f) {
+      return h('button', { type: 'button', class: 'c3-chip-f', testid: 'cad-archivio-fam-' + (f.id || 'tutti'), 'aria-pressed': (C.archivioFam || '') === f.id ? 'true' : 'false', text: f.nome, onclick: function (ev) {
+        C.archivioFam = f.id; ev.currentTarget.parentNode.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b === ev.currentTarget ? 'true' : 'false'); }); aggiorna(); } });
+    });
+    setTimeout(aggiorna, 0);
+    return h('div', { class: 'c3-ricerca', testid: 'cad-archivio-ricerca' }, [inp, h('div', { class: 'c3-chips-f', role: 'group', 'aria-label': 'Filtra per tipo di pezzo' }, chips)]);
+  }
+  function vistaArchivio() {
+    var A = C.archivio, kids = [h('h2', { text: 'Archivio dei disegni' }), h('p', { class: 'c3-aiuto', text: 'Ogni disegno salvato tiene famiglia, quote confermate, esito del revisore, correzioni e chi l\'ha salvato. Servono per aggiungere regole nuove al revisore.' })];
+    if (C.archivioAssente) kids.push(h('p', { class: 'c3-avviso', testid: 'cad-archivio-assente', text: 'Archivio non ancora attivato. Lo attiva Alessandro (una volta sola); fino ad allora il CAD 3D funziona, ma i disegni non si salvano.' }));
+    else if (!A || A.carico) kids.push(h('p', { class: 'c3-aiuto', text: 'Carico l\'archivio…' }));
+    else if (A.errore) kids.push(h('p', { class: 'c3-ko', text: 'L\'archivio non si è caricato. Controlla la rete e riprova.' }), h('button', { class: 'btn', text: 'Riprova', onclick: caricaArchivio }));
+    else if (!A.righe.length) kids.push(h('p', { class: 'c3-aiuto', testid: 'cad-archivio-vuoto', text: 'Ancora nessun disegno salvato.' }));
+    else kids.push(barraRicercaArchivio(), h('p', { class: 'c3-aiuto', testid: 'cad-archivio-conta' }), h('div', { class: 'c3-arch', testid: 'cad-archivio-lista' }, righeArchivio(A.righe)));
     return h('section', { class: 'dk-card c3-pagina', testid: 'cad-archivio' }, kids);
   }
   /* ---- scheda «Revisione»: tutte le regole della famiglia, una per riga ---- */
@@ -1080,7 +1186,14 @@
   window.CAD3D = {
     init: function (dip) { D = dip; },
     view: view,
+    /* Per il comando rapido «Dimmi il pezzo»: scrive i dati della famiglia (già confermati dalla card) e genera il pezzo */
+    imposta: function (fid, dati) {
+      if (!FAM[fid]) return false;
+      C.fam = fid; C.dati[fid] = JSON.parse(JSON.stringify(dati || {})); C.gen = null; C.salvataggio = ''; C.fileMsg = ''; C.scheda = 'modella'; C.lato = 'misure';
+      genera(); ridisegna();
+      return !!(C.gen && C.gen.S);
+    },
     /* per i collaudi e per aggiungere famiglie: solo lettura */
-    FAMIGLIE: FAMIGLIE, REGOLE_COMUNI: REGOLE_COMUNI, revisiona: revisiona, dxfSviluppoVassoio: dxfSviluppoVassoio, geomVassoio: geomVassoio, bboxSolido: bboxSolido, vassoioMaglia: vassoioMaglia, leggiLamiera: leggiLamiera, numSp: numSp
+    filtraArchivio: filtraArchivio, uguali: uguali, impronta: impronta, FAMIGLIE: FAMIGLIE, REGOLE_COMUNI: REGOLE_COMUNI, revisiona: revisiona, dxfSviluppoVassoio: dxfSviluppoVassoio, geomVassoio: geomVassoio, bboxSolido: bboxSolido, vassoioMaglia: vassoioMaglia, leggiLamiera: leggiLamiera, numSp: numSp
   };
 })();
