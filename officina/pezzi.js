@@ -49,6 +49,7 @@
         r('rotModo', 'Manca la posizione angolare del primo foro', function (s) { return ok(s.v.gradi) || !!s.v.rotModo; }, function (s) { return s.v.N > 0; }),
         num('N2', 'quanti fori nel secondo giro', function (s) { return s.v.giro2 === 1; }), num('Dc2', 'il diametro della circonferenza del secondo giro', function (s) { return s.v.giro2 === 1; }), num('Df2', 'il diametro dei fori del secondo giro', function (s) { return s.v.giro2 === 1; })], righe: [] },
     disco: { nome: 'Disco', raccordo: false, dati: [num('De', 'il diametro esterno')], righe: [] },
+    discoForato: { nome: 'Disco forato', raccordo: false, dati: [num('De', 'il diametro esterno'), num('Df', 'il diametro dei fori'), num('passo', 'il passo tra i fori (da centro a centro)'), num('bordo', 'il bordo pieno (scrivi 0 se i fori arrivano al bordo)', null, 'zero')], righe: [] },
     fazzoletto: { nome: 'Fazzoletto triangolare', raccordo: false, dati: [num('A', 'il cateto A'), num('B', 'il cateto B'),
       num('d', 'il diametro del foro', function (s) { return ok(s.v.x) || ok(s.v.y); }), num('x', 'la posizione del foro in X', function (s) { return pos(s.v.d) || ok(s.v.y); }, 'zero'), num('y', 'la posizione del foro in Y', function (s) { return pos(s.v.d) || ok(s.v.x); }, 'zero')], righe: [] },
     staffaL: { nome: 'Staffa a L', raccordo: false, dati: [num('A', 'il lato A'), num('B', 'il lato B'), num('W', 'la larghezza della staffa'), num('ang', 'l\'angolo della piega'), scelta('misure', 'se le misure dei lati sono esterne o interne')],

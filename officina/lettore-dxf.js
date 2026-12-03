@@ -1801,6 +1801,41 @@ function pezzoVeloce(modello, v) {
       var mn = Math.min(f.seg[0][0], f.seg[1][0], L - f.seg[0][0], L - f.seg[1][0], f.seg[0][1], f.seg[1][1], H - f.seg[0][1], H - f.seg[1][1]) - f.r;
       f.web = mn;
     });
+  } else if (modello === 'discoForato') {
+    /* Disco forato (03/12/2026): cerchio con tanti fori uguali (anche microfori), a trama sfalsata (60°, come la lamiera forata) o quadrata.
+       Si scrivono Ø esterno, Ø dei fori, passo (da centro a centro) e bordo pieno (lamiera senza fori dal bordo esterno al primo foro).
+       Foro centrale facoltativo, con il suo bordo pieno intorno. Controlli: passo più grande del foro, ponte tra i fori, numero massimo di fori. */
+    var DeF = dato('De', 'il diametro esterno', { pos: true, max: 5000 }), DfF = dato('Df', 'il diametro dei fori', { pos: true });
+    var paF = dato('passo', 'il passo tra i fori (da centro a centro)', { pos: true }), boF = dato('bordo', 'il bordo pieno (dal bordo esterno al primo foro)', { zero: true });
+    var DiF = dato('Di', '', { facolt: true, zero: true }); if (DiF == null) DiF = 0;
+    if (E.length) return out;
+    if (paF <= DfF + 1e-9) { err('passo', 'Il passo (' + F(paF) + ') deve essere più grande del Ø dei fori (' + F(DfF) + '): così i fori si toccano.'); return out; }
+    if (DiF >= DeF) { err('Di', 'Il foro centrale deve essere più piccolo del diametro esterno (' + F(DeF) + ').'); return out; }
+    var ccF = [DeF / 2, DeF / 2], RmaxF = DeF / 2 - boF - DfF / 2, RminF = DiF > 0 ? DiF / 2 + boF + DfF / 2 : -1;
+    if (RmaxF < 0) { err('bordo', 'Il bordo pieno è troppo grande: non resta posto per i fori.'); return out; }
+    var sfal = get('trama') !== 'q', dyF = sfal ? paF * Math.sqrt(3) / 2 : paF, nF = 0, troppi = false;
+    var nRig = Math.ceil(RmaxF / dyF) + 1, nCol = Math.ceil(RmaxF / paF) + 2;
+    for (var jF = -nRig; jF <= nRig && !troppi; jF++) {
+      var yF = jF * dyF, offF = sfal && (jF % 2 !== 0) ? paF / 2 : 0;
+      for (var iF = -nCol; iF <= nCol; iF++) {
+        var xF = iF * paF + offF, rF = Math.hypot(xF, yF);
+        if (rF > RmaxF + 1e-9 || rF < RminF - 1e-9) continue;
+        nF++; if (nF > 3000) { troppi = true; break; }
+        var pF = [ccF[0] + xF, ccF[1] + yF];
+        fori.push({ nome: 'Foro ' + nF, riga: 'passo', tipo: 'tondo', seg: [pF, pF], r: DfF / 2, c: pF, d: DfF, gruppo: true });
+      }
+    }
+    if (troppi) { err('passo', 'Troppi fori (più di 3000): fai più grande il passo o il Ø dei fori, o più grande il bordo pieno.'); return out; }
+    if (!nF) { err('bordo', 'Con queste misure non entra nessun foro: riduci il bordo pieno o il passo.'); return out; }
+    var ponteF = paF - DfF;
+    if (t != null && ponteF < t - 1e-9) W.push('Tra un foro e l\'altro restano ' + F(ponteF) + ' mm, meno dello spessore (' + F(t) + ' mm): la lamiera si scalda e può deformarsi.');
+    if (t != null && DfF < t - 1e-9) W.push('I fori (Ø' + F(DfF) + ') sono più piccoli dello spessore (' + F(t) + ' mm): il laser rischia di non farli bene.');
+    if (DiF > 0) fori.push({ nome: 'Il foro centrale', riga: 'Di', tipo: 'tondo', seg: [ccF, ccF], r: DiF / 2, c: ccF, d: DiF });
+    box = [0, 0, DeF, DeF];
+    cerchi.push([ccF, DeF / 2]);
+    extra.note.push(nF + ' fori Ø' + F(DfF) + ', passo ' + F(paF) + (sfal ? ' a 60° (sfalsati)' : ' a quadrato') + ', bordo pieno ' + F(boF) + ' - tra i fori restano ' + F(ponteF) + ' mm');
+    if (DiF > 0) extra.note.push('Foro centrale Ø' + F(DiF));
+    out.riepilogo = 'Disco forato Ø' + F(DeF) + ' con ' + nF + ' fori Ø' + F(DfF) + (DiF > 0 ? ' e foro centrale Ø' + F(DiF) : '') + '.';
   } else if (modello === 'flangia' || modello === 'disco') {
     var disco = modello === 'disco';
     var De = dato('De', 'il diametro esterno', { pos: true, max: 5000 }), Di = disco ? dato('Di', '', { facolt: true, zero: true }) : dato('Di', 'il diametro del foro centrale (scrivi 0 se non c\'è)', { zero: true });
@@ -1954,9 +1989,10 @@ function pezzoVeloce(modello, v) {
 
   /* ---- controlli sui fori (tutti i modelli) ---- */
   if (fori.length) {
-    var stretti = ['flangia', 'disco', 'base', 'griglia', 'fazzoletto'].indexOf(modello) !== -1;
+    var stretti = ['flangia', 'disco', 'discoForato', 'base', 'griglia', 'fazzoletto'].indexOf(modello) !== -1;
     for (var i = 0; i < fori.length; i++) for (var j = i + 1; j < fori.length; j++) {
       var a = fori[i], b2 = fori[j];
+      if (a.gruppo && b2.gruppo) continue;   /* disco forato: la trama garantisce già la distanza (passo > Ø) */
       if (E.length > 20) break;
       var dd2 = pvDistSS(a.seg[0], a.seg[1], b2.seg[0], b2.seg[1]);
       if (dd2 < a.r + b2.r - 1e-6) err(b2.riga, a.nome + ' e ' + b2.nome.charAt(0).toLowerCase() + b2.nome.slice(1) + ' si sovrappongono.');
@@ -1965,6 +2001,7 @@ function pezzoVeloce(modello, v) {
   }
   if (E.length) return out;
   fori.forEach(function (f) {
+    if (f.gruppo) return;   /* disco forato: un avviso solo per tutti i fori, già scritto sopra */
     if (t != null && f.d < t - 1e-9) W.push(f.nome + ': ' + (f.tipo === 'asola' ? 'larghezza ' : 'Ø ') + F(f.d) + ' è più piccolo dello spessore (' + F(t) + ' mm): il laser rischia di non farlo bene.');
     if (t != null && f.web != null && isFinite(f.web) && f.web < t - 1e-9) W.push(f.nome + ' è troppo vicino al bordo: tra il foro e il bordo restano ' + F(Math.max(0, f.web)) + ' mm, meno dello spessore (' + F(t) + ' mm).');
     if (f.sulla) W.push(f.nome + ' cade sulla piega: la lamiera si deforma. Spostalo: il 3D resta piano.');
