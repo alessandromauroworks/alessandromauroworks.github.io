@@ -1000,7 +1000,7 @@ function pianoPezzi(L, H, n, opz) {
   }
   var a = prova(L, H, false), b = Math.abs(L - H) < 1e-6 ? null : prova(H, L, true);
   var c = [a, b].filter(Boolean).sort(function (x, y) { return (x.fogli - y.fogli) || (x.lungUsata - y.lungUsata); })[0];
-  if (!c) return { ok: false, motivo: 'Il pezzo (' + fmt(L, 2) + ' × ' + fmt(H, 2) + ' mm) con ' + fmt(sp, 2) + ' mm di spazio non entra nel foglio ' + F[0] + ' × ' + F[1] + '.' };
+  if (!c) return { ok: false, motivo: 'Il pezzo (' + fmt(L, 2) + ' × ' + fmt(H, 2) + ' mm) con ' + fmt(sp, 2) + ' mm di spazio non entra nel foglio ' + F[1] + ' × ' + F[0] + '.' };
   var fogli = [];
   for (var k = 0; k < n; k++) {
     var f = Math.floor(k / c.perFoglio), i = k % c.perFoglio, colI = Math.floor(i / c.rig), rigI = i % c.rig;
@@ -1051,7 +1051,7 @@ function verificaDxfPiu(testo, atteso, nAtteso, piano, tol) {
   }
   if (P.length > 1) r(minimo >= piano.spazio - tol, minimo >= piano.spazio - tol ? 'Spazio tra i pezzi: almeno ' + mm(minimo) + ' mm (richiesto ' + mm(piano.spazio) + ')' : 'Due pezzi sono a ' + mm(minimo) + ' mm: meno di ' + mm(piano.spazio));
   var bx = R.box, okF = bx[0] >= piano.spazio - tol && bx[1] >= piano.spazio - tol && bx[2] <= piano.foglio[0] - piano.spazio + tol && bx[3] <= piano.foglio[1] - piano.spazio + tol;
-  r(okF, okF ? 'Tutto dentro il foglio ' + piano.foglio[0] + ' × ' + piano.foglio[1] + ' con ' + mm(piano.spazio) + ' mm dal bordo' : 'Qualcosa esce dal foglio ' + piano.foglio[0] + ' × ' + piano.foglio[1]);
+  r(okF, okF ? 'Tutto dentro il foglio ' + piano.foglio[1] + ' × ' + piano.foglio[0] + ' con ' + mm(piano.spazio) + ' mm dal bordo' : 'Qualcosa esce dal foglio ' + piano.foglio[1] + ' × ' + piano.foglio[0]);
   var fallite = righe.filter(function (x) { return !x.ok; }).map(function (x) { return x.testo; });
   return { ok: !fallite.length, righe: righe, fallite: fallite };
 }
@@ -1068,7 +1068,7 @@ function pianoMisto(lista, opz) {
   lista.forEach(function (r, i) {
     var a = Math.max(r.L, r.H), b = Math.min(r.L, r.H), l = a, h = b, giro = r.L < r.H;
     if (l > F[0] - 2 * sp + 1e-9 || h > F[1] - 2 * sp + 1e-9) { l = b; h = a; giro = !giro; }
-    if (l > F[0] - 2 * sp + 1e-9 || h > F[1] - 2 * sp + 1e-9) { E.push({ i: i, msg: 'Il rettangolo ' + fmt(r.L, 2) + ' × ' + fmt(r.H, 2) + ' non entra nel foglio ' + F[0] + ' × ' + F[1] + ' (con ' + fmt(sp, 2) + ' mm dal bordo).' }); return; }
+    if (l > F[0] - 2 * sp + 1e-9 || h > F[1] - 2 * sp + 1e-9) { E.push({ i: i, msg: 'Il rettangolo ' + fmt(r.L, 2) + ' × ' + fmt(r.H, 2) + ' non entra nel foglio ' + F[1] + ' × ' + F[0] + ' (con ' + fmt(sp, 2) + ' mm dal bordo).' }); return; }
     for (var k = 0; k < r.n; k++) pezzi.push({ riga: i, L: r.L, H: r.H, l: l, h: h, giro: giro });
   });
   if (E.length) return { ok: false, errori: E };
@@ -1129,7 +1129,7 @@ function verificaDxfMisto(testo, piano, i, tol) {
   }
   if (B.length > 1) r(minimo >= piano.spazio - tol, minimo >= piano.spazio - tol ? 'Spazio tra i pezzi: almeno ' + mm(minimo) + ' mm (richiesto ' + mm(piano.spazio) + ')' : 'Due pezzi sono a ' + mm(minimo) + ' mm: meno di ' + mm(piano.spazio));
   var bx = A.box, okF = bx[0] >= piano.spazio - tol && bx[1] >= piano.spazio - tol && bx[2] <= piano.foglio[0] - piano.spazio + tol && bx[3] <= piano.foglio[1] - piano.spazio + tol;
-  r(okF, okF ? 'Tutto dentro il foglio ' + piano.foglio[0] + ' × ' + piano.foglio[1] : 'Qualcosa esce dal foglio ' + piano.foglio[0] + ' × ' + piano.foglio[1]);
+  r(okF, okF ? 'Tutto dentro il foglio ' + piano.foglio[1] + ' × ' + piano.foglio[0] : 'Qualcosa esce dal foglio ' + piano.foglio[1] + ' × ' + piano.foglio[0]);
   var fallite = righe.filter(function (x) { return !x.ok; }).map(function (x) { return x.testo; });
   return { ok: !fallite.length, righe: righe, fallite: fallite };
 }
@@ -1895,7 +1895,7 @@ function pezzoVeloce(modello, v) {
     out.dxf = dxfRettangoliFoglio(PM, 0, RR);
     out.fogliDxf = PM.fogli.map(function (f, i) { return dxfRettangoliFoglio(PM, i, RR); });
     out.misto = { piano: PM, raggio: RR, lista: listaR };
-    extra.note.push(PM.n + (PM.n === 1 ? ' pezzo' : ' pezzi') + ' su ' + PM.fogli.length + (PM.fogli.length === 1 ? ' foglio ' : ' fogli ') + PM.foglio[0] + ' × ' + PM.foglio[1] + ', ' + F(PM.spazio) + ' mm tra i pezzi e dal bordo');
+    extra.note.push(PM.n + (PM.n === 1 ? ' pezzo' : ' pezzi') + ' su ' + PM.fogli.length + (PM.fogli.length === 1 ? ' foglio ' : ' fogli ') + PM.foglio[1] + ' × ' + PM.foglio[0] + ', ' + F(PM.spazio) + ' mm tra i pezzi e dal bordo');
     listaR.forEach(function (r) { extra.note.push(r.n + '× ' + F(r.L) + ' × ' + F(r.H)); });
     if (RR > 0) extra.note.push('Angoli raggiati R' + F(RR));
     out.riepilogo = PM.n + ' rettangoli su ' + PM.fogli.length + (PM.fogli.length === 1 ? ' foglio.' : ' fogli.');
