@@ -379,7 +379,18 @@
   function firma(fid, d) { return fid + '|' + JSON.stringify(d); }
 
   /* ============ Costruzione del pezzo ============ */
-  function genera() {
+  /* CAD interattivo (03/12/2026): mentre scrivi le misure il pezzo si rifà da solo dopo un attimo (3D e 2D),
+     senza perdere il punto dove stai scrivendo e senza spostare la vista. «Genera» resta per chi lo vuole premere. */
+  function programmaVivo() {
+    clearTimeout(C.tVivo);
+    C.tVivo = setTimeout(function () {
+      if (!C.root || !C.root.isConnected || !FAM[C.fam] || aggiornato()) return;
+      if (!revCorrente().genera) return;
+      genera({ vivo: true });
+    }, 350);
+  }
+  function genera(opz) {
+    var vivo = !!(opz && opz.vivo), primo = !(C.gen && C.gen.S);
     var f = FAM[C.fam]; if (!f) return;
     var R = revCorrente(); if (!R.genera) return;
     var c = R.c, out = null, errore = '';
@@ -387,10 +398,11 @@
       if (f.costruisci) out = f.costruisci(c);
       else { var m = f.motore(c); out = D.solidoDaModello(m.modello, m.dati); if (out.errori && out.errori.length) { errore = out.errori[0].msg; out = null; } }
     } catch (e) { errore = 'Il pezzo non si riesce a costruire con queste misure.'; out = null; }
-    if (!out || !out.S) { C.gen = { errore: errore || 'Il pezzo non si riesce a costruire con queste misure.', firma: firma(C.fam, datiFam(C.fam)) }; ridisegna(); return; }
+    if (!out || !out.S) { C.gen = { errore: errore || 'Il pezzo non si riesce a costruire con queste misure.', firma: firma(C.fam, datiFam(C.fam)) }; if (vivo) aggiornaLato(true); else ridisegna(); return; }
     var bb = bboxSolido(out.S), att = f.ingombro(c), cf = confrontaIngombro(att, bb.dim);
     C.gen = { fam: f, c: c, R: R, S: out.S, A: out.A || null, RM: out.R || null, pieghe: out.pieghe || [], bb: bb, atteso: att, cf: cf, firma: firma(C.fam, datiFam(C.fam)), quote: assegnaQuote(f.quote(c), bb), sviluppo: R.sviluppo, vol: volumeSolido(out.S) };
     C.gen.raggio = Math.max(1, Math.hypot(bb.dim[0], bb.dim[1], bb.dim[2]) / 2);
+    if (vivo) { costruisci3D(primo); aggiornaLato(true); return; }
     C.vista = '3d';
     costruisci3D(true);
     ridisegna();
@@ -734,7 +746,7 @@
   }
   function vistaSviluppo() {
     var G = C.gen;
-    if (!G || G.errore) return h('div', { class: 'c3-vuoto', text: 'Premi «Genera» per vedere lo sviluppo piano.' });
+    if (!G || G.errore) return h('div', { class: 'c3-vuoto', text: 'Scrivi le misure: il 2D piano compare da solo.' });
     if (G.fam.id === 'vassoio') return sviluppoVassoio(G.c);
     if (G.A) { try { return h('div', { class: 'c3-svil-w', testid: 'cad-sviluppo' }, [D.disSvg({ A: G.A, sp: G.c.s, materiale: G.c.v.materiale || '', extra: G.RM ? G.RM.extra : null, pieghe: G.pieghe, testid: 'cad-sviluppo-svg' }), h('p', { class: 'c3-svil-n', text: 'Sviluppo ' + (G.sviluppo ? testo2(G.sviluppo) : '') + ' mm. Lo stesso disegno, con i file per il laser, lo fai in Disegno rapido.' })]); } catch (e) {} }
     return h('div', { class: 'c3-vuoto', text: 'Lo sviluppo di questo pezzo non si riesce a disegnare.' });
@@ -769,7 +781,7 @@
   function testa() {
     var schede = [['modella', 'Modellazione'], ['revisione', 'Revisione'], ['archivio', 'Archivio']];
     return h('div', { class: 'c3-testa' }, [
-      h('div', { class: 'c3-schede', role: 'tablist', 'aria-label': 'Sezioni del CAD 3D' }, schede.map(function (s) {
+      h('div', { class: 'c3-schede', role: 'tablist', 'aria-label': 'Sezioni del CAD' }, schede.map(function (s) {
         return h('button', { class: 'c3-scheda', role: 'tab', testid: 'cad-scheda-' + s[0], 'aria-selected': C.scheda === s[0] ? 'true' : 'false', text: s[1], onclick: function () { C.scheda = s[0]; if (s[0] === 'archivio') caricaArchivio(); ridisegna(); } });
       })),
       h('div', { class: 'c3-azioni' }, [
@@ -831,7 +843,7 @@
           var Rv = revCorrente();
           kids.push(h('div', { class: 'c3-avv-box c3-avv-alto', testid: 'cad-cambiate', role: 'status' }, [
             h('strong', { text: Rv.manca.length ? 'Anteprima non valida' : 'Le misure sono cambiate' }),
-            h('span', { text: Rv.manca.length ? 'Mancano: ' + Rv.manca.join(', ') + '. Quello che vedi è il pezzo di prima, senza quote.' : (Rv.genera ? 'Premi «Genera» per rifare il pezzo con le misure nuove. Quello che vedi è il pezzo di prima, senza quote.' : 'Ci sono valori da sistemare (vedi il revisore). Quello che vedi è il pezzo di prima, senza quote.') })
+            h('span', { text: Rv.manca.length ? 'Mancano: ' + Rv.manca.join(', ') + '. Quello che vedi è il pezzo di prima, senza quote.' : (Rv.genera ? 'Aggiorno il pezzo con le misure nuove…' : 'Ci sono valori da sistemare (vedi il revisore). Quello che vedi è il pezzo di prima, senza quote.') })
           ]));
         }
         if (C.v && !C.v.ren) kids.push(h('div', { class: 'c3-vuoto c3-sopra', text: 'Il 3D non si vede su questo dispositivo (manca WebGL). Il revisore e lo sviluppo funzionano lo stesso.' }));
@@ -854,7 +866,7 @@
     var f = FAM[C.fam]; if (!f) return null;
     var tre = C.vista !== 'sviluppo';
     return h('div', { class: 'c3-barra', testid: 'cad-barra' }, [
-      h('div', { class: 'c3-gr' }, [h('span', { class: 'c3-et', text: 'Vista:' }), seg('vista', 'Cosa vedere', [['3d', '3D'], ['sviluppo', 'Sviluppo']], C.vista, function (x) { C.vista = x; ridisegna(); }, 'cad-mostra-')]),
+      h('div', { class: 'c3-gr' }, [h('span', { class: 'c3-et', text: 'Vista:' }), seg('vista', 'Cosa vedere', [['3d', '3D'], ['sviluppo', '2D piano (laser)']], C.vista, function (x) { C.vista = x; ridisegna(); }, 'cad-mostra-')]),
       tre ? h('div', { class: 'c3-gr' }, [h('span', { class: 'c3-et', text: 'Quote:' }), seg('quote', 'Quote sul 3D', [['si', 'Sì'], ['no', 'No']], C.quote ? 'si' : 'no', function (x) { mostraQuote(x === 'si'); }, 'cad-quote-')]) : null,
       tre ? h('div', { class: 'c3-gr c3-viste', role: 'group', 'aria-label': 'Viste del pezzo' }, NOMI_VISTE.map(function (v) { return h('button', { class: 'c3-seg-b c3-v', testid: 'cad-vista-' + v[0], 'data-cad-vista': v[0], 'aria-pressed': C.ultimaVista === v[0] ? 'true' : 'false', text: v[1], onclick: function () { vaiVista(v[0]); } }); })) : null,
       tre ? h('div', { class: 'c3-gr' }, [
@@ -916,8 +928,9 @@
     return h('div', { class: 'c3-campo' + (manca ? ' manca' : ''), testid: 'cad-campo-' + k.id }, [lab, inp, segno, extra, aiuto]);
   }
   /* mentre scrivi: si rifanno solo revisore, proprietà e i segni «obbligatorio» (il cursore resta dov'è) */
-  function aggiornaLato() {
+  function aggiornaLato(daVivo) {
     if (!C.root) return;
+    if (!daVivo) programmaVivo();
     var f = FAM[C.fam]; if (!f) return;
     var d = datiFam(f.id);
     campiDi(f).forEach(function (k) {

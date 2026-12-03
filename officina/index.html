@@ -781,6 +781,11 @@ main.wrap{padding-bottom:calc(74px + 12px + 24px + env(safe-area-inset-bottom,0p
 .pv-card{border:3px solid var(--primary);border-radius:18px;padding:26px 18px;text-align:center;background:var(--primary-soft)}
 .pv-card .muted{margin:0 0 12px}
 .pv-card{container-type:inline-size}
+.urg-chips .btn{min-height:52px;font-size:17px}
+.urg-chips .urg-subito[aria-pressed="true"]{background:#D64545;border-color:#D64545;color:#fff}
+.urg-chips .urg-domani[aria-pressed="true"]{background:#E07B00;border-color:#E07B00;color:#fff}
+.urg-chips .urg-settimana[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.urg-chips .urg-aspetta[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--card)}
 .nf-foto{position:relative}
 .nf-togli{position:absolute;right:6px;bottom:6px;min-height:36px;padding:2px 10px;font-size:15px}
 .nf-altre{display:flex;flex-direction:column;gap:6px;margin:4px 0 10px}
@@ -2514,6 +2519,17 @@ function elementoFoglio(f) {
 }
 
 /* ---- Menu "+" del telefono ---- */
+/* scatto (o scelgo) le foto e apro subito «Nuovo lavoro con foto» */
+function fotoNuovoLavoro() {
+  var inp = document.getElementById('foto-nuovo-menu');
+  if (!inp) {
+    inp = h('input', { type: 'file', accept: 'image/*', multiple: true, id: 'foto-nuovo-menu', class: 'file-nascosto', testid: 'input-foto-menu', 'aria-hidden': 'true', tabindex: '-1' });
+    inp.setAttribute('capture', 'environment');
+    inp.addEventListener('change', function () { var files = Array.prototype.slice.call(inp.files || []); inp.value = ''; if (files.length) { S.nuoveFoto = files; go('nuovo'); } });
+    document.body.append(inp);
+  }
+  inp.click();
+}
 function apriMenuPiu() {
   var prev = document.activeElement;
   function chiudi() { document.removeEventListener('keydown', onKey, true); ov.remove(); if (prev && prev.focus) { try { prev.focus(); } catch (e) {} } }
@@ -2522,11 +2538,13 @@ function apriMenuPiu() {
   var ov = h('div', { class: 'overlay' }, h('div', { class: 'dialog vetro', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Che cosa vuoi aggiungere?' }, [
     h('h2', { text: 'Che cosa vuoi aggiungere?' }),
     h('div', { class: 'menu-piu' }, [
-      voce('Nuovo lavoro', 'nuovo-lavoro', function () { go('nuovo'); }, true),
-      voce('📷 Fotografa un foglio', 'menu-fogli', function () { fgCameraDiretta(); }),
-      voce('📞 Nota veloce', 'menu-nota-veloce', function () { go('nota'); }),
+      /* la cosa di ogni giorno per prima: foto del foglio, dello schizzo o del pezzo → lavoro salvato */
+      voce('📷 Nuovo lavoro con foto', 'menu-nuovo-foto', function () { fotoNuovoLavoro(); }, true),
       voce('🎙 Dimmi il pezzo', 'menu-dimmi-pezzo', function () { dimmiPezzo(); }),
+      voce('📞 Nota veloce', 'menu-nota-veloce', function () { go('nota'); }),
+      voce('Nuovo lavoro senza foto', 'nuovo-lavoro', function () { go('nuovo'); }),
       voce('📐 Pezzo veloce dalla foto', 'menu-pezzo-veloce', function () { apriPvTel(); }),
+      voce('📷 Fotografa un foglio', 'menu-fogli', function () { fgCameraDiretta(); }),
       semplice() ? null : voce('Promemoria', 'menu-promemoria', function () { go('promemoria', { promId: null, promData: isoOggi() }); }),
       h('button', { class: 'btn ghost', text: 'Chiudi', testid: 'menu-chiudi', onclick: chiudi })
     ])
@@ -2556,8 +2574,7 @@ function viewShell() {
         voce('oggi', 'Area di lavoro', 'nav-oggi'),
         voce('lavori', 'Lavori', 'nav-lavori'),
         h('button', { class: 'piu', testid: 'piu-azioni', 'aria-label': 'Aggiungi: nuovo lavoro, nota veloce o promemoria', 'aria-haspopup': 'dialog', onclick: apriMenuPiu }, [icona('piu', 30), h('span', { text: 'Nuovo' })]),
-        voce('fogli', 'Fogli', 'nav-fogli'),
-        voce('preventivi', 'Pre\u00adven\u00adtivi', 'nav-preventivi', 'Preventivi'), /* PREVENTIVI: con 7 voci «Preventivi» a 14 px non entra intera, va a capo con il trattino */
+        /* telefono semplice (03/12/2026): foto, lavori in ordine, urgenza. Fogli e Preventivi si fanno al PC (restano in Impostazioni) */
         semplice() ? null : voce('arrivi', 'Arrivi', 'nav-arrivi'),
         semplice() ? null : voce('calendario', 'Agenda', 'nav-calendario', 'Calendario')
       ]),
@@ -2607,7 +2624,7 @@ function contenutoVista(vista) {
     case 'cartelle': return viewCartelle();
     case 'pvtel': return viewPvTel();
     case 'guida': return viewGuida();
-    case 'cad2d': return h('div', null, viewInCostruzione('cad2d'));
+    case 'cad2d': /* vecchio link: il 2D ora sta dentro il CAD unico */
     case 'cad3d': return window.CAD3D ? CAD3D.view() : h('div', null, viewInCostruzione('cad3d'));
   }
   return null;
@@ -3150,7 +3167,7 @@ function viewFormLavoro(l) {
     dlClienti,
     l ? null : bottoneFoto('📷 Nuovo lavoro con foto', 'foglio-con-foto', 'input-foto-foglio', function (files) { S.nuoveFoto = files; render(); }, 'btn primary blocco grande', true),
     segm,
-    f.cliente.wrap, f.titolo.wrap, f.scadenza.wrap, wrapFasi, f.cartella.wrap, f.note.wrap,
+    f.cliente.wrap, f.titolo.wrap, sceltaUrgenza(f.scadenza.input), f.scadenza.wrap, wrapFasi, f.cartella.wrap, f.note.wrap,
     h('div', { class: 'riga-bottoni' }, [
       salvaBtn,
       h('button', { class: 'btn', text: 'Annulla', onclick: function () { l ? go('scheda', { lavoroId: l.id }) : go(S.baseView || 'lavori'); } })
@@ -3160,6 +3177,19 @@ function viewFormLavoro(l) {
   return { titolo: l ? 'Modifica lavoro' : 'Nuovo lavoro', corpo: form, chiudi: function () { if (l) go('scheda', { lavoroId: l.id }); else go(S.baseView || 'lavori'); } };
 }
 
+/* «Quanto è urgente»: quattro tocchi che scrivono la scadenza (Subito = oggi, Domani, Entro una settimana, Può aspettare = vuota).
+   La data si può sempre cambiare a mano sotto. I lavori si ordinano già per scadenza. */
+function sceltaUrgenza(inp) {
+  function tra(g) { var d = new Date(); d.setDate(d.getDate() + g); return isoDi(d); }
+  var voci = [['subito', 'Subito (oggi)', function () { return tra(0); }], ['domani', 'Entro domani', function () { return tra(1); }], ['settimana', 'Entro una settimana', function () { return tra(7); }], ['aspetta', 'Può aspettare', function () { return ''; }]];
+  function premuto() { var v = inp.value; return v === tra(0) ? 'subito' : v === tra(1) ? 'domani' : v === tra(7) ? 'settimana' : v === '' ? 'aspetta' : ''; }
+  var bott = voci.map(function (x) {
+    return h('button', { type: 'button', class: 'btn dis-chip urg-' + x[0], testid: 'urgenza-' + x[0], 'aria-pressed': premuto() === x[0] ? 'true' : 'false', text: x[1], onclick: function () { inp.value = x[2](); agg(); } });
+  });
+  function agg() { var p = premuto(); bott.forEach(function (b, i) { b.setAttribute('aria-pressed', voci[i][0] === p ? 'true' : 'false'); }); }
+  inp.addEventListener('input', agg); inp.addEventListener('change', agg);
+  return h('div', { class: 'pv-campo urgenza', testid: 'urgenza' }, [h('p', { class: 'pv-et', text: 'Quanto è urgente?' }), h('div', { class: 'dis-chips urg-chips', role: 'group', 'aria-label': 'Quanto è urgente' }, bott)]);
+}
 /* ---- Nuovo lavoro con foto: foglio minimo ---- */
 function viewFormLavoroFoto() {
   var files = S.nuoveFoto || [];
@@ -3168,7 +3198,7 @@ function viewFormLavoroFoto() {
   var f = {
     cliente: campo({ id: 'f-cliente', etichetta: 'Cliente', max: 120, valore: '', testid: 'campo-cliente', lista: 'lista-clienti' }),
     titolo: campo({ id: 'f-titolo', etichetta: 'Cosa è', max: 200, valore: '', testid: 'campo-titolo', aiuto: DETTA }),
-    scadenza: campo({ id: 'f-scadenza', etichetta: 'Scadenza (si può lasciare vuota)', tipo: 'date', valore: '', testid: 'campo-scadenza' })
+    scadenza: campo({ id: 'f-scadenza', etichetta: 'Oppure scegli il giorno', tipo: 'date', valore: '', testid: 'campo-scadenza' })
   };
   var dlClienti = h('datalist', { id: 'lista-clienti' }, nomiClienti().map(function (n) { return h('option', { value: n }); }));
   /* le foto si possono aggiungere una alla volta (non si perde quella di prima) e togliere prima di salvare.
@@ -3212,7 +3242,7 @@ function viewFormLavoroFoto() {
     if (S.fotoErrori) showError('Lavoro salvato, ma non tutte le foto sono state caricate'); else showSaved();
     go('scheda', { lavoroId: id });
   } }, [
-    dlClienti, anteprime, h('div', { class: 'nf-altre' }, [altre, nota]), f.cliente.wrap, f.titolo.wrap, f.scadenza.wrap,
+    dlClienti, anteprime, h('div', { class: 'nf-altre' }, [altre, nota]), f.cliente.wrap, f.titolo.wrap, sceltaUrgenza(f.scadenza.input), f.scadenza.wrap,
     h('div', { class: 'riga-bottoni' }, [
       salvaBtn,
       h('button', { class: 'btn', text: 'Nuovo lavoro senza foto', testid: 'senza-foto', onclick: function () { S.nuoveFoto = null; render(); } }),
@@ -3726,8 +3756,8 @@ function menuDesk() {
   return [
     { id: 'home', t: 'Home', ico: 'casa', tid: 'nav-oggi', viste: ['oggi'], vai: function () { go('oggi'); } },
     { id: 'disegno', t: 'Disegno rapido', ico: 'disegno', tid: 'nav-disegni', viste: ['disegni', 'pvtel'], vai: function () { go('disegni'); } },
-    { id: 'cad2d', t: 'CAD 2D', ico: 'cad2d', tid: 'nav-cad2d', viste: ['cad2d'], presto: true, completo: true, vai: function () { go('cad2d'); } },
-    { id: 'cad3d', t: 'CAD 3D', ico: 'cubo', tid: 'nav-cad3d', viste: ['cad3d'], vai: function () { go('cad3d'); } },   /* CAD 3D: attivo, visibile anche in modalità semplice */
+    /* «CAD 2D» tolto dal menu (03/12/2026): era solo un «presto». Il ritocco 2D arriverà dentro la stessa schermata del CAD, come vista */
+    { id: 'cad3d', t: 'CAD 2D e 3D', ico: 'cubo', tid: 'nav-cad3d', viste: ['cad3d'], vai: function () { go('cad3d'); } },   /* CAD 3D: attivo, visibile anche in modalità semplice */
     { id: 'preventivi', t: 'Preventivi', ico: 'preventivi', tid: 'nav-preventivi', viste: ['preventivi'], vai: function () { go('preventivi'); } },
     { id: 'produzione', t: 'Produzione', ico: 'produzione', tid: 'nav-produzione', viste: ['taglio'], vai: function () { go('taglio'); } },
     { id: 'archivio', t: 'Archivio e Commesse', ico: 'archivio', tid: 'nav-archivio', viste: ['lavori', 'scheda', 'fogli', 'cartelle', 'sospesi'], vai: function () { apriLavori(); } },
@@ -3866,7 +3896,7 @@ function viewShellDesk() {
   var voci = menuDesk();
   var scuro = temaEffettivo() === 'dark', sem = semplice();
   var nAv = sem ? 0 : calcolaAvvisi(false).length;
-  var titoli = { preventivi: 'Preventivi', oggi: 'Home', lavori: 'Archivio e Commesse', scheda: 'Scheda lavoro', sospesi: 'Archivio e Commesse', calendario: 'Calendario', avvisi: 'Comunicazioni', arrivi: 'Comunicazioni', contatti: 'Comunicazioni', taglio: 'Produzione', clienti: 'Clienti', clienteScheda: 'Scheda cliente', impostazioni: 'Impostazioni', fogli: 'Archivio e Commesse', disegni: 'Disegno rapido', cartelle: 'Archivio e Commesse', pvtel: 'Pezzo veloce dalla foto', guida: 'Come funziona', cad2d: 'CAD 2D', cad3d: 'CAD 3D' };
+  var titoli = { preventivi: 'Preventivi', oggi: 'Home', lavori: 'Archivio e Commesse', scheda: 'Scheda lavoro', sospesi: 'Archivio e Commesse', calendario: 'Calendario', avvisi: 'Comunicazioni', arrivi: 'Comunicazioni', contatti: 'Comunicazioni', taglio: 'Produzione', clienti: 'Clienti', clienteScheda: 'Scheda cliente', impostazioni: 'Impostazioni', fogli: 'Archivio e Commesse', disegni: 'Disegno rapido', cartelle: 'Archivio e Commesse', pvtel: 'Pezzo veloce dalla foto', guida: 'Come funziona', cad2d: 'CAD 2D', cad3d: 'CAD 2D e 3D' };
   var guida = guidaBottone('dk-ib'); guida.title = 'Come funziona';
   var barraDx = h('div', { class: 'dk-bar-dx' }, [
     guida,
@@ -4298,7 +4328,7 @@ function viewArea() {
   var daTel = desk ? S.pezziTel.filter(function (r) { return r.stato !== 'fatto'; }) : [];
   var boxTel = daTel.length ? h('section', { class: 'dk-card', testid: 'area-pezzi-tel' }, [h('h2', { text: 'Pezzi preparati dal telefono' }), h('p', { style: 'margin:0 0 10px', text: daTel.length === 1 ? 'C\'è 1 pezzo da fare: l\'hai scritto dal telefono.' : 'Ci sono ' + daTel.length + ' pezzi da fare: li hai scritti dal telefono.' }), h('button', { class: 'btn primary', testid: 'area-pezzi-tel-apri', text: 'Apri i pezzi', onclick: function () { go('disegni'); } })]) : null;
   if (desk) return viewHomeDesk({ ap: ap, tardi: tardi, sosp: sosp, nArr: nArr, cT: cT, cP: cP, dt: dt, dp: dp, boxTel: boxTel, boxConf: boxConf, daFare: daFare, boxSosp: boxSosp, perFase: perFase, boxLav: boxLav, perCliente: perCliente });
-  return [hero, rapidi, tiles, boxAvvisi(), boxConf, daFare, boxSosp, perFase, boxLav, perCliente];
+  return [hero, rapidi, tiles, boxAvvisi(), boxConf, daFare, boxSosp, boxLav];   /* telefono: solo quello che serve ogni giorno */
 }
 
 
@@ -4309,9 +4339,9 @@ function percLavoro(l) {
   var fatte = fasi.filter(function (f) { return faseFatta(l, f); }).length;
   return Math.round(100 * fatte / fasi.length);
 }
-function pillolaStatoHome(f) {
+function pillolaStatoHome(f, l) {
   var tono = !f ? 'ok' : f === 'disegno' ? 'blu' : f === 'consegna' ? 'giallo' : 'verde';
-  return h('span', { class: 'hm-pill ' + tono, testid: 'home-stato', text: f ? nomeFase(f) : testoFine(l) });
+  return h('span', { class: 'hm-pill ' + tono, testid: 'home-stato', text: f ? nomeFase(f) : (l ? testoFine(l) : 'Finito') });
 }
 function orarioArrivo(ts) {
   var d = new Date(ts); if (isNaN(d.getTime())) return '';
@@ -4401,7 +4431,7 @@ function viewHomeDesk(P) {
       return h('button', { class: 'hm-lav', testid: 'home-lavoro', onclick: function () { go('scheda', { lavoroId: l.id }); } }, [
         h('span', { class: 'hm-tile', 'aria-hidden': 'true' }, icona('cubo', 30)),
         h('span', { class: 'hm-lav-t' }, [h('b', { text: l.titolo }), h('span', { class: 'hm-sub' + (ritardoDi(l) ? ' rit' : ''), text: l.cliente + ' · ' + scadRel(l) })]),
-        h('span', { class: 'hm-lav-s' }, [pillolaStatoHome(f), h('span', { class: 'hm-prog' }, [h('span', { class: 'hm-barra', role: 'img', 'aria-label': 'Avanzamento ' + perc + ' per cento' }, h('span', { style: 'width:' + perc + '%' })), h('span', { class: 'hm-perc', text: perc + '%' })])])
+        h('span', { class: 'hm-lav-s' }, [pillolaStatoHome(f, l), h('span', { class: 'hm-prog' }, [h('span', { class: 'hm-barra', role: 'img', 'aria-label': 'Avanzamento ' + perc + ' per cento' }, h('span', { style: 'width:' + perc + '%' })), h('span', { class: 'hm-perc', text: perc + '%' })])])
       ]);
     }) : h('p', { class: 'hm-vuoto', text: 'Nessun lavoro in corso. Quando ne aggiungi uno lo trovi qui.' }),
     ap.length > 3 ? h('button', { class: 'link hm-tutti', testid: 'home-lavori-tutti', text: 'Vedi tutti (' + ap.length + ')', onclick: function () { apriLavori(); } }) : null
@@ -9942,7 +9972,7 @@ function fgApri(arr, idx) {
 /* ============ Aggiunte del 27/11: «Non mi è chiaro», scollega tutto, togli tutto, disegni nel lavoro, foglio di taglio ============ */
 ICONE.nonchiaro = 'M4 5h16v11H11l-5 4v-4H4zM12 8v3M12 13.2h.01';
 S.disLav = [];
-var NOMI_SCHERMATE = { oggi: 'Area di lavoro', lavori: 'Lavori', scheda: 'Scheda lavoro', sospesi: 'In sospeso', calendario: 'Calendario', avvisi: 'Avvisi', arrivi: 'Arrivi', taglio: 'Da tagliare', clienti: 'Clienti', clienteScheda: 'Scheda cliente', contatti: 'Contatti', impostazioni: 'Impostazioni', fogli: 'Fogli', disegni: 'Disegni', cartelle: 'Cartelle', pvtel: 'Pezzo veloce', guida: 'Come funziona', cad2d: 'CAD 2D', cad3d: 'CAD 3D' };
+var NOMI_SCHERMATE = { oggi: 'Area di lavoro', lavori: 'Lavori', scheda: 'Scheda lavoro', sospesi: 'In sospeso', calendario: 'Calendario', avvisi: 'Avvisi', arrivi: 'Arrivi', taglio: 'Da tagliare', clienti: 'Clienti', clienteScheda: 'Scheda cliente', contatti: 'Contatti', impostazioni: 'Impostazioni', fogli: 'Fogli', disegni: 'Disegni', cartelle: 'Cartelle', pvtel: 'Pezzo veloce', guida: 'Come funziona', cad2d: 'CAD 2D', cad3d: 'CAD 2D e 3D' };
 function nomeSchermata() { var b = foglioInfo().base; return NOMI_SCHERMATE[b] || String(b || 'Pannello'); }
 
 /* Finestra semplice (come «conferma», ma con un contenuto a piacere). Si chiude con Esc o toccando fuori. */
