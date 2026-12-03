@@ -1342,7 +1342,9 @@ function cardConsuntivo() {
 
 /* ============ Collegamento con index.html ============ */
 function init(ctx) { C = ctx; h = ctx.h; }
-radice.PREV = { init: init, view: view, bottoneDisegno: bottoneDisegno, motore: M, stato: P, apri: apriPrev, nuovo: nuovoPrev };
+/* dal Disegno rapido: il pezzo dell'anteprima va nel preventivo (ingombro, area, metri di taglio, fori, pieghe, spessore, materiale, quantità) */
+function daPezzo(A, opz) { accoda(M.datiDaAnalisi(A, opz || {})); }
+radice.PREV = { init: init, view: view, bottoneDisegno: bottoneDisegno, motore: M, stato: P, apri: apriPrev, nuovo: nuovoPrev, daPezzo: daPezzo };
 radice.PREV_MOTORE = M;
 if (typeof module !== 'undefined' && module.exports) module.exports = M;
 })(typeof window !== 'undefined' ? window : globalThis);

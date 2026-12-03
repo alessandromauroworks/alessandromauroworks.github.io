@@ -8362,6 +8362,12 @@ function plScaricaFoglio(i) {
   dxfAggiornaBox();
   plEsito(V.ok ? 'Scaricato ' + nome + ': ' + n + ' pezzi pronti per il laser, controllati (misure, fori, almeno ' + disFmt(P.spazio) + ' mm tra i pezzi).' : 'Non l\'ho scaricato: ' + (V.fallite[0] || 'il controllo non torna.'));
 }
+/* il pezzo dell'anteprima nel preventivo, con la quantità scritta (metri di taglio, area, fori e peso li calcola il preventivo) */
+function plMettiPreventivo() {
+  var U = PL.ultimo, pv = pvS(); if (!U || U.rif !== pv || U.modello !== pv.modello) return;
+  if (plBloccaProvv(U, true)) return;
+  PREV.daPezzo(U.A, { nome: String(pv.nome || '').trim() || plNomeBase(), spessore: U.sp, materiale: pv.materiale || '', qta: plQta(), origine: 'pezzo' });
+}
 function plAggiornaAzioni() {
   var e = document.querySelector('[data-testid="pv-live-azioni"]'), U = PL.ultimo;
   if (e && U) e.replaceWith(plAzioni(U));
@@ -8397,7 +8403,8 @@ function plAzioni(U) {
     plBloccoPiu(U),
     h('div', { class: 'pl-azioni' }, [
       h('button', { class: 'btn ' + (conPiu ? '' : 'primary ') + 'dis-grande', testid: 'pv-live-dxf', onclick: function () { plScaricaLaser(); } }, [icona('taglio', 24), conPiu ? 'DXF di un pezzo solo' : 'Scarica DXF per il laser']),
-      h('button', { class: 'btn dis-grande', testid: 'pv-live-3d-scarica', onclick: function () { plScarica3d(); } }, [icona('file', 24), 'Scarica il 3D'])
+      h('button', { class: 'btn dis-grande', testid: 'pv-live-3d-scarica', onclick: function () { plScarica3d(); } }, [icona('file', 24), 'Scarica il 3D']),
+      window.PREV && PREV.daPezzo && !pvTel() ? h('button', { class: 'btn dis-grande', testid: 'pv-live-preventivo', onclick: function () { plMettiPreventivo(); } }, [icona('preventivi', 24), 'Metti nel preventivo']) : null
     ]),
     PL.esito ? h('p', { class: 'dis-esito', role: 'status', testid: 'pv-live-esito', text: PL.esito }) : null,
     dxfBox()
