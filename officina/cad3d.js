@@ -806,7 +806,11 @@
       h('div', { class: 'c3-rap-riga' }, [
         b('cad-rapida-dimmi', 'Scrivi o detta il pezzo', 'es. «piastra 200 per 100, spessore 5, inox, 4 fori da 12»', 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4', function () { if (D.dimmi) D.dimmi(); }, true),
         b('cad-rapida-cerca', 'Ho già fatto un disegno così?', 'cerca per nome, misura, materiale o cliente', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4', function () { C.archivioQ = ''; C.archivioFam = ''; C.scheda = 'archivio'; ridisegna(); setTimeout(function () { var i = C.root && C.root.querySelector('[data-testid="cad-archivio-cerca"]'); if (i) i.focus(); }, 60); }),
-        b('cad-rapida-foto', 'Foto o file del lavoro', 'allega la foto del foglio o del pezzo al lavoro', 'M4 7h3l2-2h6l2 2h3v12H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z', function () { if (D.go) D.go('fogli'); })
+        b('cad-rapida-foto', 'Da foto o da file DXF', 'un DXF si apre già pronto per il laser; una foto si legge e diventa il pezzo', 'M4 7h3l2-2h6l2 2h3v12H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z', function () {
+          var inp = h('input', { type: 'file', accept: 'image/*,.dxf,.dwg', class: 'file-nascosto', testid: 'cad-rapida-file', 'aria-hidden': 'true', tabindex: '-1' });
+          inp.addEventListener('change', function () { var f = inp.files && inp.files[0]; inp.remove(); if (f && D.apriFile) D.apriFile(f); });
+          document.body.append(inp); inp.click();
+        })
       ])
     ]);
   }

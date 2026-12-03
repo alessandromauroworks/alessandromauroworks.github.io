@@ -965,6 +965,97 @@ function dxfLaser(A) {
   return w.chiudi(A.box, lay);
 }
 
+/* ---------------- Più pezzi nello stesso DXF, già disposti sulla lamiera (03/12/2026) ----------------
+   Regola di Alessandro: con «4 pezzi» il file per il laser deve avere 4 pezzi veri, completi, pronti da tagliare,
+   con ALMENO 10 mm di spazio tra un pezzo e l'altro su X e su Y (e dal bordo della lamiera).
+   Metodo: ogni pezzo sta nel suo rettangolo d'ingombro; i rettangoli sono distanziati di «spazio» mm,
+   quindi anche i contorni veri sono distanti almeno «spazio» (di solito di più). Si prova il pezzo dritto e girato
+   di 90° e si sceglie il modo che usa meno fogli e meno lamiera. Se non stanno in un foglio, si fanno più fogli
+   (un file per foglio). Niente rettangolo della lamiera nel file: il laser taglierebbe anche quello. */
+function ruota90(e, L) {
+  /* rotazione di 90° in senso antiorario e poi spostamento: (x, y) -> (H - y, x) con H altezza; qui L = altezza del pezzo */
+  function R(p) { return [L - p[1], p[0]]; }
+  if (e.t === 'L') return { t: 'L', a: R(e.a), b: R(e.b) };
+  if (e.t === 'C') return { t: 'C', c: R(e.c), r: e.r };
+  return { t: 'A', c: R(e.c), r: e.r, p0: R(e.p0), p1: R(e.p1), ccw: e.ccw };
+}
+function sposta(e, dx, dy) {
+  function S(p) { return [p[0] + dx, p[1] + dy]; }
+  if (e.t === 'L') return { t: 'L', a: S(e.a), b: S(e.b) };
+  if (e.t === 'C') return { t: 'C', c: S(e.c), r: e.r };
+  return { t: 'A', c: S(e.c), r: e.r, p0: S(e.p0), p1: S(e.p1), ccw: e.ccw };
+}
+function pianoPezzi(L, H, n, opz) {
+  opz = opz || {};
+  var sp = opz.spazio == null ? 10 : Math.max(10, opz.spazio), F = opz.foglio || [3000, 1500];
+  function prova(l, h, giro) {
+    /* margine dal bordo = sp: si parte da sp e l'ultimo pezzo finisce entro F - sp */
+    var col = Math.floor((F[0] - sp) / (l + sp)), rig = Math.floor((F[1] - sp) / (h + sp));
+    if (col < 1 || rig < 1) return null;
+    var perFoglio = col * rig, fogli = Math.ceil(n / perFoglio);
+    /* sull'ultimo foglio (o sull'unico) si riempiono le righe una alla volta: si usa meno lamiera in lunghezza se si va prima in altezza */
+    var nUlt = n - (fogli - 1) * perFoglio, colUsate = Math.ceil(Math.min(n, perFoglio) / rig);
+    var lungUsata = sp + colUsate * (l + sp);
+    return { l: l, h: h, giro: giro, col: col, rig: rig, perFoglio: perFoglio, fogli: fogli, nUltimo: nUlt, lungUsata: lungUsata };
+  }
+  var a = prova(L, H, false), b = Math.abs(L - H) < 1e-6 ? null : prova(H, L, true);
+  var c = [a, b].filter(Boolean).sort(function (x, y) { return (x.fogli - y.fogli) || (x.lungUsata - y.lungUsata); })[0];
+  if (!c) return { ok: false, motivo: 'Il pezzo (' + fmt(L, 2) + ' × ' + fmt(H, 2) + ' mm) con ' + fmt(sp, 0) + ' mm di spazio non entra nel foglio ' + F[0] + ' × ' + F[1] + '.' };
+  var fogli = [];
+  for (var k = 0; k < n; k++) {
+    var f = Math.floor(k / c.perFoglio), i = k % c.perFoglio, colI = Math.floor(i / c.rig), rigI = i % c.rig;
+    if (!fogli[f]) fogli[f] = [];
+    fogli[f].push([sp + colI * (c.l + sp), sp + rigI * (c.h + sp)]);
+  }
+  return { ok: true, spazio: sp, foglio: F, giro: c.giro, l: c.l, h: c.h, col: c.col, rig: c.rig, perFoglio: c.perFoglio, fogli: fogli };
+}
+/* il DXF di UN foglio: tutti i pezzi di quel foglio, ognuno con fori e pieghe */
+function dxfLaserFoglio(A, piano, iFoglio) {
+  var w = new ScrittoreDxf(), b = A.box, L = b[2] - b[0], H = b[3] - b[1];
+  var bordi = bordiTaglio(A), posti = piano.fogli[iFoglio] || [];
+  function porta(e) { var q = sposta(e, -b[0], -b[1]); return piano.giro ? ruota90(q, H) : q; }
+  posti.forEach(function (o) {
+    bordi.forEach(function (bs) { bs.forEach(function (e) { w.bordo(sposta(porta(e), o[0], o[1]), 'TAGLIO'); }); });
+    A.pieghe.forEach(function (p) { var s = porta({ t: 'L', a: p.a, b: p.b }); s = sposta(s, o[0], o[1]); w.linea(s.a, s.b, 'PIEGA'); });
+  });
+  var ult = posti.reduce(function (m, o) { return [Math.max(m[0], o[0] + piano.l), Math.max(m[1], o[1] + piano.h)]; }, [0, 0]);
+  var lay = [['TAGLIO', 7]]; if (A.pieghe.length) lay.push(['PIEGA', 3]);
+  return w.chiudi([0, 0, ult[0], ult[1]], lay);
+}
+/* controllo del file con più pezzi: lo rileggo e verifico numero di pezzi, misure di ognuno, fori, spazio minimo e che stia nel foglio */
+function verificaDxfPiu(testo, atteso, nAtteso, piano, tol) {
+  tol = tol == null ? 0.01 : tol;
+  var righe = [], R; function r(ok, t) { righe.push({ ok: !!ok, testo: t }); }
+  try { R = analizza(testo, { fattore: 1, pieghe: [] }); } catch (e) { return { ok: false, righe: [], fallite: ['Non riesco a rileggere il file appena creato.'] }; }
+  var mm = function (x) { return fmt(x, 2); };
+  r(R.pezzi.length === nAtteso, R.pezzi.length === nAtteso ? nAtteso + (nAtteso === 1 ? ' pezzo' : ' pezzi') + ' nel file, come richiesto' : 'Nel file ci sono ' + R.pezzi.length + ' pezzi invece di ' + nAtteso);
+  r(!(R.aperti || []).length, !(R.aperti || []).length ? 'Contorni tutti chiusi' : 'Ci sono contorni aperti');
+  var okMis = true, okFori = true, nF = (atteso.fori || []).length;
+  R.pezzi.forEach(function (p) {
+    var bb = p.esterno.box, l = bb[2] - bb[0], h = bb[3] - bb[1];
+    var dritto = Math.abs(l - atteso.L) <= tol && Math.abs(h - atteso.H) <= tol, girato = Math.abs(l - atteso.H) <= tol && Math.abs(h - atteso.L) <= tol;
+    if (!dritto && !girato) okMis = false;
+    if (p.fori.length !== nF) okFori = false;
+    /* i diametri devono essere gli stessi del disegno */
+    var dA = (atteso.fori || []).filter(function (f) { return f.tipo === 'tondo'; }).map(function (f) { return f.d; }).sort(function (x, y) { return x - y; });
+    var dQ = p.fori.filter(function (f) { return f.info && f.info.tipo === 'tondo'; }).map(function (f) { return f.info.d; }).sort(function (x, y) { return x - y; });
+    if (dA.length !== dQ.length || dA.some(function (d, i) { return Math.abs(d - dQ[i]) > tol; })) okFori = false;
+  });
+  r(okMis, okMis ? 'Ogni pezzo misura ' + mm(atteso.L) + ' × ' + mm(atteso.H) + ': uguale al disegno' : 'Un pezzo nel file ha misure diverse dal disegno');
+  r(okFori, okFori ? (nF ? 'Ogni pezzo ha i suoi ' + nF + (nF === 1 ? ' foro' : ' fori') + ' con i diametri giusti' : 'Nessun foro, come nel disegno') : 'I fori di un pezzo non tornano');
+  /* spazio minimo tra i rettangoli dei pezzi (i contorni veri sono dentro, quindi ancora più lontani) */
+  var minimo = Infinity, P = R.pezzi.map(function (p) { return p.esterno.box; });
+  for (var i = 0; i < P.length; i++) for (var j = i + 1; j < P.length; j++) {
+    var dx = Math.max(P[j][0] - P[i][2], P[i][0] - P[j][2]), dy = Math.max(P[j][1] - P[i][3], P[i][1] - P[j][3]);
+    var d = Math.max(dx, dy); if (d < minimo) minimo = d;
+  }
+  if (P.length > 1) r(minimo >= piano.spazio - tol, minimo >= piano.spazio - tol ? 'Spazio tra i pezzi: almeno ' + mm(minimo) + ' mm (richiesto ' + mm(piano.spazio) + ')' : 'Due pezzi sono a ' + mm(minimo) + ' mm: meno di ' + mm(piano.spazio));
+  var bx = R.box, okF = bx[0] >= piano.spazio - tol && bx[1] >= piano.spazio - tol && bx[2] <= piano.foglio[0] - piano.spazio + tol && bx[3] <= piano.foglio[1] - piano.spazio + tol;
+  r(okF, okF ? 'Tutto dentro il foglio ' + piano.foglio[0] + ' × ' + piano.foglio[1] + ' con ' + mm(piano.spazio) + ' mm dal bordo' : 'Qualcosa esce dal foglio ' + piano.foglio[0] + ' × ' + piano.foglio[1]);
+  var fallite = righe.filter(function (x) { return !x.ok; }).map(function (x) { return x.testo; });
+  return { ok: !fallite.length, righe: righe, fallite: fallite };
+}
+
 /* ---------------- Quote (le stesse nell'anteprima e nel DXF quotato) ---------------- */
 function quote(A, opz) {
   opz = opz || {};
@@ -2432,7 +2523,7 @@ function verificaDxf(testo, atteso, tol) {
 }
 
 return {
-  decodifica: decodifica, analizza: analizza, controlli: controlli, dxfLaser: dxfLaser, dxfQuotato: dxfQuotato,
+  decodifica: decodifica, analizza: analizza, controlli: controlli, dxfLaser: dxfLaser, dxfQuotato: dxfQuotato, pianoPezzi: pianoPezzi, dxfLaserFoglio: dxfLaserFoglio, verificaDxfPiu: verificaDxfPiu,
   quote: quote, solido: solido, step: step, iges: iges, ScrittoreDxf: ScrittoreDxf, volumePrisma: volumePrisma, puntiBordi: puntiBordi, bordiTaglio: bordiTaglio,
   letturaTesti: letturaTesti, leggiDati: leggiDati, leggi: leggi, analizzaLettura: analizzaLettura, fattoreSuggerito: fattoreSuggerito, LIMITE_PRIM: LIMITE_PRIM, lettMat: lettMat, lettSp: lettSp, lettPz: lettPz, pezzoVeloce: pezzoVeloce, verificaDxf: verificaDxf, attesoDaAnalisi: attesoDaAnalisi, sviluppo: svSviluppo, svMaglia: svMaglia, svVolume: svVolume, svStriscia: svStriscia, svNormali: svNormali, SV_MODELLI: SV_MODELLI, SV_DENSITA: SV_DENSITA, fmt: fmt, puntiLato: puntiLato, arcoAmpiezza: arcoAmpiezza, puntoArco: puntoArco
 };

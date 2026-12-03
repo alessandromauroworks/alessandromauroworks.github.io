@@ -274,6 +274,24 @@ button.fase-riga{cursor:pointer}
 .tog-c{width:30px;height:30px;border-radius:50%;border:2.5px solid var(--muted);display:flex;align-items:center;justify-content:center;color:#fff;flex:0 0 auto}
 .tog[aria-checked="true"]{border-color:var(--bar)}
 .tog[aria-checked="true"] .tog-c{background:var(--bar);border-color:var(--bar)}
+.imp-box{padding:4px 0}
+.imp-box>*+*{border-top:1px solid var(--sep)}
+.imp-sw{text-align:left;align-items:center}
+.imp-sw-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.imp-sotto{font-size:14px;font-weight:500;color:var(--muted);line-height:1.3}
+.imp-campo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;min-height:56px}
+.imp-campo .sw-testo{font-size:17px;font-weight:600}
+.imp-campo select.pv-in{width:auto;min-width:150px;flex:0 0 auto}
+.imp-campo input.pv-in{width:110px;flex:0 0 auto;text-align:center}
+.imp-campo .imp-sw-t{flex:1}
+.imp-sw .sw-testo{font-size:17px;font-weight:600}
+.imp-qual{padding:12px 16px;display:grid;gap:8px}
+.imp-qual>.sw-testo{margin:0;font-size:17px;font-weight:600}
+.imp-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.imp-seg button{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;border:1.5px solid var(--sep);background:var(--field);color:var(--text);font:inherit;cursor:pointer;min-height:56px}
+.imp-seg button strong{font-size:17px}
+.imp-seg button span{font-size:13px;color:var(--muted)}
+.imp-seg button[aria-checked="true"]{border-color:var(--primary);background:var(--primary-soft)}
 .sw-riga{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:10px 16px;border:0;background:transparent;color:var(--text);font-size:18px;font-weight:500;text-align:left;cursor:pointer}
 .sw-testo{flex:1}
 .sw-knob{position:relative;width:52px;height:32px;border-radius:16px;background:var(--track);flex:0 0 auto;transition:background .2s}
@@ -595,7 +613,8 @@ a.btn{text-decoration:none}
 /* Modalità leggera (computer con grafica semplice): niente sfocature né trasparenze, sfondo che scorre con la pagina (non ridisegnato a ogni scorrimento), animazioni quasi istantanee */
 :root:root:root:root[data-leggera="on"]{--glass:var(--glass-solid);--glass-lite:var(--glass-solid);--glass-strong:var(--glass-solid);--sheen:transparent;--blur:none}
 :root[data-leggera="on"] *{-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
-:root[data-leggera="on"] *,:root[data-leggera="on"] *::before,:root[data-leggera="on"] *::after{transition-duration:.01ms !important;animation-duration:.01ms !important;animation-iteration-count:1 !important;scroll-behavior:auto !important}
+/* Leggera: le piccole transizioni restano (sono leggere e fanno sembrare tutto vivo); si fermano solo le animazioni che girano di continuo */
+:root[data-leggera="on"] *,:root[data-leggera="on"] *::before,:root[data-leggera="on"] *::after{animation-iteration-count:1 !important;scroll-behavior:auto !important}
 
 .dk-tile.blu{background:var(--primary-soft);border-color:var(--primary)}
 .dk-tile.blu .n,.dk-tile.blu .e{color:var(--primary-text)}
@@ -899,7 +918,45 @@ main.wrap{padding-bottom:calc(74px + 12px + 24px + env(safe-area-inset-bottom,0p
 .pl-mancano.ha{color:var(--text);font-weight:700}
 .pl .dis-svg{display:block;width:100%;height:230px}
 .pl-ing{margin:4px 0 8px;font-size:17px}
+.dis-vivo{display:block;max-height:none}
+/* il disegno vivo ha già la sua altezza giusta in pixel: niente altezze fisse che lo rimpiccioliscono */
+:root .pl .dis-svg.dis-vivo.dis-vivo,:root .pvt .dis-svg.dis-vivo.dis-vivo,:root .dis-svg.dis-vivo.dis-vivo{height:auto !important}
+.dis-vivo .v-pezzo{fill:var(--pl-pezzo,rgba(26,86,196,.06));stroke:var(--text);stroke-width:2.2;stroke-linejoin:round}
+.dis-vivo .v-pieghe line{stroke:#2B8A3E;stroke-width:1.6;stroke-dasharray:7 5}
+.dis-vivo .v-pieghe circle{fill:var(--card);stroke:#2B8A3E;stroke-width:1.5}
+.dis-vivo .v-pn{fill:#2B8A3E;font:800 12px var(--font)}
+.dis-vivo .v-centri path{stroke:var(--quota-foro);stroke-width:1;stroke-dasharray:4 2;fill:none}
+.dis-vivo .v-q line{stroke:var(--quota);stroke-width:1.3}
+.dis-vivo .v-q line.v-rich{stroke-width:1;opacity:.75}
+.dis-vivo .v-q line.v-base{stroke-width:1.5}
+.dis-vivo .v-q polygon{fill:var(--quota)}
+.dis-vivo .v-q text{fill:var(--quota);font-family:var(--font);font-weight:800;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.dis-vivo .v-q text.v-ord{font-weight:700}
+.dis-vivo .v-q text.v-foro{fill:var(--quota-foro)}
+.dis-vivo .v-rf line{stroke:var(--quota-foro);stroke-width:1.3}
+.dis-vivo .v-rf circle{fill:var(--quota-foro)}
+.dis-vivo .v-orig{fill:var(--quota)}
+.pl-2d-dis{width:100%}
+.pl-piu{border:1px solid var(--sep);border-radius:14px;padding:12px;margin:0 0 10px;background:var(--card)}
+.pl-piu-t{margin:0 0 10px;font-weight:600;line-height:1.35}
+.pl-piu-fogli{display:grid;gap:12px}
+.pl-piu-foglio{display:grid;gap:8px}
+.pl-foglio{width:100%;max-width:420px;height:auto}
+.pl-foglio .pf-lam{fill:var(--field);stroke:var(--text);stroke-width:1}
+.pl-foglio .pf-pz{fill:var(--quota);fill-opacity:.25;stroke:var(--quota);stroke-width:.8}
 .pl-note{list-style:none;margin:6px 0 0;padding:0;font-size:15px;line-height:1.35;color:var(--quota);font-weight:600}
+.v3-box{position:relative}
+.v3-strato{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.v3-strato line.q{stroke:var(--quota);stroke-width:1.6}
+.v3-strato line.rich{stroke:var(--quota);stroke-width:1;opacity:.7}
+.v3-strato polygon.q{fill:var(--quota)}
+.v3-strato line.qf{stroke:var(--quota-foro);stroke-width:1.6}
+.v3-strato circle.qf{fill:var(--quota-foro)}
+.v3-strato circle.qp{fill:var(--quota)}
+.v3-strato .et rect{fill:var(--card);fill-opacity:.94;stroke:var(--quota);stroke-width:1.4}
+.v3-strato .et text{fill:var(--quota);font-family:var(--font);font-weight:800}
+.v3-strato .et.foro rect{stroke:var(--quota-foro)}
+.v3-strato .et.foro text{fill:var(--quota-foro)}
 .v3-box{border-radius:14px;background:var(--field);border:1px solid var(--sep);overflow:hidden;touch-action:none;cursor:grab}
 .v3-box:active{cursor:grabbing}
 .v3-box canvas{display:block;width:100% !important;height:100% !important}
@@ -2005,7 +2062,8 @@ function applicaTema() {
   var m = document.querySelector('meta[name="theme-color"]');
   if (m) m.setAttribute('content', temaEffettivo() === 'dark' ? '#0B0D12' : '#E9ECF2');
 }
-/* Modalità leggera: per i computer con scheda grafica semplice. Tiene spento il vetro, ferma lo sfondo, toglie le animazioni e alleggerisce il 3D (senza bordi morbidi, risoluzione normale). */
+/* Grafica Leggera: per i computer con scheda grafica semplice. Spegne il vetro sfocato, ferma le animazioni continue e tiene il 3D a risoluzione normale.
+   Testi, quote e disegni restano nitidi come in Completa (regola di Alessandro: leggero non vuol dire brutto). */
 var K_LEGGERA = 'officina_leggera';
 function leggeraAccesa() { return lsGet(K_LEGGERA) === 'on'; }
 function leggeraAuto() { return lsGet('officina_leggera_auto') === '1' && leggeraAccesa(); }
@@ -2019,8 +2077,8 @@ function cambiaLeggera() {
   /* il 3D già aperto si rifà con le impostazioni nuove la prossima volta che lo apri */
   render();
 }
-/* opzioni del 3D: in modalità leggera niente antialias e risoluzione 1 (su una GT 710 è la differenza tra fluido e a scatti) */
-function opzioniRender3D(extra) { var o = { antialias: !leggeraAccesa(), alpha: true, preserveDrawingBuffer: true }; if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; }); return o; }
+/* opzioni del 3D: bordi morbidi sempre (sono la nitidezza del pezzo); in Leggera risoluzione 1, che su una GT 710 è quello che pesa davvero */
+function opzioniRender3D(extra) { var o = { antialias: true, alpha: true, preserveDrawingBuffer: true }; if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; }); return o; }
 function pixelRatio3D() { return leggeraAccesa() ? 1 : Math.min(2, window.devicePixelRatio || 1); }
 function cambiaTema() {
   lsSet(K_TEMA, temaEffettivo() === 'dark' ? 'light' : 'dark');
@@ -3348,54 +3406,65 @@ function viewFormPezzo() {
 }
 
 /* ---- Impostazioni ---- */
+/* ---- Impostazioni (03/12/2026, riordinate): poche sezioni, ogni voce con un nome semplice e un interruttore o un campo.
+   Niente testi tecnici: quello che si apre dal menu (Disegni, CAD) non si ripete qui. ---- */
+function impSwitch(testo, sotto, on, tid, fn) {
+  return h('button', { class: 'sw-riga imp-sw', role: 'switch', 'aria-checked': on ? 'true' : 'false', testid: tid, onclick: fn }, [
+    h('span', { class: 'imp-sw-t' }, [h('span', { class: 'sw-testo', text: testo }), sotto ? h('span', { class: 'imp-sotto', text: sotto }) : null]),
+    h('span', { class: 'sw-knob' }, h('span'))
+  ]);
+}
+function impCampo(etichetta, sotto, input) {
+  return h('div', { class: 'imp-campo' }, [h('span', { class: 'imp-sw-t' }, [h('label', { class: 'sw-testo', for: input.id, text: etichetta }), sotto ? h('span', { class: 'imp-sotto', text: sotto }) : null]), input]);
+}
+function impLink(testo, sotto, tid, fn) {
+  return h('button', { class: 'voce', testid: tid, onclick: fn }, [h('span', { class: 'corpo' }, [h('span', { class: 'cliente', text: testo }), sotto ? h('span', { class: 'titolo muted', text: sotto }) : null]), h('span', { class: 'chev' }, icona('chev', 22))]);
+}
+function impQualita() {
+  var legg = leggeraAccesa();
+  function scegli(on) { if (on === leggeraAccesa()) return; cambiaLeggera(); }
+  return h('div', { class: 'imp-qual' }, [
+    h('p', { class: 'sw-testo', id: 'imp-qual-t', text: 'Grafica' }),
+    h('div', { class: 'imp-seg', role: 'radiogroup', 'aria-labelledby': 'imp-qual-t', testid: 'leggera' }, [
+      h('button', { role: 'radio', 'aria-checked': legg ? 'true' : 'false', testid: 'grafica-leggera', onclick: function () { scegli(true); } }, [h('strong', { text: 'Leggera' }), h('span', { text: 'Per il PC dell\'officina' })]),
+      h('button', { role: 'radio', 'aria-checked': legg ? 'false' : 'true', testid: 'grafica-completa', onclick: function () { scegli(false); } }, [h('strong', { text: 'Completa' }), h('span', { text: 'Vetro ed effetti in più' })])
+    ]),
+    h('p', { class: 'imp-sotto', testid: 'grafica-nota', text: (legg ? 'Testi, quote e disegni restano nitidi come in Completa: si tolgono solo il vetro sfocato e gli effetti pesanti.' : 'Tutti gli effetti accesi. Se il computer va a scatti, scegli Leggera.') + (leggeraAuto() ? ' Accesa da sola: questo computer ha una scheda grafica semplice.' : '') })
+  ]);
+}
 function viewImpostazioni() {
-  var scuro = temaEffettivo() === 'dark';
+  var scuro = temaEffettivo() === 'dark', L = laserImp();
+  var racc = h('input', { type: 'text', id: 'imp-raccordo', inputmode: 'decimal', autocomplete: 'off', class: 'pv-in corto', testid: 'imp-raccordo', 'aria-label': 'Raccordo di base delle piastre in millimetri', value: String(raccordoBase()).replace('.', ','),
+    onchange: function (ev) { var x = parseFloat(String(ev.target.value).replace(',', '.')); if (!isFinite(x) || x < 0 || x > 200) { showError('Scrivi un numero da 0 a 200 (0 = angoli vivi).'); ev.target.value = String(raccordoBase()).replace('.', ','); return; } lsSet(K_RACCORDO, String(x)); showSaved('Raccordo di base: R' + String(x).replace('.', ',') + (x === 0 ? ' (angoli vivi)' : '') + '.'); } });
+  var spazio = h('input', { type: 'text', id: 'imp-spazio', inputmode: 'decimal', autocomplete: 'off', class: 'pv-in corto', testid: 'imp-spazio', 'aria-label': 'Spazio tra i pezzi sul laser in millimetri', value: String(L.spazio).replace('.', ','),
+    onchange: function (ev) { var x = parseFloat(String(ev.target.value).replace(',', '.')); if (!isFinite(x) || x < 10 || x > 100) { showError('Scrivi un numero da 10 a 100: sotto i 10 mm il laser rischia di tagliare un pezzo attaccato all\'altro.'); ev.target.value = String(laserImp().spazio).replace('.', ','); return; } lsSet(K_LASER_SPAZIO, String(x)); showSaved('Spazio tra i pezzi: ' + String(x).replace('.', ',') + ' mm.'); } });
+  var foglio = h('select', { id: 'imp-foglio', class: 'pv-in', testid: 'imp-foglio', onchange: function (ev) { lsSet(K_LASER_FOGLIO, ev.target.value); showSaved('Lamiera: ' + ev.target.value.replace('x', ' × ') + ' mm.'); } },
+    LASER_FOGLI.map(function (f) { var v = f[0] + 'x' + f[1], o = h('option', { value: v, text: f[0] + ' × ' + f[1] }); if (f[0] === L.foglio[0] && f[1] === L.foglio[1]) o.selected = true; return o; }));
   return h('div', { class: 'impostazioni' }, [
     h('h1', { text: 'Impostazioni' }),
-    h('h2', { class: 'sez-titolo', text: 'Funzioni' }),
-    h('div', { class: 'inset' }, h('button', { class: 'sw-riga grande-sw', role: 'switch', 'aria-checked': semplice() ? 'false' : 'true', testid: 'tutte-funzioni',
-      onclick: function () { cambiaSemplice(!semplice()); } },
-      [h('span', { class: 'sw-testo', text: 'Mostra tutte le funzioni' }), h('span', { class: 'sw-knob' }, h('span'))])),
-    h('p', { class: 'muted', style: 'margin:6px 4px 0', text: semplice() ? 'Adesso vedi solo l\'essenziale. Vale su computer e telefono.' : 'Adesso vedi tutto. Vale su computer e telefono.' }),
+    h('h2', { class: 'sez-titolo', text: 'Aspetto' }),
+    h('div', { class: 'inset imp-box' }, [
+      impSwitch('Tema scuro', 'Sfondo scuro, per la sera', scuro, 'tema', cambiaTema),
+      impQualita(),
+      impSwitch('Mostra tutte le funzioni', semplice() ? 'Spento: vedi solo l\'essenziale' : 'Acceso: vedi anche Clienti, Contatti, Cartelle', !semplice(), 'tutte-funzioni', function () { cambiaSemplice(!semplice()); })
+    ]),
+    h('h2', { class: 'sez-titolo', text: 'Disegno e laser' }),
+    h('div', { class: 'inset imp-box' }, [
+      impCampo('Raccordo degli angoli delle piastre (mm)', '0 = angoli vivi', racc),
+      impCampo('Spazio tra i pezzi sul laser (mm)', 'Minimo 10, su X e su Y, anche dal bordo', spazio),
+      impCampo('Lamiera per i pezzi multipli (mm)', 'Dove si dispongono i pezzi quando ne metti più di uno', foglio),
+      impSwitch('Quote sul 3D', 'Le misure scritte sopra il pezzo in 3D', plQuoteOn(), 'imp-quote3d', function () { plMostraQuote(PL.v, !plQuoteOn()); render(); })
+    ]),
     boxInstalla(),
-    h('h2', { class: 'sez-titolo', text: 'Disegni' }),
-    h('div', { class: 'inset' }, h('div', { class: 'voce', style: 'cursor:default' }, [
-      h('span', { class: 'corpo' }, [h('label', { class: 'cliente', for: 'imp-raccordo', text: 'Raccordo di base delle piastre' }), h('span', { class: 'titolo muted', text: 'Raggio degli angoli esterni di ogni piastra nuova (mm). 0 = angoli vivi. Resta su questo dispositivo.' })]),
-      h('input', { type: 'text', id: 'imp-raccordo', inputmode: 'decimal', autocomplete: 'off', class: 'pv-in corto', testid: 'imp-raccordo', 'aria-label': 'Raccordo di base delle piastre in millimetri', value: String(raccordoBase()).replace('.', ','),
-        onchange: function (ev) { var x = parseFloat(String(ev.target.value).replace(',', '.')); if (!isFinite(x) || x < 0 || x > 200) { showError('Scrivi un numero da 0 a 200 (0 = angoli vivi).'); ev.target.value = String(raccordoBase()).replace('.', ','); return; } lsSet(K_RACCORDO, String(x)); showSaved('Raccordo di base: R' + String(x).replace('.', ',') + (x === 0 ? ' (angoli vivi)' : '') + '.'); } })
-    ])),
-    h('div', { class: 'inset' }, h('button', { class: 'voce', testid: 'impostazioni-disegni', onclick: function () { go('disegni'); } }, [
-      h('span', { class: 'corpo' }, [h('span', { class: 'cliente', text: 'Disegni per il laser' }), h('span', { class: 'titolo muted', text: 'Foto del disegno e, dal computer, controllo DXF e 3D' })]),
-      h('span', { class: 'chev' }, icona('chev', 22))
-    ])),
-    h('div', { class: 'inset' }, h('button', { class: 'voce', testid: 'impostazioni-cad3d', onclick: function () { go('cad3d'); } }, [
-      h('span', { class: 'corpo' }, [h('span', { class: 'cliente', text: 'CAD 3D · Dal foglio al 3D' }), h('span', { class: 'titolo muted', text: 'Famiglia del pezzo, misure, revisore e 3D girabile' })]),
-      h('span', { class: 'chev' }, icona('chev', 22))
-    ])),
     semplice() ? null : [
-    h('h2', { class: 'sez-titolo', text: 'Clienti' }),
-    h('div', { class: 'inset' }, h('button', { class: 'voce', testid: 'impostazioni-clienti', onclick: function () { go('clienti'); } }, [
-      h('span', { class: 'corpo' }, [h('span', { class: 'cliente', text: 'Clienti' }), h('span', { class: 'titolo muted', text: 'Nomi e cartelle base dei clienti' })]),
-      h('span', { class: 'chev' }, icona('chev', 22))
-    ])),
-    h('h2', { class: 'sez-titolo', text: 'Contatti' }),
-    h('div', { class: 'inset' }, h('button', { class: 'voce', testid: 'impostazioni-contatti', onclick: function () { go('contatti'); } }, [
-      h('span', { class: 'corpo' }, [h('span', { class: 'cliente', text: 'Contatti di lavoro' }), h('span', { class: 'titolo muted', text: 'Chi ti manda i lavori: chiama o scrivi su WhatsApp' })]),
-      h('span', { class: 'chev' }, icona('chev', 22))
-    ])),
-    h('h2', { class: 'sez-titolo', text: 'Cartelle' }),
-    h('div', { class: 'inset' }, h('button', { class: 'voce', testid: 'impostazioni-cartelle', onclick: function () { go('cartelle'); } }, [
-      h('span', { class: 'corpo' }, [h('span', { class: 'cliente', text: 'Cartelle e disegni del server' }), h('span', { class: 'titolo muted', text: 'Cerca nella cartella Laser: si usa dal computer' })]),
-      h('span', { class: 'chev' }, icona('chev', 22))
-    ]))],
+      h('h2', { class: 'sez-titolo', text: 'Clienti e cartelle' }),
+      h('div', { class: 'inset' }, [
+        impLink('Clienti', 'Nomi e cartella di ogni cliente', 'impostazioni-clienti', function () { go('clienti'); }),
+        impLink('Contatti di lavoro', 'Chi ti manda i lavori', 'impostazioni-contatti', function () { go('contatti'); }),
+        impLink('Cartella Laser', 'Collega la cartella dei disegni (dal computer)', 'impostazioni-cartelle', function () { go('cartelle'); })
+      ])],
     h('h2', { class: 'sez-titolo', text: 'Copia di sicurezza' }),
-    h('div', { class: 'inset' }, h('button', { class: 'voce', testid: 'scarica-csv', onclick: scaricaCsv }, [
-      h('span', { class: 'corpo' }, [h('span', { class: 'cliente', text: 'Scarica tutti i miei lavori (Excel)' }), h('span', { class: 'titolo muted', text: 'Un file che si apre con doppio clic. Le foto non ci sono.' })]),
-      h('span', { class: 'chev' }, icona('chev', 22))
-    ])),
-    h('h2', { class: 'sez-titolo', text: 'Colori' }),
-    h('div', { class: 'inset' }, h('button', { class: 'voce', testid: 'tema', onclick: cambiaTema }, h('span', { class: 'corpo', text: scuro ? '☀ Passa al tema chiaro' : '☾ Passa al tema scuro' }))),
-    h('div', { class: 'inset' }, h('button', { class: 'voce', testid: 'leggera', onclick: cambiaLeggera }, h('span', { class: 'corpo', text: leggeraAccesa() ? '⚡ Spegni la modalità leggera' + (leggeraAuto() ? ' (accesa da sola: scheda grafica semplice)' : '') : '⚡ Accendi la modalità leggera (per computer lenti)' }))),
+    h('div', { class: 'inset' }, impLink('Scarica tutti i lavori (Excel)', 'Le foto non ci sono', 'scarica-csv', scaricaCsv)),
     boxSicurezza(),
     h('div', { class: 'esci-zona' }, [
       h('p', { class: 'muted', text: 'Se scolleghi questo dispositivo, per rientrare serve il codice.' }),
@@ -6050,6 +6119,171 @@ function disSvg(c) {
   return svg;
 }
 
+/* ============ Anteprima 2D «Così viene il pezzo» (03/12/2026, rifatta) ============
+   Disegnata in pixel veri, non in millimetri: i testi restano sempre della stessa grandezza (15 px le quote, 13 px le posizioni),
+   qualunque sia il pezzo, e non si toccano. Come un disegno tecnico vero:
+   - quote d'ingombro L e H fuori dal pezzo, sulla seconda riga;
+   - posizioni dei fori come quote progressive dall'angolo in basso a sinistra (0), sulla prima riga;
+   - fori raggruppati per misura in una colonna a destra («4× Ø12»), con la linea di richiamo;
+   - pieghe tratteggiate con il numero, il dettaglio va nelle note sotto.
+   Serve solo per guardare: il DXF per il laser non cambia (usa sempre DIS.quote). Gli sviluppi con quote speciali (cono, cilindro…)
+   restano sul disegno di prima. */
+function disVivoAdatto(c) { var ex = c.extra || {}; return !((ex.quoteLin && ex.quoteLin.length) || (ex.scritte && ex.scritte.length)); }
+function disSvgVivo(c, W) {
+  var A = c.A, NS = 'http://www.w3.org/2000/svg', F = disFmt;
+  function el(t, at, kids) { var e = document.createElementNS(NS, t); Object.keys(at || {}).forEach(function (k) { if (at[k] != null) e.setAttribute(k, at[k]); }); (kids || []).forEach(function (k) { e.append(k); }); return e; }
+  function txt(s, at) { var e = el('text', at); e.textContent = s; return e; }
+  var b = A.box, L = b[2] - b[0], H = b[3] - b[1];
+  if (!(L > 0) || !(H > 0)) return null;
+  var ex = c.extra || {}, PIE = c.pieghe || [];
+  var tel = W < 520, FQ = tel ? 15 : 16, FO = tel ? 13 : 14, RIGA = FQ + 14, FRE = 8;
+  var esterno = A.pezzi.length === 1 ? A.pezzi[0].esterno : null;
+  var tondo = !!(esterno && esterno.bs && esterno.bs.length === 1 && esterno.bs[0].t === 'C');
+  /* fori */
+  var fori = [];
+  A.pezzi.forEach(function (p) { p.fori.forEach(function (f) { if (f.info && f.info.c) fori.push(f.info); }); });
+  function etFo(i) { return i.tipo === 'tondo' ? 'Ø' + F(i.d) : i.tipo === 'asola' ? 'Asola ' + F(i.larghezza) + '×' + F(i.lunghezza) : 'Foro ' + F(i.l) + '×' + F(i.h); }
+  var gruppi = [], perEt = {};
+  fori.forEach(function (i) { var k = etFo(i); if (!perEt[k]) { perEt[k] = { et: k, lista: [] }; gruppi.push(perEt[k]); } perEt[k].lista.push(i); });
+  /* quote progressive: solo per i pezzi non tondi e se non sono troppe (la griglia ha la sua nota) */
+  function unici(vs) { var o = []; vs.forEach(function (v) { v = Math.round(v * 100) / 100; if (o.indexOf(v) === -1) o.push(v); }); return o.sort(function (a, b) { return a - b; }); }
+  var xs = tondo ? [] : unici(fori.map(function (i) { return i.c[0] - b[0]; })), ys = tondo ? [] : unici(fori.map(function (i) { return i.c[1] - b[1]; }));
+  if (xs.length > 8) xs = []; if (ys.length > 8) ys = [];
+  var conOrd = xs.length > 0 || ys.length > 0;
+  /* scritte dei richiami fori: larghezza stimata */
+  function larg(s, fs) { return String(s).length * fs * 0.58; }
+  var etRich = gruppi.map(function (g) { return (g.lista.length > 1 ? g.lista.length + '× ' : '') + g.et; });
+  var mR = etRich.length ? Math.max.apply(null, etRich.map(function (s) { return larg(s, FO + 1); })) + 34 : 14;
+  var nwX = xs.length ? Math.max.apply(null, xs.concat([0]).map(function (v) { return larg(F(v), FO); })) : 0;
+  var nwY = ys.length ? Math.max.apply(null, ys.concat([0]).map(function (v) { return larg(F(v), FO); })) : 0;
+  /* lato sinistro: linea delle posizioni Y a 16 px, numeri, poi la quota H (testo girato a sinistra della linea) */
+  var dxH = ys.length ? 16 + 8 + nwY + 16 : 24, mL = tondo ? 14 : dxH + 5 + FQ + 8;
+  /* sotto: linea delle posizioni X a 16 px, numeri in verticale, poi la quota L (testo sopra la linea) */
+  var dyL = (xs.length ? 16 + 10 + nwX + 14 : 18) + FQ, mB = dyL + 12;
+  var lati = ex.lati || [], mT = 14 + (lati.length ? FQ + 12 : 0);
+  var Hmax = tel ? 300 : 340;
+  var s = Math.min((W - mL - mR) / L, (Hmax - mT - mB) / H);
+  if (!(s > 0)) s = 1;
+  var w = L * s, hh = H * s, Wt = Math.max(W, mL + w + mR), Ht = mT + hh + mB;
+  var ox = mL + Math.max(0, (W - mL - mR - w) / 2), oy = mT + hh;   /* (ox, oy) = angolo in basso a sinistra del pezzo, in pixel */
+  function P(x, y) { return [ox + (x - b[0]) * s, oy - (y - b[1]) * s]; }
+  var svg = el('svg', { class: 'dis-svg dis-vivo', viewBox: '0 0 ' + Wt.toFixed(1) + ' ' + Ht.toFixed(1), width: '100%', role: 'img', 'aria-label': 'Disegno del pezzo: ' + F(L) + ' per ' + F(H) + ' millimetri', 'data-testid': c.testid || 'dis-anteprima', preserveAspectRatio: 'xMidYMid meet' });
+  /* pezzo: riempito, con i fori vuoti (stesso percorso, regola pari-dispari) */
+  var d = [];
+  DIS.bordiTaglio(A).forEach(function (bs) {
+    bs.forEach(function (e) {
+      if (e.t === 'C') { var c0 = P(e.c[0], e.c[1]), r = e.r * s; d.push('M' + (c0[0] + r).toFixed(2) + ' ' + c0[1].toFixed(2) + 'A' + r.toFixed(2) + ' ' + r.toFixed(2) + ' 0 1 0 ' + (c0[0] - r).toFixed(2) + ' ' + c0[1].toFixed(2) + 'A' + r.toFixed(2) + ' ' + r.toFixed(2) + ' 0 1 0 ' + (c0[0] + r).toFixed(2) + ' ' + c0[1].toFixed(2) + 'Z'); return; }
+      var a = P.apply(null, e.t === 'L' ? e.a : e.p0), z = P.apply(null, e.t === 'L' ? e.b : e.p1);
+      d.push('M' + a[0].toFixed(2) + ' ' + a[1].toFixed(2));
+      if (e.t === 'L') d.push('L' + z[0].toFixed(2) + ' ' + z[1].toFixed(2));
+      else {
+        var g0 = Math.atan2(e.p0[1] - e.c[1], e.p0[0] - e.c[0]), g1 = Math.atan2(e.p1[1] - e.c[1], e.p1[0] - e.c[0]);
+        var amp = e.ccw ? (g1 - g0) : (g0 - g1); while (amp <= 0) amp += 2 * Math.PI;
+        /* l'asse Y in pixel va in giù: il verso dell'arco si inverte */
+        d.push('A' + (e.r * s).toFixed(2) + ' ' + (e.r * s).toFixed(2) + ' 0 ' + (amp > Math.PI ? 1 : 0) + ' ' + (e.ccw ? 0 : 1) + ' ' + z[0].toFixed(2) + ' ' + z[1].toFixed(2));
+      }
+    });
+  });
+  svg.append(el('path', { class: 'v-pezzo', d: d.join(''), 'fill-rule': 'evenodd' }));
+  /* pieghe */
+  var gp = el('g', { class: 'v-pieghe' });
+  PIE.forEach(function (pg, i) {
+    var a = P(pg.a[0], pg.a[1]), z = P(pg.b[0], pg.b[1]);
+    gp.append(el('line', { x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: z[0].toFixed(1), y2: z[1].toFixed(1) }));
+    if (ex.etichettePieghe) return;
+    var m = [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2];
+    gp.append(el('circle', { cx: m[0].toFixed(1), cy: m[1].toFixed(1), r: 10 }));
+    gp.append(txt(String(i + 1), { x: m[0].toFixed(1), y: (m[1] + 4.5).toFixed(1), 'text-anchor': 'middle', class: 'v-pn' }));
+  });
+  svg.append(gp);
+  /* croci di centro dei fori tondi */
+  var gc = el('g', { class: 'v-centri' });
+  fori.forEach(function (i) { if (i.tipo !== 'tondo') return; var c0 = P(i.c[0], i.c[1]), k = Math.max(5, Math.min(i.d / 2 * s + 4, 12)); gc.append(el('path', { d: 'M' + (c0[0] - k) + ' ' + c0[1] + 'H' + (c0[0] + k) + 'M' + c0[0] + ' ' + (c0[1] - k) + 'V' + (c0[1] + k) })); });
+  svg.append(gc);
+  var gq = el('g', { class: 'v-q' });
+  function freccia(px, py, dx, dy) { var n = [-dy, dx]; gq.append(el('polygon', { points: [[px, py], [px - dx * FRE + n[0] * FRE * 0.35, py - dy * FRE + n[1] * FRE * 0.35], [px - dx * FRE - n[0] * FRE * 0.35, py - dy * FRE - n[1] * FRE * 0.35]].map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ') })); }
+  function linea(x1, y1, x2, y2, cl) { gq.append(el('line', { x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1), class: cl || null })); }
+  function scritta(s2, x, y, fs, opz) { opz = opz || {}; var at = { x: x.toFixed(1), y: y.toFixed(1), 'font-size': fs, 'text-anchor': opz.anc || 'middle', 'data-testo-quota': '1', class: opz.cl || null }; if (opz.rot) at.transform = 'rotate(-90 ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')'; var t = txt(s2, at); if (opz.foro) t.setAttribute('data-foro', '1'); gq.append(t); return t; }
+  /* quota orizzontale da x1 a x2 (pixel) sulla riga y, con le linee di richiamo dal bordo yb */
+  function quotaO(x1, x2, y, yb, testo) {
+    linea(x1, yb + 4, x1, y + 5); linea(x2, yb + 4, x2, y + 5); linea(x1, y, x2, y);
+    var dentro = x2 - x1 > larg(testo, FQ) + 2 * FRE + 6;
+    if (x2 - x1 > 2 * FRE + 2) { freccia(x1, y, -1, 0); freccia(x2, y, 1, 0); }
+    scritta(testo, dentro ? (x1 + x2) / 2 : x2 + 6, y - 5, FQ, { anc: dentro ? 'middle' : 'start' });
+  }
+  function quotaV(y1, y2, x, xb, testo) {
+    linea(xb - 4, y1, x - 5, y1); linea(xb - 4, y2, x - 5, y2); linea(x, y1, x, y2);
+    var dentro = Math.abs(y2 - y1) > larg(testo, FQ) + 2 * FRE + 6;
+    if (Math.abs(y2 - y1) > 2 * FRE + 2) { freccia(x, y1, 0, 1); freccia(x, y2, 0, -1); }
+    scritta(testo, x - 5, dentro ? (y1 + y2) / 2 : y2 - 6, FQ, { rot: true, anc: dentro ? 'middle' : 'start' });
+  }
+  /* quote progressive: una linea di base, un segno per ogni posizione, il numero in verticale (si spostano se troppo vicini) */
+  function progressiveX(vals, y, yb) {
+    var ultimo = -1e9;
+    linea(ox, y, ox + Math.max.apply(null, vals.concat([0])) * s, y, 'v-base');
+    [0].concat(vals.filter(function (v) { return v > 0.005; })).forEach(function (v) {
+      var x = ox + v * s, tx = Math.max(x, ultimo + FO + 3); ultimo = tx;
+      linea(x, yb + 4, x, y + 4, 'v-rich');
+      if (Math.abs(tx - x) > 0.5) linea(x, y, tx, y + 6, 'v-rich');
+      scritta(F(v), tx + FO * 0.35, y + 10, FO, { rot: true, anc: 'end', cl: 'v-ord' });
+    });
+  }
+  function progressiveY(vals, x, xb) {
+    var ultimo = 1e9;
+    linea(x, oy, x, oy - Math.max.apply(null, vals.concat([0])) * s, 'v-base');
+    [0].concat(vals.filter(function (v) { return v > 0.005; })).forEach(function (v) {
+      var y = oy - v * s, ty = Math.min(y, ultimo - FO - 3); ultimo = ty;
+      linea(xb - 4, y, x - 4, y, 'v-rich');
+      if (Math.abs(ty - y) > 0.5) linea(x, y, x - 6, ty, 'v-rich');
+      scritta(F(v), x - 8, ty + FO * 0.35, FO, { anc: 'end', cl: 'v-ord' });
+    });
+  }
+  if (xs.length) progressiveX(xs, oy + 16, oy);
+  if (ys.length) progressiveY(ys, ox - 16, ox);
+  if (tondo) quotaO(ox, ox + w, oy + dyL, oy - hh / 2, 'Ø ' + F(L));
+  else { quotaO(ox, ox + w, oy + dyL, oy, F(L)); quotaV(oy, oy - hh, ox - dxH, ox, F(H)); }
+  /* lati delle staffe (misure esterne) sopra il pezzo */
+  lati.forEach(function (l) { var x = ox + (l.x0 + l.x1) / 2 * s; scritta(l.s, x, mT - 4, FQ - 1, {}); });
+  /* richiami dei fori: una scritta per ogni misura, nella colonna a destra, alla stessa altezza del foro (se possibile) */
+  if (gruppi.length) {
+    var colX = ox + w + 22, posti = [];
+    gruppi.forEach(function (g, gi) {
+      /* il foro del gruppo più a destra e più in alto: la linea è più corta */
+      var f = g.lista.slice().sort(function (a, b2) { return (b2.c[0] - a.c[0]) || (b2.c[1] - a.c[1]); })[0];
+      var c0 = P(f.c[0], f.c[1]); posti.push({ g: g, f: f, c0: c0, y: c0[1], et: etRich[gi] });
+    });
+    posti.sort(function (a, b2) { return a.y - b2.y; });
+    var gap = FO + 10;
+    posti.forEach(function (q, i) { if (i && q.y < posti[i - 1].y + gap) q.y = posti[i - 1].y + gap; });
+    var fuori = posti.length ? posti[posti.length - 1].y - (Ht - 8) : 0;
+    if (fuori > 0) posti.forEach(function (q) { q.y -= fuori; });
+    posti.forEach(function (q) {
+      var r = q.f.tipo === 'tondo' ? q.f.d / 2 * s : 0, ang = Math.atan2(q.y - q.c0[1], colX - q.c0[0]);
+      var bordo = [q.c0[0] + Math.cos(ang) * r, q.c0[1] + Math.sin(ang) * r];
+      var gl = el('g', { class: 'v-rf' });
+      gl.append(el('line', { x1: bordo[0].toFixed(1), y1: bordo[1].toFixed(1), x2: (colX - 4).toFixed(1), y2: q.y.toFixed(1) }));
+      gl.append(el('circle', { cx: bordo[0].toFixed(1), cy: bordo[1].toFixed(1), r: 2.6 }));
+      gq.append(gl);
+      scritta(q.et, colX, q.y + FO * 0.36, FO + 1, { anc: 'start', foro: true, cl: 'v-foro' });
+    });
+  }
+  /* origine: 0 delle posizioni */
+  if (conOrd) gq.append(el('circle', { class: 'v-orig', cx: ox.toFixed(1), cy: oy.toFixed(1), r: 3.5 }));
+  svg.append(gq);
+  return svg;
+}
+/* note sotto il disegno vivo: le stesse del disegno di sempre, più i dettagli delle pieghe */
+function disNoteVivo(c, conOrd) {
+  var ex = c.extra || {}, out = [];
+  var n1 = [];
+  if (c.sp) n1.push('Sp. ' + disFmt(c.sp) + ' mm'); if (c.materiale) n1.push(c.materiale); n1.push('Quote in mm');
+  out.push(n1.join(' · '));
+  if (conOrd) out.push('Posizioni dei fori misurate dall\'angolo in basso a sinistra (0)');
+  (ex.note || []).forEach(function (s) { out.push(s); });
+  if (!ex.etichettePieghe) (c.pieghe || []).forEach(function (pg, i) { out.push('Piega ' + (i + 1) + ': ' + DIS.fmt(pg.angolo, 1) + '° ' + (pg.verso === 'giu' ? 'giù' : 'su') + ' · R' + DIS.fmt(pg.raggio, 2)); });
+  return out;
+}
+
 /* ---- Scaricare e salvare ---- */
 /* ---- Controllo del DXF a OGNI esportazione: rileggo il file appena fatto con lo stesso motore e lo confronto con le misure
    confermate (tolleranza 0,01 mm). Se qualcosa non torna il file NON si scarica e si dice in rosso cosa non corrisponde. ---- */
@@ -7138,7 +7372,7 @@ function disPassoPv() {
         erSp ? h('p', { class: 'pv-err', role: 'alert', testid: 'pv-err-sp', text: erSp }) : null]),
       h('div', { class: 'pv-campo' }, [h('label', { class: 'pv-et', for: 'pv-materiale', text: 'Materiale' }), sel, h('p', { class: 'pv-aiuto', text: 'Va scritto nel file con quote.' })]),
       h('div', { class: 'pv-campo' }, [h('label', { class: 'pv-et', for: 'pv-qta', text: 'Quantità (quanti pezzi)' }),
-        h('input', { type: 'text', id: 'pv-qta', inputmode: 'numeric', autocomplete: 'off', class: 'pv-in corto', testid: 'pv-qta', 'aria-label': 'Quantità: quanti pezzi', value: pv.qta == null ? '' : pv.qta, oninput: function (ev) { pv.qta = ev.target.value; } }),
+        h('input', { type: 'text', id: 'pv-qta', inputmode: 'numeric', autocomplete: 'off', class: 'pv-in corto', testid: 'pv-qta', 'aria-label': 'Quantità: quanti pezzi', value: pv.qta == null ? '' : pv.qta, oninput: function (ev) { pv.qta = ev.target.value; plAggiornaAzioni(); } }),
         h('p', { class: 'pv-aiuto', text: 'Quanti pezzi uguali servono.' })]),
       h('div', { class: 'pv-campo' + (erNome ? ' errore' : ''), 'data-campo': 'nome', 'data-err': erNome ? '1' : null }, [
         h('label', { class: 'pv-et', for: 'pv-nome', text: 'Nome del pezzo' }),
@@ -7567,68 +7801,134 @@ function v3SvuotaQuote(v) {
 }
 var K_PV_QUOTE = 'officina_pv_quote3d', K_PV_FORMATO = 'officina_pv_formato3d';
 function plQuoteOn() { return lsGet(K_PV_QUOTE) !== '0'; }
-function v3Scritta(T, testo, alt, scuro) {
-  var cv = document.createElement('canvas'), ctx = cv.getContext('2d'), px = 64;
-  ctx.font = '800 ' + (px * 0.62) + 'px sans-serif';
-  var w = Math.ceil(ctx.measureText(testo).width) + 40;
-  cv.width = w; cv.height = px;
-  ctx.font = '800 ' + (px * 0.62) + 'px sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-  ctx.fillStyle = scuro ? 'rgba(20,24,32,0.94)' : 'rgba(255,255,255,0.95)'; ctx.strokeStyle = scuro ? '#ffa94d' : '#d9480f'; ctx.lineWidth = 4;
-  var r = 14; ctx.beginPath(); ctx.moveTo(r, 2); ctx.lineTo(w - r, 2); ctx.quadraticCurveTo(w - 2, 2, w - 2, r); ctx.lineTo(w - 2, px - r); ctx.quadraticCurveTo(w - 2, px - 2, w - r, px - 2); ctx.lineTo(r, px - 2); ctx.quadraticCurveTo(2, px - 2, 2, px - r); ctx.lineTo(2, r); ctx.quadraticCurveTo(2, 2, r, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = scuro ? '#ffd8a8' : '#111'; ctx.fillText(testo, w / 2, px / 2 + 2);
-  var tex = new T.CanvasTexture(cv);
-  var sp = new T.Sprite(new T.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true }));
-  sp.scale.set(alt * w / px, alt, 1); sp.renderOrder = 1000; sp.userData.quota = 'scritta';
-  return sp;
-}
-/* quote principali del pezzo: lunghezza, larghezza (o altezza), spessore e Ø dei fori */
+/* quote principali del pezzo (03/12/2026, rifatte): non sono più disegnate DENTRO la scena 3D (linee di 1 px e scritte che
+   rimpicciolivano con lo zoom), ma in uno strato sopra il 3D, in pixel veri: linee nette, frecce piene, scritte sempre di 15 px
+   che non si sovrappongono. Si ricalcolano a ogni movimento della camera (poche decine di punti: leggero anche su una GT 710).
+   Qui si prepara solo l'elenco (in coordinate del pezzo); il disegno lo fa v3StratoQuote. */
 function plCostruisciQuote(v, U) {
   var T = v.T; if (!v.gQuote) { v.gQuote = new T.Group(); v.scena.add(v.gQuote); }
   v3SvuotaQuote(v);
-  if (!U || !U.S || (!(U.S.prismi && U.S.prismi.length) && !U.S.quote3d)) return;
-  var scuro = temaEffettivo() === 'dark', col = scuro ? 0xffa94d : 0xd9480f, g = v.gQuote;
-  var bb = new T.Box3().setFromObject(v.gruppo), u = v.raggio, alt = u * 0.15, off = u * 0.19, tk = u * 0.06;
-  var mat = new T.LineBasicMaterial({ color: col, depthTest: false, depthWrite: false, transparent: true });
-  function V(a) { return new T.Vector3(a[0], a[1], a[2]); }
-  function linea(a, b) { var gm = new T.BufferGeometry().setFromPoints([V(a), V(b)]); var l = new T.Line(gm, mat); l.renderOrder = 999; l.userData.quota = 'linea'; g.add(l); return l; }
-  function scritta(testo, p) { var sp = v3Scritta(T, testo, alt, scuro); sp.position.set(p[0], p[1], p[2]); g.add(sp); }
-  function quota(a, b, dir, testo) {
-    var a2 = [a[0] + dir[0] * off, a[1] + dir[1] * off, a[2] + dir[2] * off], b2 = [b[0] + dir[0] * off, b[1] + dir[1] * off, b[2] + dir[2] * off];
-    linea(a, a2); linea(b, b2); linea(a2, b2);
-    var d = [b2[0] - a2[0], b2[1] - a2[1], b2[2] - a2[2]], l = Math.hypot(d[0], d[1], d[2]) || 1, e = [d[0] / l * tk, d[1] / l * tk, d[2] / l * tk];
-    [a2, b2].forEach(function (p, i) { var sg = i ? -1 : 1; linea(p, [p[0] + e[0] * sg + dir[0] * tk * 0.6, p[1] + e[1] * sg + dir[1] * tk * 0.6, p[2] + e[2] * sg + dir[2] * tk * 0.6]); linea(p, [p[0] + e[0] * sg - dir[0] * tk * 0.6, p[1] + e[1] * sg - dir[1] * tk * 0.6, p[2] + e[2] * sg - dir[2] * tk * 0.6]); });
-    scritta(testo, [(a2[0] + b2[0]) / 2 + dir[0] * alt * 0.7, (a2[1] + b2[1]) / 2 + dir[1] * alt * 0.7, (a2[2] + b2[2]) / 2 + dir[2] * alt * 0.7]);
-  }
-  if (U.S.quote3d) { U.S.quote3d.forEach(function (q) { quota(q.a, q.b, q.dir, q.testo); }); g.visible = plQuoteOn(); return; }   /* sviluppi: le misure scritte */
-  var mn = bb.min, mx = bb.max, F = function (x) { return disFmt(x); };
+  var Q = v.qSpec = [];
+  if (!U || !U.S || (!(U.S.prismi && U.S.prismi.length) && !U.S.quote3d)) { v.prima = v3StratoQuote; return; }
+  v.prima = v3StratoQuote;
+  var bb = new T.Box3().setFromObject(v.gruppo), u = v.raggio, off = u * 0.13, F = function (x) { return disFmt(x); };
+  function quota(a, b, dir, testo) { Q.push({ t: 'lin', a: a, b: b, dir: dir, off: off, testo: testo }); }
+  if (U.S.quote3d) { U.S.quote3d.forEach(function (q) { quota(q.a, q.b, q.dir, q.testo); }); return; }   /* sviluppi: le misure scritte */
+  var mn = bb.min, mx = bb.max;
   var tondo = U.modello === 'disco' || U.modello === 'flangia', piegato = !!(U.S.piegato && U.pieghe && U.pieghe.length);
-  quota([mn.x, mn.y, mn.z], [mx.x, mn.y, mn.z], [0, -1, 0], (tondo ? 'Ø ' : piegato ? 'Lungh. ' : 'L ') + F(mx.x - mn.x));
-  if (!tondo) quota([mx.x, mn.y, mn.z], [mx.x, mx.y, mn.z], [1, 0, 0], (piegato ? 'Largh. ' : 'H ') + F(mx.y - mn.y));
-  if (piegato) quota([mn.x, mx.y, mn.z], [mn.x, mx.y, mx.z], [-1, 0, 0], 'Altezza ' + F(mx.z - mn.z));
-  /* spessore: dal primo vertice del primo pezzo */
-  var P0 = U.S.prismi[0], e0 = P0.anelli[0][0], q0 = e0.t === 'L' ? e0.a : e0.t === 'A' ? e0.p0 : [e0.c[0] + e0.r, e0.c[1]];
+  if (tondo) { var cy = (mn.y + mx.y) / 2; Q.push({ t: 'lin', a: [mn.x, cy, mx.z], b: [mx.x, cy, mx.z], dir: [0, -1, 0], off: (cy - mn.y) + off * 0.8, testo: 'Ø ' + F(mx.x - mn.x) }); }
+  else quota([mn.x, mn.y, mn.z], [mx.x, mn.y, mn.z], [0, -1, 0], (piegato ? 'Lungh. ' : '') + F(mx.x - mn.x));
+  if (!tondo) quota([mx.x, mn.y, mn.z], [mx.x, mx.y, mn.z], [1, 0, 0], (piegato ? 'Largh. ' : '') + F(mx.y - mn.y));
+  if (piegato) quota([mn.x, mx.y, mn.z], [mn.x, mx.y, mx.z], [-1, 0, 0], 'Alt. ' + F(mx.z - mn.z));
   function W(P, p2, z) { return [P.O[0] + P.X[0] * p2[0] + P.Y[0] * p2[1] + P.Z[0] * z, P.O[1] + P.X[1] * p2[0] + P.Y[1] * p2[1] + P.Z[1] * z, P.O[2] + P.X[2] * p2[0] + P.Y[2] * p2[1] + P.Z[2] * z]; }
-  var s0 = W(P0, q0, 0), s1 = W(P0, q0, P0.h);
-  linea(s0, s1); linea([s0[0] - tk, s0[1], s0[2]], [s0[0] + tk, s0[1], s0[2]]); linea([s1[0] - tk, s1[1], s1[2]], [s1[0] + tk, s1[1], s1[2]]);
-  scritta('Spessore ' + F(P0.h), [s1[0] - off * 0.9, s1[1] - off * 0.5, s1[2] + alt * 0.9]);
-  /* Ø dei fori principali (uno per ogni diametro, i più grandi per primi, al massimo 4) */
-  var visti = {}, lista = [];
+  /* spessore: sullo spigolo in basso a destra davanti (quello che si vede di più) */
+  var P0 = U.S.prismi[0];
+  var ys = tondo ? (mn.y + mx.y) / 2 : mn.y;
+  Q.push({ t: 'sp', a: [mx.x, ys, mn.z], b: [mx.x, ys, mn.z + P0.h], testo: 'Sp. ' + F(P0.h) });
+  /* fori: raggruppati per diametro, «4× Ø12» (al massimo 4 gruppi, i più grandi prima) */
+  var gruppi = {}, ordine = [];
   U.S.prismi.forEach(function (P) {
     P.anelli.slice(1).forEach(function (bs) {
-      if (bs.length === 1 && bs[0].t === 'C') { var k = String(Math.round(bs[0].r * 200)); if (!visti[k]) { visti[k] = 1; lista.push({ P: P, c: bs[0].c, r: bs[0].r }); } }
+      if (!(bs.length === 1 && bs[0].t === 'C')) return;
+      var k = String(Math.round(bs[0].r * 200));
+      if (!gruppi[k]) { gruppi[k] = { r: bs[0].r, fori: [] }; ordine.push(k); }
+      var punti = []; for (var i = 0; i < 12; i++) { var g = i / 12 * Math.PI * 2; punti.push(W(P, [bs[0].c[0] + Math.cos(g) * bs[0].r, bs[0].c[1] + Math.sin(g) * bs[0].r], P.h)); }
+      gruppi[k].fori.push({ c: W(P, bs[0].c, P.h), punti: punti });
     });
   });
-  if (U.modello === 'flangia' || U.modello === 'disco') { /* il foro centrale è l'unico anello interno tondo più grande */ }
-  lista.sort(function (a, b) { return b.r - a.r; }).slice(0, 4).forEach(function (o) {
-    var P = o.P, a = W(P, [o.c[0] - o.r, o.c[1]], P.h), b = W(P, [o.c[0] + o.r, o.c[1]], P.h);
-    linea(a, b);
-    scritta('Ø ' + F(o.r * 2), [(a[0] + b[0]) / 2 + P.Z[0] * alt * 0.9 + P.Y[0] * o.r * 0.2, (a[1] + b[1]) / 2 + P.Z[1] * alt * 0.9 + P.Y[1] * o.r * 0.2, (a[2] + b[2]) / 2 + P.Z[2] * alt * 0.9 + P.Y[2] * o.r * 0.2]);
+  ordine.sort(function (a, b) { return gruppi[b].r - gruppi[a].r; }).slice(0, 4).forEach(function (k) {
+    var gr = gruppi[k]; Q.push({ t: 'foro', fori: gr.fori, testo: (gr.fori.length > 1 ? gr.fori.length + '× ' : '') + 'Ø' + F(gr.r * 2) });
   });
-  g.visible = plQuoteOn();
+}
+/* lo strato delle quote sopra il 3D: SVG in pixel, rifatto a ogni fotogramma */
+function v3StratoQuote(v) {
+  if (!v || !v.box) return;
+  var st = v.strato;
+  if (!st || st.parentNode !== v.box) {
+    v.box.querySelectorAll('.v3-strato').forEach(function (x) { x.remove(); });
+    st = v.strato = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    st.setAttribute('class', 'v3-strato'); st.setAttribute('aria-hidden', 'true'); st.setAttribute('data-testid', 'pv-quote-strato');
+    v.box.append(st);
+  }
+  var Q = v.qSpec || [], on = plQuoteOn();
+  st.style.display = on ? '' : 'none';
+  if (!on || !Q.length) { st.innerHTML = ''; return; }
+  var w = v.box.clientWidth, h = v.box.clientHeight; if (!w || !h) return;
+  st.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+  var T = v.T, cam = v.cam; cam.updateMatrixWorld(); 
+  var tmp = new T.Vector3();
+  function pr(p) { tmp.set(p[0], p[1], p[2]).project(cam); return [(tmp.x + 1) / 2 * w, (1 - tmp.y) / 2 * h, tmp.z]; }
+  var centro = pr([v.centro.x, v.centro.y, v.centro.z]), out = [], posti = [];
+  var FS = w < 420 ? 14 : 15, FR = 9;
+  function n2(x) { return x.toFixed(1); }
+  function linea(a, b, cl) { out.push('<line class="' + (cl || 'q') + '" x1="' + n2(a[0]) + '" y1="' + n2(a[1]) + '" x2="' + n2(b[0]) + '" y2="' + n2(b[1]) + '"/>'); }
+  function freccia(p, d, cl) { var n = [-d[1], d[0]]; out.push('<polygon class="' + (cl || 'q') + '" points="' + [[p[0], p[1]], [p[0] - d[0] * FR + n[0] * FR * 0.36, p[1] - d[1] * FR + n[1] * FR * 0.36], [p[0] - d[0] * FR - n[0] * FR * 0.36, p[1] - d[1] * FR - n[1] * FR * 0.36]].map(function (q) { return n2(q[0]) + ',' + n2(q[1]); }).join(' ') + '"/>'); }
+  function unit(d) { var l = Math.hypot(d[0], d[1]) || 1; return [d[0] / l, d[1] / l]; }
+  /* punto del bordo dell'etichetta più vicino a p: la linea di richiamo si ferma lì */
+  function bordoEt(e, testo, p) { var lw = String(testo).length * FS * 0.6 + 14, lh = FS + 9; return [Math.max(e[0] - lw / 2, Math.min(e[0] + lw / 2, p[0])), Math.max(e[1] - lh / 2, Math.min(e[1] + lh / 2, p[1]))]; }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  /* etichetta: pillola chiara con il numero; se tocca un'altra si sposta in fuori */
+  function etichetta(testo, p, fuori, cl, ancora) {
+    var lw = String(testo).length * FS * 0.6 + 14, lh = FS + 9, passo = lh + 3;
+    function libero(x, y) {
+      var r = [x - lw / 2, y - lh / 2, x + lw / 2, y + lh / 2];
+      if (ancora && ancora[0] > r[0] - 6 && ancora[0] < r[2] + 6 && ancora[1] > r[1] - 6 && ancora[1] < r[3] + 6) return false;
+      return !posti.some(function (q) { return r[0] < q[2] + 3 && r[2] > q[0] - 3 && r[1] < q[3] + 3 && r[3] > q[1] - 3; });
+    }
+    function dentro(x, y) { return [Math.max(lw / 2 + 2, Math.min(w - lw / 2 - 2, x)), Math.max(lh / 2 + 2, Math.min(h - lh / 2 - 2, y))]; }
+    /* prima in fuori, poi di lato (sopra/sotto, destra/sinistra), sempre più lontano */
+    var dirs = [fuori, [-fuori[1], fuori[0]], [fuori[1], -fuori[0]], [0, -1], [0, 1], [-1, 0], [1, 0]], scelto = null;
+    for (var k = 0; k < 7 && !scelto; k++) for (var di = 0; di < dirs.length && !scelto; di++) {
+      if (k === 0 && di > 0) break;
+      var c = dentro(p[0] + dirs[di][0] * passo * k, p[1] + dirs[di][1] * passo * k);
+      if (libero(c[0], c[1])) scelto = c;
+    }
+    if (!scelto) scelto = dentro(p[0], p[1]);
+    var x = scelto[0], y = scelto[1];
+    posti.push([x - lw / 2, y - lh / 2, x + lw / 2, y + lh / 2]);
+    out.push('<g class="et ' + (cl || '') + '"><rect x="' + n2(x - lw / 2) + '" y="' + n2(y - lh / 2) + '" width="' + n2(lw) + '" height="' + n2(lh) + '" rx="' + n2(lh / 2) + '"/><text x="' + n2(x) + '" y="' + n2(y + FS * 0.36) + '" font-size="' + FS + '" text-anchor="middle">' + esc(testo) + '</text></g>');
+    return [x, y];
+  }
+  var vis = 0;
+  Q.forEach(function (q) {
+    if (q.t === 'lin') {
+      var a = pr(q.a), b = pr(q.b), a2 = pr([q.a[0] + q.dir[0] * q.off, q.a[1] + q.dir[1] * q.off, q.a[2] + q.dir[2] * q.off]), b2 = pr([q.b[0] + q.dir[0] * q.off, q.b[1] + q.dir[1] * q.off, q.b[2] + q.dir[2] * q.off]);
+      if (a[2] > 1 || b[2] > 1) return;
+      var lun = Math.hypot(b2[0] - a2[0], b2[1] - a2[1]); if (lun < 30) return;   /* vista di taglio: la quota non si leggerebbe, la salto */
+      var fu = unit([a2[0] - a[0], a2[1] - a[1]]);
+      if (Math.hypot(a2[0] - a[0], a2[1] - a[1]) < 14) { fu = unit([(a2[0] + b2[0]) / 2 - centro[0], (a2[1] + b2[1]) / 2 - centro[1]]); a2 = [a[0] + fu[0] * 22, a[1] + fu[1] * 22]; b2 = [b[0] + fu[0] * 22, b[1] + fu[1] * 22]; }
+      linea([a[0] + fu[0] * 3, a[1] + fu[1] * 3], [a2[0] + fu[0] * 7, a2[1] + fu[1] * 7], 'rich'); linea([b[0] + fu[0] * 3, b[1] + fu[1] * 3], [b2[0] + fu[0] * 7, b2[1] + fu[1] * 7], 'rich');
+      linea(a2, b2); var dd = unit([b2[0] - a2[0], b2[1] - a2[1]]); freccia(a2, [-dd[0], -dd[1]]); freccia(b2, dd);
+      etichetta(q.testo, [(a2[0] + b2[0]) / 2 + fu[0] * (FS * 0.95), (a2[1] + b2[1]) / 2 + fu[1] * (FS * 0.95)], fu);
+      vis++;
+    } else if (q.t === 'sp') {
+      var s0 = pr(q.a), s1 = pr(q.b), m = [(s0[0] + s1[0]) / 2, (s0[1] + s1[1]) / 2], fo = unit([m[0] - centro[0], m[1] - centro[1]]);
+      var dove = [m[0] + fo[0] * 44, m[1] + fo[1] * 34];
+      out.push('<circle class="qp" cx="' + n2(m[0]) + '" cy="' + n2(m[1]) + '" r="3"/>');
+      var e = etichetta(q.testo, dove, fo, '', m);
+      linea(m, bordoEt(e, q.testo, m), 'q');
+      vis++;
+    } else if (q.t === 'foro') {
+      /* il foro più in alto a destra sullo schermo: la linea di richiamo esce verso l'esterno */
+      var best = null;
+      q.fori.forEach(function (f) { var c = pr(f.c); var punteggio = c[0] - c[1]; if (!best || punteggio > best.s) best = { f: f, c: c, s: punteggio }; });
+      if (!best) return;
+      var dirF = unit([0.8, -0.6]);
+      var meta = [best.c[0] + 62, best.c[1] - 44];
+      var bordo = null, dm = 1e9;
+      best.f.punti.forEach(function (p3) { var p = pr(p3), dd2 = Math.hypot(p[0] - meta[0], p[1] - meta[1]); if (dd2 < dm) { dm = dd2; bordo = p; } });
+      var ef = etichetta(q.testo, meta, dirF, 'foro', best.c);
+      linea(bordo, bordoEt(ef, q.testo, bordo), 'qf');
+      out.push('<circle class="qf" cx="' + n2(bordo[0]) + '" cy="' + n2(bordo[1]) + '" r="3"/>');
+      vis++;
+    }
+  });
+  st.innerHTML = out.join('');
+  v.box.setAttribute('data-quote-vis', String(vis));
 }
 function plMostraQuote(v, si) {
   lsSet(K_PV_QUOTE, si ? '1' : '0');
-  if (v && v.gQuote) v.gQuote.visible = si;
+  if (v && v.gQuote) v.gQuote.visible = false;
   if (v && v.box) v.box.setAttribute('data-quote', si ? 'si' : 'no');
   document.querySelectorAll('[data-testid="pv-quote-si"],[data-testid="pv-quote-no"]').forEach(function (b) { b.setAttribute('aria-pressed', (b.getAttribute('data-testid') === 'pv-quote-si') === si ? 'true' : 'false'); });
   v3Subito(v);
@@ -7741,7 +8041,7 @@ function plPrepara3D() {
   v3Svuota(v);
   disGruppoDaSolido(DS.T, U.S, v.gruppo, v3Materiali(v));
   v3Adatta(v, primo); v.visto = true; v.fatto = U.n; v.aggiornamenti++; PL.aggiornamenti++;
-  try { plCostruisciQuote(v, U); v.box.setAttribute('data-quote', plQuoteOn() ? 'si' : 'no'); v.box.setAttribute('data-quote-n', String(v.gQuote ? v.gQuote.children.length : 0)); } catch (e) { v.box.setAttribute('data-quote-n', '0'); }
+  try { plCostruisciQuote(v, U); v.box.setAttribute('data-quote', plQuoteOn() ? 'si' : 'no'); v.box.setAttribute('data-quote-n', String(v.qSpec ? v.qSpec.length : 0)); } catch (e) { v.box.setAttribute('data-quote-n', '0'); }
   v3Subito(v); v3Misura(v);
   PL.tempi.push(performance.now() - t0); if (PL.tempi.length > 3) PL.tempi.shift();
   if (pvTel() && v.aggiornamenti > 2 && PL.tempi.slice(-2).length === 2 && PL.tempi.slice(-2).every(function (x) { return x > 450; })) { PL.lento = true; PL.vista = '2d'; }
@@ -7765,10 +8065,65 @@ var PV_FORMATI = [
   { id: 'obj', nome: 'OBJ', riga: 'Forma a triangoli per i programmi di grafica e 3D. Non è per il CAD.', ext: '_3D.obj', mime: 'model/obj' }
 ];
 function plNomeBase() { var pv = pvS(), n = String(pv.nome || '').trim(); if (!n) { var m = PV_MODELLI.filter(function (x) { return x.id === pv.modello; })[0]; n = m ? m.nome : 'Pezzo'; } return disNomeFile(n); }
+/* ---- Più pezzi: il DXF ha tutti i pezzi, già disposti sulla lamiera con almeno 10 mm tra uno e l'altro ---- */
+var K_LASER_SPAZIO = 'officina_laser_spazio', K_LASER_FOGLIO = 'officina_laser_foglio';
+var LASER_FOGLI = [[3000, 1500], [2500, 1250], [2000, 1000], [4000, 2000]];
+function laserImp() {
+  var sp = Number(String(lsGet(K_LASER_SPAZIO) || '10').replace(',', '.')); if (!(sp >= 10)) sp = 10; if (sp > 100) sp = 100;
+  var f = String(lsGet(K_LASER_FOGLIO) || '3000x1500').split('x').map(Number);
+  if (!(f[0] > 0 && f[1] > 0)) f = [3000, 1500];
+  return { spazio: sp, foglio: [Math.max(f[0], f[1]), Math.min(f[0], f[1])] };
+}
+function plQta() { var q = parseInt(String(pvS().qta || '1').replace(/\D/g, ''), 10); return q >= 1 ? Math.min(q, 2000) : 1; }
+function plPiano(U) {
+  var n = plQta(); if (n < 2 || !U || !U.A) return null;
+  try { return DIS.pianoPezzi(U.A.box[2] - U.A.box[0], U.A.box[3] - U.A.box[1], n, laserImp()); } catch (e) { return null; }
+}
+/* il foglio in piccolo: si vede subito come stanno i pezzi */
+function plFoglioSvg(P, i) {
+  var NS = 'http://www.w3.org/2000/svg', F = P.foglio, s = 300 / F[0];
+  function el(t, at) { var e = document.createElementNS(NS, t); Object.keys(at).forEach(function (k) { e.setAttribute(k, at[k]); }); return e; }
+  var svg = el('svg', { class: 'pl-foglio', viewBox: '0 0 ' + (F[0] * s + 2) + ' ' + (F[1] * s + 2), role: 'img', 'aria-label': 'Foglio ' + F[0] + ' per ' + F[1] + ' con ' + P.fogli[i].length + ' pezzi', 'data-testid': 'pv-foglio-' + (i + 1) });
+  svg.append(el('rect', { class: 'pf-lam', x: 1, y: 1, width: F[0] * s, height: F[1] * s, rx: 2 }));
+  P.fogli[i].forEach(function (o) { svg.append(el('rect', { class: 'pf-pz', x: (1 + o[0] * s).toFixed(2), y: (1 + (F[1] - o[1] - P.h) * s).toFixed(2), width: Math.max(1, P.l * s).toFixed(2), height: Math.max(1, P.h * s).toFixed(2) })); });
+  return svg;
+}
+function plBloccoPiu(U) {
+  var n = plQta(); if (n < 2) return null;
+  var P = plPiano(U);
+  if (!P) return null;
+  if (!P.ok) return h('p', { class: 'pl-avviso', role: 'status', testid: 'pv-piu-no', text: P.motivo + ' Lo scarico come pezzo singolo.' });
+  var tot = P.fogli.length;
+  return h('div', { class: 'pl-piu', testid: 'pv-piu' }, [
+    h('p', { class: 'pl-piu-t', text: n + ' pezzi già disposti sulla lamiera ' + P.foglio[0] + ' × ' + P.foglio[1] + ', ' + disFmt(P.spazio) + ' mm tra un pezzo e l\'altro e dal bordo' + (P.giro ? ' (girati di 90° per stare meglio)' : '') + '.' + (tot > 1 ? ' Servono ' + tot + ' fogli: un file per foglio.' : '') }),
+    h('div', { class: 'pl-piu-fogli' }, P.fogli.map(function (f, i) {
+      return h('div', { class: 'pl-piu-foglio' }, [plFoglioSvg(P, i), h('button', { class: 'btn primary dis-grande', testid: 'pv-live-dxf-foglio-' + (i + 1), onclick: function () { plScaricaFoglio(i); } }, [icona('taglio', 22), tot > 1 ? 'DXF foglio ' + (i + 1) + ' (' + f.length + ' pezzi)' : 'Scarica DXF con ' + f.length + ' pezzi'])]);
+    }))
+  ]);
+}
+function plScaricaFoglio(i) {
+  var U = PL.ultimo, pv = pvS(); if (!U || U.rif !== pv || U.modello !== pv.modello) return;
+  var P = plPiano(U); if (!P || !P.ok || !P.fogli[i]) return;
+  var n = P.fogli[i].length, tot = P.fogli.length;
+  var nome = plNomeBase() + '_LASER_' + (tot > 1 ? 'foglio' + (i + 1) + 'di' + tot + '_' : '') + n + 'pz.dxf';
+  var testo = DIS.dxfLaserFoglio(U.A, P, i), V;
+  try { V = DIS.verificaDxfPiu(testo, DIS.attesoDaAnalisi(U.A), n, P, 0.01); } catch (e) { V = { ok: false, righe: [], fallite: ['Non riesco a rileggere il file appena creato.'] }; }
+  DS.dxfControllo = { nome: nome, ok: V.ok, righe: V.righe, fallite: V.fallite };
+  if (V.ok) { showSaved('DXF controllato: ' + n + ' pezzi, spazio giusto'); disScarica(nome, new Blob([testo], { type: 'application/dxf' })); }
+  else showError('DXF non scaricato: ' + (V.fallite[0] || 'il controllo non torna.'));
+  dxfAggiornaBox();
+  plEsito(V.ok ? 'Scaricato ' + nome + ': ' + n + ' pezzi pronti per il laser, controllati (misure, fori, almeno ' + disFmt(P.spazio) + ' mm tra i pezzi).' : 'Non l\'ho scaricato: ' + (V.fallite[0] || 'il controllo non torna.'));
+}
+function plAggiornaAzioni() {
+  var e = document.querySelector('[data-testid="pv-live-azioni"]'), U = PL.ultimo;
+  if (e && U) e.replaceWith(plAzioni(U));
+}
 function plAzioni(U) {
+  var piu = plQta() > 1 ? plPiano(U) : null, conPiu = !!(piu && piu.ok);
   return h('div', { class: 'pl-azioni-box', testid: 'pv-live-azioni' }, [
+    plBloccoPiu(U),
     h('div', { class: 'pl-azioni' }, [
-      h('button', { class: 'btn primary dis-grande', testid: 'pv-live-dxf', onclick: function () { plScaricaLaser(); } }, [icona('taglio', 24), 'Scarica DXF per il laser']),
+      h('button', { class: 'btn ' + (conPiu ? '' : 'primary ') + 'dis-grande', testid: 'pv-live-dxf', onclick: function () { plScaricaLaser(); } }, [icona('taglio', 24), conPiu ? 'DXF di un pezzo solo' : 'Scarica DXF per il laser']),
       h('button', { class: 'btn dis-grande', testid: 'pv-live-3d-scarica', onclick: function () { plScarica3d(); } }, [icona('file', 24), 'Scarica il 3D'])
     ]),
     PL.esito ? h('p', { class: 'dis-esito', role: 'status', testid: 'pv-live-esito', text: PL.esito }) : null,
@@ -7862,10 +8217,36 @@ async function plScarica3d() {
     plEsito('Scaricato ' + nome + (fmt === 'iges' ? '. Sono superfici, non un solido: per il solido usa STEP.' : '. ' + (/^step/.test(fmt) ? 'Si apre in CATIA, SolidWorks, Inventor e Fusion.' : '')));
   } catch (e) { plEsito('Non sono riuscito a preparare il file. Riprova, oppure scegli un altro formato.'); }
 }
-function plSvg(U) { var note = []; var sv = disSvg({ A: U.A, sp: U.sp, materiale: U.materiale, extra: U.extra, pieghe: U.pieghe, testid: 'pv-live-svg', grande: true, noteFuori: note }); return h('div', { class: 'pl-2d', testid: 'pv-live-2d' }, [
+function plSvgVecchio(U) { var note = []; var sv = disSvg({ A: U.A, sp: U.sp, materiale: U.materiale, extra: U.extra, pieghe: U.pieghe, testid: 'pv-live-svg', grande: true, noteFuori: note }); return h('div', { class: 'pl-2d', testid: 'pv-live-2d' }, [
   sv, note.length ? h('ul', { class: 'pl-note', testid: 'pv-live-note' }, note.map(function (x) { return h('li', { text: x }); })) : null,
   h('p', { class: 'dis-ingombro pl-ing', testid: 'pv-live-ingombro' }, [h('span', { class: 'muted', text: 'Ingombro ' }), h('strong', { text: (U.sv ? U.sv.ingombro : [U.A.L, U.A.H]).map(disFmt).join(' × ') + ' mm' })])
 ]); }
+function plSvg(U) {
+  var c = { A: U.A, sp: U.sp, materiale: U.materiale, extra: U.extra, pieghe: U.pieghe, testid: 'pv-live-svg' };
+  if (!disVivoAdatto(c)) return plSvgVecchio(U);
+  var largo = PL.larg2d || (pvTel() ? Math.min(380, (window.innerWidth || 400) - 48) : 420);
+  var sv = null; try { sv = disSvgVivo(c, largo); } catch (e) { sv = null; }
+  if (!sv) return plSvgVecchio(U);
+  var conOrd = !!sv.querySelector('.v-orig');
+  var box = h('div', { class: 'pl-2d-dis' }, [sv]);
+  /* il disegno si rifà alla larghezza vera del riquadro: i testi restano sempre di 15-16 px */
+  try {
+    var oss = new ResizeObserver(function () {
+      var wv = Math.round(box.clientWidth); if (!wv || !box.isConnected) { if (!box.isConnected) oss.disconnect(); return; }
+      if (Math.abs(wv - largo) < 6) return;
+      largo = PL.larg2d = wv;
+      var n = null; try { n = disSvgVivo(c, wv); } catch (e) {}
+      if (n) box.replaceChildren(n);
+    });
+    oss.observe(box);
+  } catch (e) {}
+  var note = disNoteVivo(c, conOrd);
+  return h('div', { class: 'pl-2d', testid: 'pv-live-2d' }, [
+    box,
+    note.length ? h('ul', { class: 'pl-note', testid: 'pv-live-note' }, note.map(function (x) { return h('li', { text: x }); })) : null,
+    h('p', { class: 'dis-ingombro pl-ing', testid: 'pv-live-ingombro' }, [h('span', { class: 'muted', text: 'Ingombro ' }), h('strong', { text: (U.sv ? U.sv.ingombro : [U.A.L, U.A.H]).map(disFmt).join(' × ') + ' mm' })])
+  ]);
+}
 function plBlocco() {
   var tel = pvTel(), U = PL.ultimo, pv = pvS();
   var vale = !!(U && U.rif === pv && U.modello === pv.modello), kids = [], avviso = '', corpo = [];
@@ -10600,7 +10981,21 @@ function cadSolido(modello, dati) {
   return { R: R, A: A, S: So, pieghe: pieghe, errori: [] };
 }
 if (window.LETT) LETT.init({ h: h, icona: icona, getSb: function () { return sb; }, riduci: riduciFoto, conferma: pvDaComando, raccordoBase: raccordoBase, showError: showError });
-if (window.CAD3D) CAD3D.init({ h: h, go: go, dimmi: dimmiPezzo, getSb: function () { return sb; }, showSaved: showSaved, showError: showError, temaEffettivo: temaEffettivo,
+/* CAD 2D e 3D › «Da foto o file»: un DXF si apre già pronto nel Disegno rapido (2D, 3D, DXF per il laser);
+   una foto va alla lettura del disegno (se non è attiva lo dice, senza inventare niente). */
+async function cadApriFile(file) {
+  if (!file) return;
+  var nome = String(file.name || '');
+  if (/\.(dxf|dwg)$/i.test(nome)) { go('disegni'); await disApri(file); return; }
+  if (/^image\//.test(file.type || '') || /\.(jpe?g|png|heic|webp)$/i.test(nome)) {
+    if (!window.LETT) { showError('La lettura delle foto non si è caricata: ricarica la pagina.'); return; }
+    var b; try { b = await riduciFoto(file); } catch (e) { b = file; }
+    LETT.apri([b], { nota: 'Dal CAD: ' + nome });
+    return;
+  }
+  showError('Questo file non lo so aprire: scegli un DXF o una foto.');
+}
+if (window.CAD3D) CAD3D.init({ h: h, go: go, dimmi: dimmiPezzo, apriFile: cadApriFile, getSb: function () { return sb; }, showSaved: showSaved, showError: showError, temaEffettivo: temaEffettivo,
   getT: function () { return DS.T; }, threeErr: function () { return DS.threeErr; }, caricaThree: disCaricaThree,
   v3Crea: v3Crea, v3Subito: v3Subito, v3Disegna: v3Disegna, v3Svuota: v3Svuota, v3Materiali: v3Materiali, v3Adatta: v3Adatta, v3Misura: v3Misura,
   gruppoDaSolido: disGruppoDaSolido, disSvg: disSvg, solidoDaModello: cadSolido, disScarica: disScarica });

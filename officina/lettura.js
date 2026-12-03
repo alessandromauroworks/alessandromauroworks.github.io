@@ -46,7 +46,7 @@
   /* ============ PARTE 2: interfaccia ============ */
   var D = null;   /* dipendenze dal pannello: h, icona, getSb, riduci, conferma, raccordoBase, showError */
   var ERRORI = {
-    non_attiva: 'La lettura con l\'IA non è ancora attiva: manca la chiave dell\'IA nei segreti di Supabase. Intanto scrivi le misure con «Dimmi il pezzo».',
+    non_attiva: 'La lettura automatica delle foto è spenta: servirebbe l\'IA a pagamento, che non abbiamo attivato. Manda la foto ad Alessandro (la trasforma lui in DXF) oppure scrivi le misure con «Dimmi il pezzo».',
     limite: 'Oggi hai finito le letture (massimo 40 al giorno). Riprova domani o scrivi le misure a mano.',
     ia_occupata: 'L\'IA è occupata in questo momento. Riprova tra un minuto.',
     tempo: 'La lettura ci ha messo troppo. Riprova, magari con una foto più vicina.',
