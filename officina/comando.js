@@ -62,6 +62,8 @@
     return out.join('');
   }
 
+  /* solo misure intere di almeno 2 cifre: «40-40» sì; «60-2» (tubo Ø60 sp 2) e «1,5-2» no */
+  var RE_TRATTINO = /(^|[^\d.,])(\d{2,})\s*-\s*(\d{2,})(?![\d.,])/g;
   /* ============ Pulizia del testo ============ */
   function pulisci(t) {
     t = String(t == null ? '' : t).toLowerCase().replace(/[’`´]/g, '\'');
@@ -69,6 +71,8 @@
     t = t.replace(/(\d)\s*mm\b/g, '$1 mm').replace(/(\d)([a-z])/g, '$1 $2').replace(/([a-z])(\d)/g, function (m, a, b) { return (a === 'r' || a === 'm' || a === 'd' || a === 'x') ? m : a + ' ' + b; });
     t = t.replace(/(\d)\s*(?:×|\*)\s*(\d)/g, '$1 per $2').replace(/(\d+(?:[.,]\d+)?)\s*x\s*(?=\d)/g, '$1 per ');
     t = t.replace(/\bx\b(?=\s*\d)/g, ' per ');
+    /* «flangia 40-40», «piastra 200-150»: in officina il trattino tra due misure vuol dire «per» */
+    t = t.replace(RE_TRATTINO, '$1$2 per $3');
     t = t.replace(/(\d)\s+virgola\s+(\d)/g, '$1,$2').replace(/(\d)\s+punto\s+(\d)/g, '$1.$2');
     t = t.replace(/[;:!?"]/g, ' ').replace(/,(?!\d)/g, ' ').replace(/(\d),(?=\s|$)/g, '$1 ').replace(/\.(?=\s|$)/g, ' ');
     t = paroleInCifre(t.replace(/\s+/g, ' ').trim());
@@ -89,10 +93,10 @@
     ['quadrotondo', /\bquadro[\s-]?tondo\b/], ['staffaU', /\bstaff\w*\s+(?:a|ad)\s+u\b|\bstaff\w*\s+u\b|\bscatolat\w*\b|\bomega\b/], ['staffaL', /\bstaff\w*\s+(?:a|ad)\s+l\b|\bstaff\w*\s+l\b|\bangolare\b|\bsquadretta\b|\bstaffa\b/],
     ['cono', /\b(?:tronco\s+di\s+)?cono\b/], ['cilindro', /\btubo\b|\bcilindro\b|\bvirola\b|\bmantello\b/], ['tramoggia', /\btramoggia\b/], ['vassoio', /\bvassoio\b|\bvasca\b|\bcassetta\b|\bbacinella\b/],
     ['fazzoletto', /\bfazzoletto\b|\btriangolo\b|\btriangolare\b/], ['flangia', /\bflangia\b|\bflange\b/], ['disco', /\bdisco\b|\brondella\b|\bcerchio\b|\btondino\b/],
-    ['asole', /\basol[ae]\b/], ['griglia', /\bgriglia\b/], ['striscia', /\bstriscia\b|\bpiattina\b|\bnastro\b/], ['piastra', /\bpiastr\w*\b|\blamier\w*\b|\bpiatto\b|\bbasetta\b|\bbase\b|\bquadro\b|\bformella\b/]
+    ['asole', /\basol[ae]\b/], ['griglia', /\bgriglia\b/], ['striscia', /\bstriscia\b|\bpiattina\b|\bnastro\b/], ['piastra', /\bpiastr\w*\b|\brettangol\w*\b|\blamier\w*\b|\bpiatto\b|\bbasetta\b|\bbase\b|\bquadro\b|\bformella\b/]
   ];
 
-  var PAROLE_VUOTE = 'fammi faccio fare fai farmi farei vorrei voglio mi serve servono servirebbe occorre occorrono ho bisogno di da del della dello dei delle degli dell dal dalla dai dalle un uno una il lo la i gli le con e ed a ad in su per mm al alla ai alle nel nella nei sul sulla sui tra fra circa tipo misura misure misurano largo larga larghi lungo lunga lunghi alto alta alti pezzo pezzi pz poi anche cioè ovvero che sia sono è ok allora dunque grazie favore cortesia ancora ci questo questa quello quella no si sì solo solamente tutti tutte tutto ogni gli sopra sotto lato lati vedi guarda piccola piccolo grande normale come dove quanto qui anche già pure comunque insomma praticamente vabbè bene dai dammi disegna disegnami crea creami genera generami prepara preparami metti mettimi sviluppo ritaglia taglia tagliami lamiera da'.split(' ');
+  var PAROLE_VUOTE = 'fammi faccio fare fai farmi farei vorrei voglio mi serve servono servirebbe occorre occorrono ho bisogno di da del della dello dei delle degli dell dal dalla dai dalle un uno una il lo la i gli le con e ed a ad in su per mm al alla ai alle nel nella nei sul sulla sui tra fra circa tipo misura misure misurano largo larga larghi lungo lunga lunghi alto alta alti pezzo pezzi pz poi anche cioè ovvero che sia sono è ok allora dunque grazie favore cortesia ancora ci questo questa quello quella no si sì solo solamente tutti tutte tutto ogni gli sopra sotto lato lati vedi guarda piccola piccolo grande normale come dove quanto qui anche già pure comunque insomma praticamente vabbè bene dai dammi disegna disegnami crea creami genera generami prepara preparami metti mettimi sviluppo ritaglia taglia tagliami lamiera da antò anto antonio ciao buongiorno buonasera salve capo mastro gentilmente serve servirebbero me ti ce ne'.split(' ');
 
   /* ============ L'interprete ============ */
   function interpreta(testoOriginale, opz) {
@@ -102,11 +106,15 @@
     var T = t;
     function togli(re, fn) { var m = re.exec(T); if (!m) return null; T = T.slice(0, m.index) + ' ' + T.slice(m.index + m[0].length); if (fn) fn(m); return m; }
     var q = null, sp = null, mat = '', raggio = null, raggioDetto = false;
+    var trattino = String(testoOriginale || '').toLowerCase().match(/(?:^|[^\d.,])(\d{2,})\s*-\s*(\d{2,})(?![\d.,])/);
+    if (trattino) ipotesi.push('Ho letto «' + trattino[1] + '-' + trattino[2] + '» come ' + trattino[1] + ' per ' + trattino[2] + ': controlla.');
 
     /* ---- quantità ---- */
     togli(new RegExp('\\b(?:quantit[aà]|qta|q\\.?t[aà]|numero pezzi|n\\.? pezzi|ne servono|ne voglio|ne faccio|ne occorrono|ne ho bisogno)\\s*(?:di|:|=)?\\s*' + N + '\\b(?!\\s*(?:mm|per|\\/))'), function (m) { q = num(m[1]); });
     if (q == null) togli(new RegExp('\\b' + N + '\\s*(?:pezzi|pezzo|pz|esemplari|copie|volte)\\b'), function (m) { q = num(m[1]); });
     if (q == null) togli(/\b(?:un|uno|una)\s+(?:solo\s+|singolo\s+)?pezzo\b/, function () { q = 1; });
+    if (q == null) { var mq = new RegExp('(?<!per\\s)(?<![\\d.,])' + N + '\\s+(?=(?:rettangol\\w*|quadrat[io]|piastr[ae]|piastrine|flang[ei]|dischi|strisc[ie]|piattine|staffe|fazzoletti|lamiere|rondelle|basette|formelle)\\b)').exec(T);
+      if (mq && num(mq[1]) >= 2 && num(mq[1]) <= 500 && Math.round(num(mq[1])) === num(mq[1])) { q = num(mq[1]); T = T.slice(0, mq.index) + ' ' + T.slice(mq.index + mq[0].length); } }
 
     /* ---- spessore ---- */
     var spTrovato = togli(new RegExp('\\b(?:spessore|spess|sp)\\s*(?:di|da|:|=)?\\s*' + N + '\\s*(?:\\/\\s*10\\b)?(?:\\s*mm)?'), function (m) { sp = /\/\s*10/.test(m[0]) ? num(m[1]) / 10 : num(m[1]); });
@@ -190,7 +198,8 @@
     lab('larghezza', '(?:larghezza|largo|larga)'); lab('lunghezza', '(?:lunghezza|lungo|lunga)'); lab('altezza', '(?:altezza|alto|alta)');
     var misureTipo = null;
     togli(/\b(?:intern[aeio]|dentro)\b/, function () { misureTipo = 'int'; }); togli(/\b(?:estern[aeio]|fuori)\b/, function () { misureTipo = misureTipo || 'est'; }); togli(/\bmedi[aeio]\b/, function () { misureTipo = misureTipo || 'med'; });
-    var quadrata = !!togli(/\b(?:quadrata|quadrato)\b/);
+    var parolaQuadrato = /\bquadrat[oi]\b/.test(T);
+    var quadrata = !!togli(/\b(?:quadrata|quadrato|quadrati|quadrate)\b/);
     var mdia = [];
     var reD = new RegExp('\\b(?:diametro|d)\\s*(?:esterno|est|maggiore)?\\s*(?:di|da|è|:|=)?\\s*' + N + '(?:\\s*mm)?', 'g'), md;
     var dText = T; while ((md = reD.exec(dText)) !== null) mdia.push({ txt: md[0], v: num(md[1]), idx: md.index });
@@ -209,8 +218,14 @@
     var nomeTipo = {};
     var usaTerzo = function () { if (C != null && sp == null) { sp = C; spec.sp = sp; ipotesi.push('Ho letto il terzo numero (' + PEZ.F(C) + ') come spessore.'); C = null; } };
     if (!f) {
-      if (nFori != null || offDetto || A != null || dim.larghezza != null || dim.lunghezza != null || quadrata) { f = 'piastra'; ipotesi.push('Non hai detto che pezzo è: ho pensato a una piastra. Controlla il tipo.'); }
+      if (parolaQuadrato && (A != null || singoli.length)) { f = 'piastra'; }
+      else if (nFori != null || offDetto || A != null || dim.larghezza != null || dim.lunghezza != null || quadrata) { f = 'piastra'; ipotesi.push('Non hai detto che pezzo è: ho pensato a una piastra. Controlla il tipo.'); }
       else if (mdia.length && De == null) { f = null; }
+    }
+    var flQuadra = false;
+    if (f === 'flangia' && !mdia.length && ((A != null && B != null) || quadrata)) {
+      f = 'piastra'; flQuadra = true;
+      ipotesi.push('Flangia ' + (A != null && B != null ? PEZ.F(A) + ' per ' + PEZ.F(B) : 'quadrata') + ': l\'ho fatta quadra/rettangolare (una piastra). Se è tonda, scrivi «diametro».');
     }
     function misureRett() {
       var Lx = null, Hy = null;
@@ -243,6 +258,13 @@
           if (nFori === 4) { spec.fam = 'base'; v.d = dFori; v.ox = offX; v.oy = offY; v.Dcen = null; }
           else { spec.fam = 'piastra'; v.fori = []; for (var k = 0; k < nFori; k++) v.fori.push({ d: dFori, x: null, y: null }); spec.mancaExtra.push({ id: 'posFori', frase: 'Manca dove vanno i ' + PEZ.F(nFori, 0) + (nFori === 1 ? ' foro' : ' fori') + ' (posizione dei centri): con ' + PEZ.F(nFori, 0) + ' fori non li metto da solo agli angoli' }); if (offDetto) ipotesi.push('Offset detto, ma con ' + PEZ.F(nFori, 0) + ' fori non so dove vanno: non lo applico.'); }
         } else { spec.fam = 'piastra'; v.fori = []; }
+        /* flangia quadra con foro centrale: «flangia 100 per 100 foro 40» */
+        if (flQuadra && flInt != null && flInt > 0) {
+          if (spec.fam === 'base') v.Dcen = flInt;
+          else if (v.L && v.H) v.fori.push({ d: flInt, x: v.L / 2, y: v.H / 2 });
+          else spec.mancaExtra.push({ id: 'posFori', frase: 'Manca la misura della flangia: il foro centrale Ø' + PEZ.F(flInt) + ' lo metto quando c\'è' });
+        }
+        if (flQuadra && flDc != null) ipotesi.push('«Su ' + PEZ.F(flDc) + '» vale per le flange tonde: in una flangia quadra dimmi la distanza dei fori dal bordo.');
       }
     } else if (f === 'flangia' || f === 'disco') {
       spec.fam = f;

@@ -7818,6 +7818,9 @@ function pvDaComando(spec) {
   pvScegliModello(id, true);
   pv.aperto = true; pv.modello = id; pv.sp = spec.sp; pv.spStr = ''; pv.materiale = spec.mat || ''; pv.qta = numTxt(spec.qta); pv.nome = spec.nome || ''; pv.spigAltro = null;
   pv.dati[id] = pvDatiDaSpec(spec);
+  /* la frase (o la foto) dice già come sono i fori: non si parte da «4 agli angoli» (che resterebbe in attesa del Ø e bloccherebbe il DXF) */
+  if (id === 'piastra') { var dd = pv.dati[id]; dd.disp = (dd.fori || []).some(function (r) { return r.d || r.x || r.y; }) ? 'liberi' : 'nessuno'; }
+  if (id === 'asole') { var da = pv.dati[id]; if ((da.asole || []).some(function (r) { return r.lung || r.larg || r.x || r.y; })) da.dispA = 'liberi'; }
   pv.err = {}; pv.avvisi = []; pv.msg = ''; pv.fatto = '';
   var okG = pvGenera();
   if (!okG) { pvDisegna(); showError('Non ho generato: guarda «Cosa manca» nel Disegno rapido.'); }
