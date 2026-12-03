@@ -1861,6 +1861,13 @@ function pezzoVeloce(modello, v) {
       righe('quadri', ['l', 'h', 'x', 'y'], { l: 'il lato in orizzontale', h: 'il lato in verticale', x: 'X', y: 'Y' }, function (r, i) {
         fori.push({ nome: 'Foro quadro ' + (i + 1), riga: 'quadri.' + i, tipo: 'rett', seg: [[r.x, r.y], [r.x, r.y]], r: Math.hypot(r.l, r.h) / 2, c: [r.x, r.y], l: r.l, h: r.h, d: Math.min(r.l, r.h) });
       });
+      /* asole insieme ai fori (04/12/2026, «pezzo libero»): stesse regole del modello «Piastra con asole» */
+      righe('asole', ['lung', 'larg', 'x', 'y'], { lung: 'la lunghezza', larg: 'la larghezza', x: 'X', y: 'Y' }, function (r, i, riga) {
+        if (!(r.lung > r.larg + 1e-9)) { err('asole.' + i, 'Asola ' + (i + 1) + ': la lunghezza deve essere più grande della larghezza (altrimenti è un foro tondo).'); return; }
+        var o = riga.ori === 'v' ? 'v' : 'o', hs = (r.lung - r.larg) / 2;
+        var p = o === 'o' ? [r.x - hs, r.y] : [r.x, r.y - hs], q = o === 'o' ? [r.x + hs, r.y] : [r.x, r.y + hs];
+        fori.push({ nome: 'Asola ' + (i + 1), riga: 'asole.' + i, tipo: 'asola', seg: [p, q], r: r.larg / 2, c: [r.x, r.y], lung: r.lung, larg: r.larg, ori: o, d: r.larg });
+      });
       righe('fori', ['d', 'x', 'y'], { d: 'il diametro Ø', x: 'X', y: 'Y' }, function (r, i, riga) {
         fori.push({ nome: 'Foro ' + (i + 1), riga: 'fori.' + i, tipo: 'tondo', seg: [[r.x, r.y], [r.x, r.y]], r: r.d / 2, c: [r.x, r.y], d: r.d, etich: riga.ang && riga.ox != null && riga.oy != null ? 'X ' + F(r.x) + '  Y ' + F(r.y) + '  (bordo ' + F(riga.ox) + ' / ' + F(riga.oy) + ')' : null });
       });
@@ -1985,6 +1992,19 @@ function pezzoVeloce(modello, v) {
     if (Di >= De) { err('Di', 'Il foro centrale deve essere più piccolo del diametro esterno (' + F(De) + ').'); return out; }
     var cc = [De / 2, De / 2], minimi = { bordo: Infinity, centro: Infinity, tra: Infinity, giri: Infinity }, nTot = 0;
     if (Di > 0) fori.push({ nome: 'Il foro centrale', riga: 'Di', tipo: 'tondo', seg: [cc, cc], r: Di / 2, c: cc, d: Di, etich: 'Foro centrale' });
+    /* fori in più dove vuoi (04/12/2026): X e Y dal CENTRO del pezzo, + a destra e in alto. Anche il «foro centrale» fuori centro */
+    var dentroD = function (p) { return Math.hypot(p[0] - cc[0], p[1] - cc[1]) <= De / 2 + 1e-9; };
+    righe('liberi', ['d', 'x', 'y'], { d: 'il diametro Ø', x: 'X dal centro', y: 'Y dal centro' }, function (r, i) {
+      var c = [cc[0] + r.x, cc[1] + r.y], nome = 'Foro in più ' + (i + 1);
+      fori.push({ nome: nome, riga: 'liberi.' + i, tipo: 'tondo', seg: [c, c], r: r.d / 2, c: c, d: r.d, libero: true, etich: 'X ' + F(r.x) + '  Y ' + F(r.y) + ' dal centro' });
+      if (Math.hypot(r.x, r.y) + r.d / 2 > De / 2 + 1e-9) err('liberi.' + i, nome + ' esce dal pezzo: controlla Ø, X e Y (misurati dal centro).');
+    });
+    righe('quadri', ['l', 'h', 'x', 'y'], { l: 'il lato in orizzontale', h: 'il lato in verticale', x: 'X dal centro', y: 'Y dal centro' }, function (r, i) {
+      var c = [cc[0] + r.x, cc[1] + r.y], nome = 'Foro quadro ' + (i + 1);
+      if (!(r.l > 0) || !(r.h > 0)) { err('quadri.' + i, nome + ': i lati devono essere più grandi di zero.'); return; }
+      fori.push({ nome: nome, riga: 'quadri.' + i, tipo: 'rett', seg: [c, c], r: Math.hypot(r.l, r.h) / 2, c: c, l: r.l, h: r.h, d: Math.min(r.l, r.h), libero: true });
+      if ([[-1, -1], [1, -1], [1, 1], [-1, 1]].some(function (k) { return !dentroD([c[0] + k[0] * r.l / 2, c[1] + k[1] * r.h / 2]); })) err('quadri.' + i, nome + ' esce dal pezzo: controlla i lati e X e Y (misurati dal centro).');
+    });
     giri.forEach(function (g) {
       g.ang0 = g.gr != null ? g.gr : g.rot === '90' ? 90 : g.rot === 'mezzo' ? 180 / g.N : 0;
       g.fori = [];
@@ -2030,7 +2050,8 @@ function pezzoVeloce(modello, v) {
     fori.forEach(function (f) {
       var dd = dist(f.c, cc);
       if (f.bullone) f.web = Math.min(De / 2 - dd - f.r, Di > 0 ? dd - f.r - Di / 2 : Infinity);
-      else f.web = De / 2 - f.r;
+      else if (f.tipo === 'rett') f.web = null;
+      else f.web = De / 2 - dd - f.r;
     });
     if (E.length) return out;
     box = [0, 0, De, De];
@@ -2038,6 +2059,8 @@ function pezzoVeloce(modello, v) {
     giri.forEach(function (g, i) { extra.note.push((giri.length > 1 ? (i + 1) + 'o giro: ' : '') + g.N + (g.N === 1 ? ' foro Ø' : ' fori Ø') + F(g.Df) + ' su Ø' + F(g.Dc) + (g.N > 1 ? ' (il primo a ' + F(g.ang0) + '°)' : ' a ' + F(g.ang0) + '°')); });
     if (Di > 0) extra.note.push('Foro centrale Ø' + F(Di));
     out.riepilogo = (disco ? 'Disco' : 'Flangia') + ' Ø' + F(De) + (Di > 0 ? ' con foro Ø' + F(Di) : '') + giri.map(function (g, i) { return (i ? ' e ' : ' e ') + g.N + (g.N === 1 ? ' foro Ø' : ' fori Ø') + F(g.Df); }).join('') + '.';
+    var nLib = fori.filter(function (f) { return f.libero; }).length;
+    if (nLib) { extra.note.push(nLib + (nLib === 1 ? ' foro in più' : ' fori in più') + ' (X e Y dal centro)'); out.riepilogo = out.riepilogo.replace(/\.$/, '') + ', più ' + nLib + (nLib === 1 ? ' foro' : ' fori') + ' dove vuoi.'; }
   } else if (modello === 'fazzoletto') {
     var Ac = dato('A', 'il cateto A', { pos: true, max: 5000 }), Bc = dato('B', 'il cateto B', { pos: true, max: 5000 });
     var Sm = dato('S', '', { facolt: true, zero: true });

@@ -31,7 +31,9 @@
 
   var FAMIGLIE = {
     piastra: { nome: 'Piastra', raccordo: true, dati: [num('L', 'la larghezza (lato in orizzontale, X)'), num('H', 'la lunghezza (lato in verticale, Y)')],
-      righe: [righe('fori', [['d', 'il diametro del foro', 'pos'], ['x', 'la posizione del centro in X (dal bordo sinistro)', 'zero'], ['y', 'la posizione del centro in Y (dal bordo in basso)', 'zero']], 'foro')] },
+      righe: [righe('fori', [['d', 'il diametro del foro', 'pos'], ['x', 'la posizione del centro in X (dal bordo sinistro)', 'zero'], ['y', 'la posizione del centro in Y (dal bordo in basso)', 'zero']], 'foro'),
+        righe('asole', [['lung', 'la lunghezza dell\'asola', 'pos'], ['larg', 'la larghezza dell\'asola', 'pos'], ['x', 'la posizione del centro in X', 'zero'], ['y', 'la posizione del centro in Y', 'zero'], ['ori', 'l\'orientamento (lungo X o lungo Y)', 'testo']], 'asola'),
+        righe('quadri', [['l', 'il lato in orizzontale', 'pos'], ['h', 'il lato in verticale', 'pos'], ['x', 'la posizione del centro in X', 'zero'], ['y', 'la posizione del centro in Y', 'zero']], 'foro quadro')] },
     striscia: { nome: 'Piastra', raccordo: true, dati: [num('L', 'la larghezza (lato in orizzontale, X)'), num('H', 'la lunghezza (lato in verticale, Y)')], righe: [] },
     base: { nome: 'Piastra con 4 fori agli angoli', raccordo: true,
       dati: [num('L', 'la larghezza (lato in orizzontale, X)'), num('H', 'la lunghezza (lato in verticale, Y)'), num('d', 'il diametro dei fori'),
@@ -47,8 +49,8 @@
       dati: [num('De', 'il diametro esterno'), num('Di', 'il diametro interno (scrivi 0 se la flangia è cieca)', null, 'zero'), num('N', 'quanti fori (scrivi 0 se non ce ne sono)', null, 'zero'),
         num('Dc', 'il diametro della circonferenza dei fori (interasse)', function (s) { return s.v.N > 0; }), num('Df', 'il diametro dei fori', function (s) { return s.v.N > 0; }),
         r('rotModo', 'Manca la posizione angolare del primo foro', function (s) { return ok(s.v.gradi) || !!s.v.rotModo; }, function (s) { return s.v.N > 0; }),
-        num('N2', 'quanti fori nel secondo giro', function (s) { return s.v.giro2 === 1; }), num('Dc2', 'il diametro della circonferenza del secondo giro', function (s) { return s.v.giro2 === 1; }), num('Df2', 'il diametro dei fori del secondo giro', function (s) { return s.v.giro2 === 1; })], righe: [] },
-    disco: { nome: 'Disco', raccordo: false, dati: [num('De', 'il diametro esterno')], righe: [] },
+        num('N2', 'quanti fori nel secondo giro', function (s) { return s.v.giro2 === 1; }), num('Dc2', 'il diametro della circonferenza del secondo giro', function (s) { return s.v.giro2 === 1; }), num('Df2', 'il diametro dei fori del secondo giro', function (s) { return s.v.giro2 === 1; })], righe: [righe('liberi', [['d', 'il diametro del foro', 'pos'], ['x', 'X dal centro del pezzo', 'zero'], ['y', 'Y dal centro del pezzo', 'zero']], 'foro in più'), righe('quadri', [['l', 'il lato in orizzontale', 'pos'], ['h', 'il lato in verticale', 'pos'], ['x', 'X dal centro del pezzo', 'zero'], ['y', 'Y dal centro del pezzo', 'zero']], 'foro quadro')] },
+    disco: { nome: 'Disco', raccordo: false, dati: [num('De', 'il diametro esterno')], righe: [righe('liberi', [['d', 'il diametro del foro', 'pos'], ['x', 'X dal centro del pezzo', 'zero'], ['y', 'Y dal centro del pezzo', 'zero']], 'foro in più'), righe('quadri', [['l', 'il lato in orizzontale', 'pos'], ['h', 'il lato in verticale', 'pos'], ['x', 'X dal centro del pezzo', 'zero'], ['y', 'Y dal centro del pezzo', 'zero']], 'foro quadro')] },
     rettangoli: { nome: 'Rettangoli e quadrati', raccordo: true, dati: [], righe: [righe('rett', [['L', 'la lunghezza', 'pos'], ['H', 'l\'altezza', 'pos'], ['n', 'quanti pezzi', 'pos']], 'rettangolo')], almenoUna: { lista: 'rett', frase: 'Manca almeno un rettangolo' } },
     discoForato: { nome: 'Disco forato', raccordo: false, dati: [num('De', 'il diametro esterno'), num('Df', 'il diametro dei fori'), num('passo', 'il passo tra i fori (da centro a centro)'), num('bordo', 'il bordo pieno (scrivi 0 se i fori arrivano al bordo)', null, 'zero')], righe: [] },
     fazzoletto: { nome: 'Fazzoletto triangolare', raccordo: false, dati: [num('A', 'il cateto A'), num('B', 'il cateto B'),
@@ -73,6 +75,8 @@
   function elencoFori(s) {
     var v = s.v || {}, out = [], L = v.L, H = v.H, f = s.fam;
     function tondo(c, d, nome) { out.push({ tipo: 'tondo', c: c, d: d, nome: nome }); }
+    /* piastra: anche le asole, insieme ai fori tondi e quadri (04/12/2026) */
+    if (f === 'piastra') (v.asole || []).forEach(function (q, i) { if (pos(q.lung) && pos(q.larg) && ok(q.x) && ok(q.y)) out.push({ tipo: 'asola', c: [q.x, q.y], lung: q.lung, larg: q.larg, ori: q.ori === 'v' ? 'v' : 'o', nome: 'Asola ' + (i + 1) }); });
     if (f === 'piastra') { (v.fori || []).forEach(function (q, i) { if (pos(q.d) && ok(q.x) && ok(q.y)) tondo([q.x, q.y], q.d, 'Foro ' + (i + 1)); }); (v.quadri || []).forEach(function (q, i) { if (pos(q.l) && pos(q.h) && ok(q.x) && ok(q.y)) out.push({ tipo: 'sagomato', c: [q.x, q.y], l: q.l, h: q.h, nome: 'Foro quadro ' + (i + 1) }); }); }
     else if (f === 'base') {
       if (pos(v.d) && pos(v.ox) && pos(v.oy) && pos(L) && pos(H)) [[v.ox, v.oy], [L - v.ox, v.oy], [v.ox, H - v.oy], [L - v.ox, H - v.oy]].forEach(function (c, i) { tondo(c, v.d, 'Foro ' + (i + 1)); });
@@ -84,6 +88,9 @@
       if (pos(v.De)) {
         var cc = [v.De / 2, v.De / 2];
         if (pos(v.Di)) tondo(cc, v.Di, 'Foro centrale');
+        /* fori in più, misurati dal centro (anche fuori centro) */
+        (v.liberi || []).forEach(function (q, i) { if (pos(q.d) && ok(q.x) && ok(q.y)) tondo([cc[0] + q.x, cc[1] + q.y], q.d, 'Foro in più ' + (i + 1)); });
+        (v.quadri || []).forEach(function (q, i) { if (pos(q.l) && pos(q.h) && ok(q.x) && ok(q.y)) out.push({ tipo: 'sagomato', c: [cc[0] + q.x, cc[1] + q.y], l: q.l, h: q.h, nome: 'Foro quadro ' + (i + 1) }); });
         if (f === 'flangia') [['', v.N, v.Dc, v.Df, v.gradi, v.rotModo], ['2', v.giro2 === 1 ? v.N2 : 0, v.Dc2, v.Df2, v.gradi2, v.rotModo2]].forEach(function (g) {
           var N = g[1], Dc = g[2], Df = g[3];
           if (!(pos(N) && pos(Dc) && pos(Df))) return;
@@ -201,6 +208,16 @@
     else p.push(nome);
     p.push('spessore ' + F(s.sp));
     p.push(String(s.mat || '').trim() ? String(s.mat).trim().toLowerCase() : 'materiale …');
+    /* il «pezzo libero»: asole e fori quadri nella piastra, fori in più in flangia e disco */
+    (function () {
+      var pieni = function (arr, k) { return (arr || []).filter(function (r2) { return k.some(function (c) { return r2[c] != null; }); }).length; };
+      var nA = f === 'piastra' ? pieni(v.asole, ['lung', 'larg', 'x', 'y']) : 0, nQ = (f === 'piastra' || f === 'flangia' || f === 'disco') ? pieni(v.quadri, ['l', 'h', 'x', 'y']) : 0, nL = (f === 'flangia' || f === 'disco') ? pieni(v.liberi, ['d', 'x', 'y']) : 0;
+      var pz = [];
+      if (nL) pz.push(nL + (nL === 1 ? ' foro in più' : ' fori in più') + ' (dal centro)');
+      if (nA) pz.push(nA + (nA === 1 ? ' asola' : ' asole'));
+      if (nQ) pz.push(nQ + (nQ === 1 ? ' foro quadro' : ' fori quadri'));
+      if (pz.length) foriTxt = (foriTxt ? foriTxt + ', ' : '') + pz.join(', ');
+    })();
     if (foriTxt) p.push(foriTxt);
     if (fam.raccordo) p.push(ok(v.raggio) ? (v.raggio > 0 ? 'raccordo R' + F(v.raggio) : 'spigoli vivi') : 'raccordo …');
     p.push(q == null ? 'quantità …' : q === 1 ? '1 pezzo' : F(q) + ' pezzi');
