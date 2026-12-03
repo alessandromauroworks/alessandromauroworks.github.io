@@ -73,7 +73,7 @@
   function elencoFori(s) {
     var v = s.v || {}, out = [], L = v.L, H = v.H, f = s.fam;
     function tondo(c, d, nome) { out.push({ tipo: 'tondo', c: c, d: d, nome: nome }); }
-    if (f === 'piastra') (v.fori || []).forEach(function (q, i) { if (pos(q.d) && ok(q.x) && ok(q.y)) tondo([q.x, q.y], q.d, 'Foro ' + (i + 1)); });
+    if (f === 'piastra') { (v.fori || []).forEach(function (q, i) { if (pos(q.d) && ok(q.x) && ok(q.y)) tondo([q.x, q.y], q.d, 'Foro ' + (i + 1)); }); (v.quadri || []).forEach(function (q, i) { if (pos(q.l) && pos(q.h) && ok(q.x) && ok(q.y)) out.push({ tipo: 'sagomato', c: [q.x, q.y], l: q.l, h: q.h, nome: 'Foro quadro ' + (i + 1) }); }); }
     else if (f === 'base') {
       if (pos(v.d) && pos(v.ox) && pos(v.oy) && pos(L) && pos(H)) [[v.ox, v.oy], [L - v.ox, v.oy], [v.ox, H - v.oy], [L - v.ox, H - v.oy]].forEach(function (c, i) { tondo(c, v.d, 'Foro ' + (i + 1)); });
       if (pos(v.Dcen) && pos(L) && pos(H)) tondo([L / 2, H / 2], v.Dcen, 'Foro centrale');
@@ -106,7 +106,7 @@
   function attesoDxf(s) {
     var c = contorno(s), fo = elencoFori(s);
     if (!c) return null;
-    var fori = fo.map(function (q) { return q.tipo === 'asola' ? { tipo: 'asola', c: q.c, lung: q.lung, larg: q.larg } : { tipo: 'tondo', c: q.c, d: q.d }; });
+    var fori = fo.map(function (q) { return q.tipo === 'asola' ? { tipo: 'asola', c: q.c, lung: q.lung, larg: q.larg } : q.tipo === 'sagomato' ? { tipo: 'sagomato', c: q.c, l: q.l, h: q.h } : { tipo: 'tondo', c: q.c, d: q.d }; });
     if (c.tipo === 'rett') { if (!(pos(c.L) && pos(c.H))) return null; return { L: c.L, H: c.H, origine: [0, 0], fori: fori, archi: c.R > 0 ? [c.R, c.R, c.R, c.R] : [], cerchio: null }; }
     if (c.tipo === 'tondo') { if (!pos(c.De)) return null; return { L: c.De, H: c.De, origine: [0, 0], fori: fori, archi: [], cerchio: c.De }; }
     return null;

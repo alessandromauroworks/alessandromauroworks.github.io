@@ -974,6 +974,8 @@ main.wrap{padding-bottom:calc(74px + 12px + 24px + env(safe-area-inset-bottom,0p
 .pl-lam{display:grid;gap:6px;margin:0 0 10px}
 .pl-lam .pv-scelte{flex-wrap:wrap}
 .pl-lam-altra{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.coda-box{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border-color:var(--amber);background:var(--amber-bg)}
+.coda-box p{margin:0;font-weight:600}
 .pl-note{list-style:none;margin:6px 0 0;padding:0;font-size:15px;line-height:1.35;color:var(--quota);font-weight:600}
 .v3-box{position:relative}
 .v3-strato{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
@@ -2023,6 +2025,59 @@ function errText(e) {
   return 'Qualcosa non ha funzionato, riprova';
 }
 
+/* ============ Foto senza rete (03/12/2026) ============
+   In cantiere o in capannone il segnale può mancare: il «Nuovo lavoro con foto» si salva lo stesso, sul telefono
+   (IndexedDB di questo dispositivo, foto comprese), e si carica da solo appena torna la rete.
+   Niente si perde: un lavoro esce dalla coda solo quando lavoro E foto sono arrivati. Se il lavoro è arrivato ma una foto no,
+   resta in coda solo la foto mancante (col numero del lavoro, così non si crea un doppione). */
+var CODA_DB = 'officina_offline', CODA_ST = 'lavori';
+function codaApri() {
+  return new Promise(function (res, rej) {
+    var r = indexedDB.open(CODA_DB, 1);
+    r.onupgradeneeded = function () { r.result.createObjectStore(CODA_ST, { keyPath: 'k' }); };
+    r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); };
+  });
+}
+async function codaOp(modo, fn) { var db = await codaApri(); return new Promise(function (res, rej) { var tx = db.transaction(CODA_ST, modo), st = tx.objectStore(CODA_ST), out = fn(st); tx.oncomplete = function () { db.close(); res(out && out.result !== undefined ? out.result : out); }; tx.onerror = function () { db.close(); rej(tx.error); }; }); }
+async function codaTutti() { try { return (await codaOp('readonly', function (st) { return st.getAll(); })) || []; } catch (e) { return []; } }
+async function codaMetti(x) { x.k = x.k || ('c' + Date.now() + Math.random().toString(36).slice(2, 7)); await codaOp('readwrite', function (st) { return st.put(x); }); await codaConta(); return x.k; }
+async function codaTogli(k) { await codaOp('readwrite', function (st) { return st.delete(k); }); await codaConta(); }
+async function codaConta() { var L = await codaTutti(); var prima = S.codaN || 0; S.codaN = L.length; if (prima !== S.codaN && S.screen === 'app') render(); return S.codaN; }
+function eSenzaRete(e) { var m = String((e && e.message) || e || ''); return !navigator.onLine || /fetch|network|failed|load failed|timeout|abort/i.test(m); }
+var CODA_INVIO = false;
+async function codaInvia() {
+  if (CODA_INVIO || !navigator.onLine || S.screen !== 'app') return;
+  CODA_INVIO = true;
+  var inviati = 0;
+  try {
+    var L = await codaTutti();
+    for (var i = 0; i < L.length; i++) {
+      var x = L[i];
+      try {
+        if (!x.lavoroId) {
+          var r = await sb.from('officina_lavori').insert(x.dati).select('id').single();
+          if (r.error) throw r.error;
+          if (!r.data || !r.data.id) throw new Error('Il server non ha dato il numero del lavoro');
+          x.lavoroId = r.data.id; await codaMetti(x);
+          try { await registraCliente(x.dati.cliente, x.dati.cartella); } catch (e) {}
+        }
+        var res = await inviaFoto(x.lavoroId, x.files || []);
+        if (res.falliti && res.falliti.length) { x.files = res.falliti; await codaMetti(x); }
+        else { await codaTogli(x.k); inviati++; }
+      } catch (e) { if (eSenzaRete(e)) break; }
+    }
+  } finally { CODA_INVIO = false; }
+  if (inviati) { await loadAll(); render(); showSaved(inviati === 1 ? 'Il lavoro salvato senza rete è stato caricato ✓' : inviati + ' lavori salvati senza rete sono stati caricati ✓'); }
+}
+function boxCoda() {
+  if (!S.codaN) return null;
+  return h('section', { class: 'dk-card coda-box', testid: 'coda-offline', role: 'status' }, [
+    h('p', { text: (S.codaN === 1 ? '1 lavoro salvato senza rete' : S.codaN + ' lavori salvati senza rete') + ': li carico da solo appena torna la connessione.' }),
+    h('button', { class: 'btn piccolo', testid: 'coda-invia', text: 'Carica adesso', onclick: function () { if (!navigator.onLine) showError('Ancora senza rete: lo carico appena torna.'); else codaInvia(); } })
+  ]);
+}
+window.addEventListener('online', function () { codaInvia(); });
+
 /* ============ Avvisi ============ */
 var toastTimer = null, undoTimer = null;
 function showToast(testo, err) {
@@ -2443,7 +2498,7 @@ async function entraApp() {
   render();
   await loadAll();
   if (S.screen === 'app') render();
-  if (S.screen === 'app' && S.loaded) { avviaDiretta(); controllaCondivisi(); fgAvvia(); try { avvisaScadenze(); } catch (e) {} }
+  if (S.screen === 'app' && S.loaded) { avviaDiretta(); controllaCondivisi(); fgAvvia(); try { avvisaScadenze(); } catch (e) {} codaConta().then(function () { codaInvia(); }); }
   if (S.screen === 'app' && S.dopoCodice) { var vv = S.dopoCodice; S.dopoCodice = null; go(vv); }
   if (S.screen === 'app') fgApriDaLink();
 }
@@ -3317,12 +3372,19 @@ function viewFormLavoroFoto() {
     var dati = { cliente: cliente, titolo: titolo, scadenza: sc || null, cartella: base && base.cartella ? base.cartella : null, tipo: 'lavoro', fasi: FASI_DEFAULT.slice(), fasi_fatte: [] };
     S.busy = true; salvaBtn.disabled = true;
     var id = null;
+    async function inCoda() {
+      try { await codaMetti({ dati: dati, files: files.slice(), creato: new Date().toISOString() }); }
+      catch (e2) { S.busy = false; salvaBtn.disabled = false; showError('Senza rete e non riesco a salvarlo sul telefono: riprova.'); return; }
+      S.busy = false; showSaved('Salvato sul telefono: lo carico da solo appena torna la rete');
+      go(S.baseView || 'oggi');
+    }
+    if (!navigator.onLine) { await inCoda(); return; }
     try {
       var r = await sb.from('officina_lavori').insert(dati).select('id').single();
       if (r.error) throw r.error;
       id = r.data.id;
       await registraCliente(cliente, dati.cartella);
-    } catch (e) { S.busy = false; salvaBtn.disabled = false; showError('Non è stato salvato. ' + errText(e)); return; }
+    } catch (e) { if (eSenzaRete(e)) { await inCoda(); return; } S.busy = false; salvaBtn.disabled = false; showError('Non è stato salvato. ' + errText(e)); return; }
     var res = await inviaFoto(id, files);
     await loadAll();
     S.busy = false;
@@ -4429,7 +4491,7 @@ function viewArea() {
   var daTel = desk ? S.pezziTel.filter(function (r) { return r.stato !== 'fatto'; }) : [];
   var boxTel = daTel.length ? h('section', { class: 'dk-card', testid: 'area-pezzi-tel' }, [h('h2', { text: 'Pezzi preparati dal telefono' }), h('p', { style: 'margin:0 0 10px', text: daTel.length === 1 ? 'C\'è 1 pezzo da fare: l\'hai scritto dal telefono.' : 'Ci sono ' + daTel.length + ' pezzi da fare: li hai scritti dal telefono.' }), h('button', { class: 'btn primary', testid: 'area-pezzi-tel-apri', text: 'Apri i pezzi', onclick: function () { go('disegni'); } })]) : null;
   if (desk) return viewHomeDesk({ ap: ap, tardi: tardi, sosp: sosp, nArr: nArr, cT: cT, cP: cP, dt: dt, dp: dp, boxTel: boxTel, boxConf: boxConf, daFare: daFare, boxSosp: boxSosp, perFase: perFase, boxLav: boxLav, perCliente: perCliente });
-  return [hero, rapidi, tiles, boxAvvisi(), boxConf, daFare, boxSosp, boxLav];   /* telefono: solo quello che serve ogni giorno */
+  return [hero, boxCoda(), rapidi, tiles, boxAvvisi(), boxConf, daFare, boxSosp, boxLav];   /* telefono: solo quello che serve ogni giorno */
 }
 
 
@@ -4670,7 +4732,7 @@ function viewHomeDesk(P) {
     h('div', { class: 'hm-altro-g' }, altro),
     P.daFare, P.perCliente
   ]);
-  return [hero, azioni, griglia, resto];
+  return [hero, boxCoda(), azioni, griglia, resto];
 }
 
 /* ============ Contatti di lavoro ============ */
@@ -6391,10 +6453,10 @@ function disSvgVivo(c, W) {
       if (ev.pointerType === 'touch' || ev.button !== 0) return;
       var q = aMm(ev); if (!q) return;
       var best = null, bd = 1e9;
-      fori.forEach(function (i) { var c0 = P(i.c[0], i.c[1]), rr = Math.max(9, (i.tipo === 'tondo' ? i.d / 2 : Math.max(i.lunghezza || 0, i.larghezza || 0) / 2) * s + 4), dd = Math.hypot(c0[0] - q[2], c0[1] - q[3]); if (dd <= rr && dd < bd) { bd = dd; best = i; } });
+      fori.forEach(function (i) { var c0 = P(i.c[0], i.c[1]), rr = Math.max(9, (i.tipo === 'tondo' ? i.d / 2 : i.tipo === 'sagomato' ? Math.max(i.l || 0, i.h || 0) / 2 : Math.max(i.lunghezza || 0, i.larghezza || 0) / 2) * s + 4), dd = Math.hypot(c0[0] - q[2], c0[1] - q[3]); if (dd <= rr && dd < bd) { bd = dd; best = i; } });
       if (!best) return;
       ev.preventDefault(); svg.setPointerCapture(ev.pointerId);
-      var mezzo = best.tipo === 'tondo' ? best.d / 2 : (best.ori === 'v' ? best.larghezza / 2 : best.lunghezza / 2), mezzoY = best.tipo === 'tondo' ? best.d / 2 : (best.ori === 'v' ? best.lunghezza / 2 : best.larghezza / 2);
+      var mezzo = best.tipo === 'tondo' ? best.d / 2 : best.tipo === 'sagomato' ? best.l / 2 : (best.ori === 'v' ? best.larghezza / 2 : best.lunghezza / 2), mezzoY = best.tipo === 'tondo' ? best.d / 2 : best.tipo === 'sagomato' ? best.h / 2 : (best.ori === 'v' ? best.lunghezza / 2 : best.larghezza / 2);
       tr = { f: best, da: [best.c[0] - b[0], best.c[1] - b[1]], a: null, lx: [mezzo || 0, L - (mezzo || 0)], ly: [mezzoY || 0, H - (mezzoY || 0)] };
       fant = el('circle', { class: 'v-fant', r: Math.max(6, (best.tipo === 'tondo' ? best.d / 2 : (best.larghezza || 6) / 2) * s) });
       et = txt('', { class: 'v-tr-et', 'font-size': FO + 1 });
@@ -7063,7 +7125,7 @@ var K_RACCORDO = 'officina_raccordo_base';
 function raccordoBase() { var x = lsGet(K_RACCORDO); x = x == null ? NaN : parseFloat(String(x).replace(',', '.')); return isFinite(x) && x >= 0 ? x : 3; }
 function pvRaggioIniz() { return pvTesto(raccordoBase()); }
 function pvDatiVuoti(m) {
-  if (m === 'piastra') return { L: '', H: '', raggio: pvRaggioIniz(), disp: 'ang', fori: [], ang: { d: '', o: '', ox: '', oy: '', diversi: false }, cen: { d: '' } };
+  if (m === 'piastra') return { L: '', H: '', raggio: pvRaggioIniz(), disp: 'ang', fori: [], quadri: [], ang: { d: '', o: '', ox: '', oy: '', diversi: false }, cen: { d: '' } };
   if (m === 'asole') return { L: '', H: '', raggio: pvRaggioIniz(), dispA: '2', as: { lung: '', larg: '', o: '', ori: 'o' }, asole: [] };
   if (m === 'flangia') return { De: '', Di: '', N: '', Dc: '', Df: '', centro: 'si', rot: '0', gradi: '', g2: 'no', N2: '', Dc2: '', Df2: '', rot2: '0', gradi2: '' };
   if (m === 'striscia') return { L: '', H: '', raggio: pvRaggioIniz() };
@@ -7851,6 +7913,10 @@ function pvForiRapidi(d) {
   if (disp === 'cen' || disp === 'angcen') kids.push(h('div', { class: 'pv-coppia' }, [pvCampo('cen.d', 'Ø del foro al centro', 'mm', 'Va esattamente al centro: X = L/2, Y = H/2.', { d: d })]));
   if (disp === 'liberi') kids.push(pvRighe('fori', [{ k: 'd', et: 'Ø', aria: 'diametro' }, { k: 'x', et: 'X', aria: 'X' }, { k: 'y', et: 'Y', aria: 'Y' }], 'I fori uno per uno', 'Ø = diametro. X e Y = dal bordo sinistro e dal bordo in basso al centro del foro.', { d: '', x: '', y: '' }, '+ Aggiungi un foro', 'Foro'));
   else if (disp !== 'nessuno') kids.push(h('button', { class: 'link', testid: 'pv-fori-a-mano', text: 'Cambia i fori uno per uno', onclick: function () { pvForiAMano('piastra'); } }));
+  /* fori quadrati o rettangolari: sempre a mano (lato X, lato Y e centro), insieme a qualsiasi disposizione dei fori tondi */
+  if (!d.quadri) d.quadri = [];
+  kids.push(d.quadri.length ? pvRighe('quadri', [{ k: 'l', et: 'Lato X', aria: 'lato in orizzontale' }, { k: 'h', et: 'Lato Y', aria: 'lato in verticale' }, { k: 'x', et: 'X', aria: 'X del centro' }, { k: 'y', et: 'Y', aria: 'Y del centro' }], 'Fori quadrati o rettangolari', 'Lato X e lato Y del foro; X e Y = dal bordo sinistro e dal bordo in basso al centro del foro.', { l: '', h: '', x: '', y: '' }, '+ Aggiungi un altro foro quadrato', 'Foro quadro')
+    : h('button', { class: 'btn piccolo', testid: 'pv-quadro-aggiungi', text: '+ Foro quadrato o rettangolare', onclick: function () { d.quadri.push({ l: '', h: '', x: '', y: '' }); pvDisegna(); } }));
   return h('div', { class: 'pv-scorc pv-rapidi', testid: 'pv-fori-rapidi' }, kids);
 }
 function pvAsoleRapide(d) {
@@ -8562,6 +8628,9 @@ function plSvgVecchio(U) { var note = []; var sv = disSvg({ A: U.A, sp: U.sp, ma
 function plSpostaForo(da, a) {
   var pv = pvS(), m = pv.modello, d = pvDati(); if (m !== 'piastra' && m !== 'asole') return;
   var lista = m === 'piastra' ? 'fori' : 'asole';
+  /* un foro quadro si sposta da solo, senza toccare la disposizione dei fori tondi */
+  var q = m === 'piastra' ? (d.quadri || []).filter(function (r) { var x = pvNumero(r.x), y = pvNumero(r.y); return x != null && y != null && Math.hypot(x - da[0], y - da[1]) < 0.05; })[0] : null;
+  if (q) { q.x = pvTesto(a[0]); q.y = pvTesto(a[1]); pv.err = {}; pvDisegna(); plSoon(); showSaved('Foro quadro spostato: X ' + disFmt(a[0]) + ', Y ' + disFmt(a[1])); return; }
   if ((m === 'piastra' ? pvDispFori(d) : pvDispAsole(d)) !== 'liberi') {
     var A = pvAutoFori(m, d), T = function (x) { return x == null ? '' : pvTesto(x); };
     d[lista] = (A.righe || []).map(function (r) { return m === 'piastra' ? { d: T(r.d), x: T(r.x), y: T(r.y) } : { lung: T(r.lung), larg: T(r.larg), x: T(r.x), y: T(r.y), ori: r.ori }; });

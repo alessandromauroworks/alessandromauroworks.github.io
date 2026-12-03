@@ -1769,6 +1769,23 @@ function pvDistPS(p, a, b) { var dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * d
 function pvIncrocio(a, b, c, d) { function o(p, q, r) { return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); } return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; }
 function pvDistSS(a, b, c, d) { if (pvIncrocio(a, b, c, d)) return 0; return Math.min(pvDistPS(a, c, d), pvDistPS(b, c, d), pvDistPS(c, a, b), pvDistPS(d, a, b)); }
 
+/* lamiera che resta tra un foro quadro (tipo rett) e un altro foro (tondo, asola o quadro) */
+function distRett(a, b) {
+  function rDist(q, R) { var dx = Math.max(Math.abs(q[0] - R.c[0]) - R.l / 2, 0), dy = Math.max(Math.abs(q[1] - R.c[1]) - R.h / 2, 0); return Math.hypot(dx, dy); }
+  function dentro(q, R) { return Math.abs(q[0] - R.c[0]) < R.l / 2 && Math.abs(q[1] - R.c[1]) < R.h / 2; }
+  if (a.tipo !== 'rett') { var t = a; a = b; b = t; }
+  if (b.tipo === 'rett') {
+    var gx = Math.abs(a.c[0] - b.c[0]) - (a.l + b.l) / 2, gy = Math.abs(a.c[1] - b.c[1]) - (a.h + b.h) / 2;
+    return gx < 0 && gy < 0 ? Math.max(gx, gy) : Math.hypot(Math.max(gx, 0), Math.max(gy, 0));
+  }
+  /* tondo o asola: punti lungo il suo asse, meno il raggio */
+  var m = Infinity;
+  for (var k = 0; k <= 8; k++) {
+    var q = [b.seg[0][0] + (b.seg[1][0] - b.seg[0][0]) * k / 8, b.seg[0][1] + (b.seg[1][1] - b.seg[0][1]) * k / 8];
+    m = Math.min(m, dentro(q, a) ? -b.r : rDist(q, a) - b.r);
+  }
+  return m;
+}
 function pezzoVeloce(modello, v) {
   if (SV_MODELLI[modello]) return svSviluppo(modello, v);
   var E = [], W = [], w = new ScrittoreDxf(), pieghe = [], extra = { etichetteFori: [], lati: [], note: [] };
@@ -1840,6 +1857,10 @@ function pezzoVeloce(modello, v) {
         extra.note.push(nr * nc + ' fori Ø' + F(dg) + ' in ' + nr + ' righe × ' + nc + ' colonne' + (px ? ' - passo X ' + F(px) : '') + (py ? ' - passo Y ' + F(py) : ''));
       }
     } else if (modello === 'piastra') {
+      /* fori quadrati e rettangolari (03/12/2026): lato in X, lato in Y, centro X e Y. Spigoli vivi, come li taglia il laser */
+      righe('quadri', ['l', 'h', 'x', 'y'], { l: 'il lato in orizzontale', h: 'il lato in verticale', x: 'X', y: 'Y' }, function (r, i) {
+        fori.push({ nome: 'Foro quadro ' + (i + 1), riga: 'quadri.' + i, tipo: 'rett', seg: [[r.x, r.y], [r.x, r.y]], r: Math.hypot(r.l, r.h) / 2, c: [r.x, r.y], l: r.l, h: r.h, d: Math.min(r.l, r.h) });
+      });
       righe('fori', ['d', 'x', 'y'], { d: 'il diametro Ø', x: 'X', y: 'Y' }, function (r, i, riga) {
         fori.push({ nome: 'Foro ' + (i + 1), riga: 'fori.' + i, tipo: 'tondo', seg: [[r.x, r.y], [r.x, r.y]], r: r.d / 2, c: [r.x, r.y], d: r.d, etich: riga.ang && riga.ox != null && riga.oy != null ? 'X ' + F(r.x) + '  Y ' + F(r.y) + '  (bordo ' + F(riga.ox) + ' / ' + F(riga.oy) + ')' : null });
       });
@@ -1864,6 +1885,13 @@ function pezzoVeloce(modello, v) {
       return true;
     };
     fori.forEach(function (f) {
+      if (f.tipo === 'rett') {
+        var x0 = f.c[0] - f.l / 2, x1 = f.c[0] + f.l / 2, y0 = f.c[1] - f.h / 2, y1 = f.c[1] + f.h / 2;
+        var fuoriR = x0 < -1e-9 || x1 > L + 1e-9 || y0 < -1e-9 || y1 > H + 1e-9;
+        if (!fuoriR && R > 0) [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].forEach(function (q) { if (!dentroP(q[0], q[1], 0)) fuoriR = true; });
+        if (fuoriR) err(f.riga, f.nome + ' esce dal pezzo: controlla lati e misure X e Y.');
+        return;
+      }
       if (!dentroP(f.seg[0][0], f.seg[0][1], f.r) || !dentroP(f.seg[1][0], f.seg[1][1], f.r)) err(f.riga, f.nome + ' esce dal pezzo: ' + (f.hint || 'controlla le misure X e Y.'));
     });
     box = [0, 0, L, H];
@@ -2094,6 +2122,13 @@ function pezzoVeloce(modello, v) {
       if (a.gruppo && b2.gruppo) continue;   /* disco forato: la trama garantisce già la distanza (passo > Ø) */
       if (E.length > 20) break;
       var dd2 = pvDistSS(a.seg[0], a.seg[1], b2.seg[0], b2.seg[1]);
+      if (a.tipo === 'rett' || b2.tipo === 'rett') {
+        /* quanta lamiera resta tra un foro quadro e l'altro foro: < 0 si sovrappongono, 0 si toccano */
+        var gap = distRett(a, b2);
+        if (gap < -1e-6) err(b2.riga, a.nome + ' e ' + b2.nome.charAt(0).toLowerCase() + b2.nome.slice(1) + ' si sovrappongono.');
+        else if (gap < 1e-6) err(b2.riga, a.nome + ' e ' + b2.nome.charAt(0).toLowerCase() + b2.nome.slice(1) + ' si toccano: lascia un po\' di lamiera tra i due fori.');
+        continue;
+      }
       if (dd2 < a.r + b2.r - 1e-6) err(b2.riga, a.nome + ' e ' + b2.nome.charAt(0).toLowerCase() + b2.nome.slice(1) + ' si sovrappongono.');
       else if (stretti && dd2 < a.r + b2.r + 1e-6) err(b2.riga, a.nome + ' e ' + b2.nome.charAt(0).toLowerCase() + b2.nome.slice(1) + ' si toccano: lascia un po\' di lamiera tra i due fori.');
     }
@@ -2101,7 +2136,7 @@ function pezzoVeloce(modello, v) {
   if (E.length) return out;
   fori.forEach(function (f) {
     if (f.gruppo) return;   /* disco forato: un avviso solo per tutti i fori, già scritto sopra */
-    if (t != null && f.d < t - 1e-9) W.push(f.nome + ': ' + (f.tipo === 'asola' ? 'larghezza ' : 'Ø ') + F(f.d) + ' è più piccolo dello spessore (' + F(t) + ' mm): il laser rischia di non farlo bene.');
+    if (t != null && f.d < t - 1e-9) W.push(f.nome + ': ' + (f.tipo === 'asola' ? 'larghezza ' : f.tipo === 'rett' ? 'lato ' : 'Ø ') + F(f.d) + ' è più piccolo dello spessore (' + F(t) + ' mm): il laser rischia di non farlo bene.');
     if (t != null && f.web != null && isFinite(f.web) && f.web < t - 1e-9) W.push(f.nome + ' è troppo vicino al bordo: tra il foro e il bordo restano ' + F(Math.max(0, f.web)) + ' mm, meno dello spessore (' + F(t) + ' mm).');
     if (f.sulla) W.push(f.nome + ' cade sulla piega: la lamiera si deforma. Spostalo: il 3D resta piano.');
   });
@@ -2111,7 +2146,10 @@ function pezzoVeloce(modello, v) {
   cerchi.forEach(function (c) { w.cerchio(c[0], c[1], 'TAGLIO'); });
   fori.forEach(function (f) {
     if (f.tipo === 'tondo') w.cerchio(f.c, f.r, 'TAGLIO');
-    else {
+    else if (f.tipo === 'rett') {
+      var X0 = f.c[0] - f.l / 2, X1 = f.c[0] + f.l / 2, Y0 = f.c[1] - f.h / 2, Y1 = f.c[1] + f.h / 2;
+      w.linea([X0, Y0], [X1, Y0], 'TAGLIO'); w.linea([X1, Y0], [X1, Y1], 'TAGLIO'); w.linea([X1, Y1], [X0, Y1], 'TAGLIO'); w.linea([X0, Y1], [X0, Y0], 'TAGLIO');
+    } else {
       var p = f.seg[0], q = f.seg[1], r = f.r;
       if (f.ori === 'o') { w.linea([p[0], p[1] - r], [q[0], q[1] - r], 'TAGLIO'); w.linea([p[0], p[1] + r], [q[0], q[1] + r], 'TAGLIO'); w.arco(q, r, 270, 90, 'TAGLIO'); w.arco(p, r, 90, 270, 'TAGLIO'); }
       else { w.linea([p[0] - r, p[1]], [q[0] - r, q[1]], 'TAGLIO'); w.linea([p[0] + r, p[1]], [q[0] + r, q[1]], 'TAGLIO'); w.arco(q, r, 0, 180, 'TAGLIO'); w.arco(p, r, 180, 0, 'TAGLIO'); }
