@@ -1000,7 +1000,7 @@ function pianoPezzi(L, H, n, opz) {
   }
   var a = prova(L, H, false), b = Math.abs(L - H) < 1e-6 ? null : prova(H, L, true);
   var c = [a, b].filter(Boolean).sort(function (x, y) { return (x.fogli - y.fogli) || (x.lungUsata - y.lungUsata); })[0];
-  if (!c) return { ok: false, motivo: 'Il pezzo (' + fmt(L, 2) + ' × ' + fmt(H, 2) + ' mm) con ' + fmt(sp, 0) + ' mm di spazio non entra nel foglio ' + F[0] + ' × ' + F[1] + '.' };
+  if (!c) return { ok: false, motivo: 'Il pezzo (' + fmt(L, 2) + ' × ' + fmt(H, 2) + ' mm) con ' + fmt(sp, 2) + ' mm di spazio non entra nel foglio ' + F[0] + ' × ' + F[1] + '.' };
   var fogli = [];
   for (var k = 0; k < n; k++) {
     var f = Math.floor(k / c.perFoglio), i = k % c.perFoglio, colI = Math.floor(i / c.rig), rigI = i % c.rig;
@@ -1052,6 +1052,84 @@ function verificaDxfPiu(testo, atteso, nAtteso, piano, tol) {
   if (P.length > 1) r(minimo >= piano.spazio - tol, minimo >= piano.spazio - tol ? 'Spazio tra i pezzi: almeno ' + mm(minimo) + ' mm (richiesto ' + mm(piano.spazio) + ')' : 'Due pezzi sono a ' + mm(minimo) + ' mm: meno di ' + mm(piano.spazio));
   var bx = R.box, okF = bx[0] >= piano.spazio - tol && bx[1] >= piano.spazio - tol && bx[2] <= piano.foglio[0] - piano.spazio + tol && bx[3] <= piano.foglio[1] - piano.spazio + tol;
   r(okF, okF ? 'Tutto dentro il foglio ' + piano.foglio[0] + ' × ' + piano.foglio[1] + ' con ' + mm(piano.spazio) + ' mm dal bordo' : 'Qualcosa esce dal foglio ' + piano.foglio[0] + ' × ' + piano.foglio[1]);
+  var fallite = righe.filter(function (x) { return !x.ok; }).map(function (x) { return x.testo; });
+  return { ok: !fallite.length, righe: righe, fallite: fallite };
+}
+
+/* ---------------- Rettangoli e quadrati di misure diverse, già disposti sul foglio (03/12/2026) ----------------
+   Richiesta di Alessandro: «devo tagliare 4 rettangoli di misure diverse» → un solo DXF (uno per foglio) con tutti i pezzi,
+   almeno «spazio» mm (minimo 10) tra uno e l'altro e dal bordo. Metodo a ripiani: si ordinano i pezzi dal più alto,
+   si mettono in fila lungo il foglio, quando la fila è piena se ne apre un'altra sopra; quando il foglio è pieno, foglio nuovo.
+   Ogni pezzo si mette sdraiato (lato lungo lungo il foglio) se ci sta, altrimenti girato. */
+function pianoMisto(lista, opz) {
+  opz = opz || {};
+  var sp = opz.spazio == null ? 10 : Math.max(10, opz.spazio), F = opz.foglio || [3000, 1500];
+  var pezzi = [], E = [];
+  lista.forEach(function (r, i) {
+    var a = Math.max(r.L, r.H), b = Math.min(r.L, r.H), l = a, h = b, giro = r.L < r.H;
+    if (l > F[0] - 2 * sp + 1e-9 || h > F[1] - 2 * sp + 1e-9) { l = b; h = a; giro = !giro; }
+    if (l > F[0] - 2 * sp + 1e-9 || h > F[1] - 2 * sp + 1e-9) { E.push({ i: i, msg: 'Il rettangolo ' + fmt(r.L, 2) + ' × ' + fmt(r.H, 2) + ' non entra nel foglio ' + F[0] + ' × ' + F[1] + ' (con ' + fmt(sp, 2) + ' mm dal bordo).' }); return; }
+    for (var k = 0; k < r.n; k++) pezzi.push({ riga: i, L: r.L, H: r.H, l: l, h: h, giro: giro });
+  });
+  if (E.length) return { ok: false, errori: E };
+  /* ripiani: ogni pezzo va nel primo ripiano (di qualsiasi foglio) dove c'è posto, dritto o girato; se non c'è, ripiano nuovo
+     nel primo foglio con spazio in altezza; se non c'è, foglio nuovo. Così i pezzi piccoli riempiono i buchi dei fogli già iniziati. */
+  pezzi.sort(function (p, q) { return (q.h - p.h) || (q.l - p.l); });
+  var fogli = [], cima = [], ripiani = [], X = F[0] - sp, Y = F[1] - sp;
+  function versi(p) { var o = [[p.l, p.h, p.giro]]; if (Math.abs(p.l - p.h) > 1e-9 && p.h <= F[0] - 2 * sp + 1e-9 && p.l <= F[1] - 2 * sp + 1e-9) o.push([p.h, p.l, !p.giro]); return o; }
+  pezzi.forEach(function (p) {
+    var V = versi(p), messo = false;
+    for (var r = 0; r < ripiani.length && !messo; r++) {
+      var R = ripiani[r];
+      for (var k = 0; k < V.length && !messo; k++) if (R.x + V[k][0] <= X + 1e-9 && V[k][1] <= R.h + 1e-9) {
+        fogli[R.f].push({ riga: p.riga, L: p.L, H: p.H, l: V[k][0], h: V[k][1], giro: V[k][2], x: R.x, y: R.y }); R.x += V[k][0] + sp; messo = true;
+      }
+    }
+    for (var f = 0; f <= fogli.length && !messo; f++) {
+      if (f === fogli.length) { fogli.push([]); cima.push(sp); }
+      for (var k2 = 0; k2 < V.length && !messo; k2++) if (cima[f] + V[k2][1] <= Y + 1e-9 && sp + V[k2][0] <= X + 1e-9) {
+        var nuovo = { f: f, y: cima[f], h: V[k2][1], x: sp };
+        fogli[f].push({ riga: p.riga, L: p.L, H: p.H, l: V[k2][0], h: V[k2][1], giro: V[k2][2], x: nuovo.x, y: nuovo.y }); nuovo.x += V[k2][0] + sp;
+        cima[f] += V[k2][1] + sp; ripiani.push(nuovo); messo = true;
+      }
+    }
+  });
+  return { ok: true, spazio: sp, foglio: F, fogli: fogli, n: pezzi.length };
+}
+function dxfRettangoliFoglio(piano, i, R) {
+  var w = new ScrittoreDxf(), posti = piano.fogli[i] || [], mx = [0, 0];
+  posti.forEach(function (o) {
+    var x0 = o.x, y0 = o.y, l = o.l, h = o.h, r = R > 0 ? Math.min(R, Math.min(l, h) / 2) : 0;
+    if (!(r > 0)) { w.linea([x0, y0], [x0 + l, y0], 'TAGLIO'); w.linea([x0 + l, y0], [x0 + l, y0 + h], 'TAGLIO'); w.linea([x0 + l, y0 + h], [x0, y0 + h], 'TAGLIO'); w.linea([x0, y0 + h], [x0, y0], 'TAGLIO'); }
+    else {
+      w.linea([x0 + r, y0], [x0 + l - r, y0], 'TAGLIO'); w.linea([x0 + l, y0 + r], [x0 + l, y0 + h - r], 'TAGLIO'); w.linea([x0 + l - r, y0 + h], [x0 + r, y0 + h], 'TAGLIO'); w.linea([x0, y0 + h - r], [x0, y0 + r], 'TAGLIO');
+      w.arco([x0 + l - r, y0 + r], r, 270, 0, 'TAGLIO'); w.arco([x0 + l - r, y0 + h - r], r, 0, 90, 'TAGLIO'); w.arco([x0 + r, y0 + h - r], r, 90, 180, 'TAGLIO'); w.arco([x0 + r, y0 + r], r, 180, 270, 'TAGLIO');
+    }
+    mx = [Math.max(mx[0], x0 + l), Math.max(mx[1], y0 + h)];
+  });
+  return w.chiudi([0, 0, mx[0], mx[1]], [['TAGLIO', 7]], { mm: true });
+}
+/* controllo: rileggo il file e verifico numero di pezzi, misure (ognuna quante volte), spazio minimo, dentro il foglio */
+function verificaDxfMisto(testo, piano, i, tol) {
+  tol = tol == null ? 0.01 : tol;
+  var righe = [], A; function r(ok, t) { righe.push({ ok: !!ok, testo: t }); }
+  try { A = analizza(testo, { fattore: 1, pieghe: [] }); } catch (e) { return { ok: false, righe: [], fallite: ['Non riesco a rileggere il file appena creato.'] }; }
+  var posti = piano.fogli[i] || [], mm = function (x) { return fmt(x, 2); };
+  r(A.pezzi.length === posti.length, A.pezzi.length === posti.length ? posti.length + ' pezzi nel file, come richiesto' : 'Nel file ci sono ' + A.pezzi.length + ' pezzi invece di ' + posti.length);
+  r(!(A.aperti || []).length, !(A.aperti || []).length ? 'Contorni tutti chiusi' : 'Ci sono contorni aperti');
+  function chiave(l, h) { var a = Math.max(l, h), b = Math.min(l, h); return Math.round(a * 100) + 'x' + Math.round(b * 100); }
+  var voluti = {}, trovati = {};
+  posti.forEach(function (o) { var k = chiave(o.L, o.H); voluti[k] = (voluti[k] || 0) + 1; });
+  A.pezzi.forEach(function (p) { var b = p.esterno.box, k = chiave(b[2] - b[0], b[3] - b[1]); trovati[k] = (trovati[k] || 0) + 1; });
+  var okM = Object.keys(voluti).every(function (k) { return voluti[k] === trovati[k]; }) && Object.keys(trovati).every(function (k) { return voluti[k] === trovati[k]; });
+  r(okM, okM ? 'Ogni misura c\'è il numero giusto di volte' : 'Le misure nel file non tornano con quelle scritte');
+  var B = A.pezzi.map(function (p) { return p.esterno.box; }), minimo = Infinity;
+  for (var a = 0; a < B.length; a++) for (var b = a + 1; b < B.length; b++) {
+    var dx = Math.max(B[b][0] - B[a][2], B[a][0] - B[b][2]), dy = Math.max(B[b][1] - B[a][3], B[a][1] - B[b][3]); minimo = Math.min(minimo, Math.max(dx, dy));
+  }
+  if (B.length > 1) r(minimo >= piano.spazio - tol, minimo >= piano.spazio - tol ? 'Spazio tra i pezzi: almeno ' + mm(minimo) + ' mm (richiesto ' + mm(piano.spazio) + ')' : 'Due pezzi sono a ' + mm(minimo) + ' mm: meno di ' + mm(piano.spazio));
+  var bx = A.box, okF = bx[0] >= piano.spazio - tol && bx[1] >= piano.spazio - tol && bx[2] <= piano.foglio[0] - piano.spazio + tol && bx[3] <= piano.foglio[1] - piano.spazio + tol;
+  r(okF, okF ? 'Tutto dentro il foglio ' + piano.foglio[0] + ' × ' + piano.foglio[1] : 'Qualcosa esce dal foglio ' + piano.foglio[0] + ' × ' + piano.foglio[1]);
   var fallite = righe.filter(function (x) { return !x.ok; }).map(function (x) { return x.testo; });
   return { ok: !fallite.length, righe: righe, fallite: fallite };
 }
@@ -1801,6 +1879,27 @@ function pezzoVeloce(modello, v) {
       var mn = Math.min(f.seg[0][0], f.seg[1][0], L - f.seg[0][0], L - f.seg[1][0], f.seg[0][1], f.seg[1][1], H - f.seg[0][1], H - f.seg[1][1]) - f.r;
       f.web = mn;
     });
+  } else if (modello === 'rettangoli') {
+    /* più rettangoli di misure diverse sullo stesso foglio: il DXF qui è il foglio 1, gli altri fogli in out.fogliDxf */
+    var RR = dato('raggio', '', { facolt: true, zero: true }) || 0, listaR = [];
+    righe('rett', ['L', 'H', 'n'], { L: 'la lunghezza', H: 'l\'altezza', n: 'quanti pezzi' }, function (r, i) {
+      if (Math.abs(r.n - Math.round(r.n)) > 1e-9) { err('rett.' + i + '.n', 'Scrivi un numero intero di pezzi.'); return; }
+      if (r.n > 500) { err('rett.' + i + '.n', 'Troppi pezzi: al massimo 500 per riga.'); return; }
+      if (RR > Math.min(r.L, r.H) / 2 + 1e-9) { err('raggio', 'Il raggio è troppo grande per il rettangolo ' + F(r.L) + ' × ' + F(r.H) + ': al massimo ' + F(Math.min(r.L, r.H) / 2) + ' mm.'); return; }
+      listaR.push({ L: r.L, H: r.H, n: Math.round(r.n) });
+    });
+    if (!listaR.length && !E.length) err('rett', 'Scrivi almeno un rettangolo.');
+    if (E.length) return out;
+    var PM = pianoMisto(listaR, { spazio: get('spazio'), foglio: get('foglio') });
+    if (!PM.ok) { PM.errori.forEach(function (e) { err('rett.' + e.i + '.L', e.msg); }); return out; }
+    out.dxf = dxfRettangoliFoglio(PM, 0, RR);
+    out.fogliDxf = PM.fogli.map(function (f, i) { return dxfRettangoliFoglio(PM, i, RR); });
+    out.misto = { piano: PM, raggio: RR, lista: listaR };
+    extra.note.push(PM.n + (PM.n === 1 ? ' pezzo' : ' pezzi') + ' su ' + PM.fogli.length + (PM.fogli.length === 1 ? ' foglio ' : ' fogli ') + PM.foglio[0] + ' × ' + PM.foglio[1] + ', ' + F(PM.spazio) + ' mm tra i pezzi e dal bordo');
+    listaR.forEach(function (r) { extra.note.push(r.n + '× ' + F(r.L) + ' × ' + F(r.H)); });
+    if (RR > 0) extra.note.push('Angoli raggiati R' + F(RR));
+    out.riepilogo = PM.n + ' rettangoli su ' + PM.fogli.length + (PM.fogli.length === 1 ? ' foglio.' : ' fogli.');
+    return out;
   } else if (modello === 'discoForato') {
     /* Disco forato (03/12/2026): cerchio con tanti fori uguali (anche microfori), a trama sfalsata (60°, come la lamiera forata) o quadrata.
        Si scrivono Ø esterno, Ø dei fori, passo (da centro a centro) e bordo pieno (lamiera senza fori dal bordo esterno al primo foro).
@@ -2560,7 +2659,7 @@ function verificaDxf(testo, atteso, tol) {
 }
 
 return {
-  decodifica: decodifica, analizza: analizza, controlli: controlli, dxfLaser: dxfLaser, dxfQuotato: dxfQuotato, pianoPezzi: pianoPezzi, dxfLaserFoglio: dxfLaserFoglio, verificaDxfPiu: verificaDxfPiu,
+  decodifica: decodifica, analizza: analizza, controlli: controlli, dxfLaser: dxfLaser, dxfQuotato: dxfQuotato, pianoPezzi: pianoPezzi, dxfLaserFoglio: dxfLaserFoglio, verificaDxfPiu: verificaDxfPiu, pianoMisto: pianoMisto, dxfRettangoliFoglio: dxfRettangoliFoglio, verificaDxfMisto: verificaDxfMisto,
   quote: quote, solido: solido, step: step, iges: iges, ScrittoreDxf: ScrittoreDxf, volumePrisma: volumePrisma, puntiBordi: puntiBordi, bordiTaglio: bordiTaglio,
   letturaTesti: letturaTesti, leggiDati: leggiDati, leggi: leggi, analizzaLettura: analizzaLettura, fattoreSuggerito: fattoreSuggerito, LIMITE_PRIM: LIMITE_PRIM, lettMat: lettMat, lettSp: lettSp, lettPz: lettPz, pezzoVeloce: pezzoVeloce, verificaDxf: verificaDxf, attesoDaAnalisi: attesoDaAnalisi, sviluppo: svSviluppo, svMaglia: svMaglia, svVolume: svVolume, svStriscia: svStriscia, svNormali: svNormali, SV_MODELLI: SV_MODELLI, SV_DENSITA: SV_DENSITA, fmt: fmt, puntiLato: puntiLato, arcoAmpiezza: arcoAmpiezza, puntoArco: puntoArco
 };

@@ -946,6 +946,9 @@ main.wrap{padding-bottom:calc(74px + 12px + 24px + env(safe-area-inset-bottom,0p
 .pl-piu-foglio{display:grid;gap:8px}
 .pl-foglio{width:100%;max-width:420px;height:auto}
 .pl-foglio .pf-lam{fill:var(--field);stroke:var(--text);stroke-width:1}
+.pl-misto .pf-lam{fill:var(--field);stroke:var(--text);stroke-width:1.2}
+.pl-misto .pf-pz{fill:var(--quota);fill-opacity:.16;stroke:var(--quota);stroke-width:1.2}
+.pl-misto .pf-t{fill:var(--quota);font-family:var(--font);font-weight:800}
 .pl-foglio .pf-pz{fill:var(--quota);fill-opacity:.25;stroke:var(--quota);stroke-width:.8}
 .pv-rapidi .pv-scelte{flex-wrap:wrap}
 .pv-rapidi-az{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
@@ -6916,6 +6919,7 @@ var PV_MODELLI = [
   { id: 'asole', nome: 'Piastra con asole', riga: 'Rettangolo con asole' },
   { id: 'flangia', nome: 'Flangia tonda', riga: 'Foro e fori in cerchio (anche zero)' },
   { id: 'striscia', nome: 'Striscia', riga: 'Rettangolo semplice' },
+  { id: 'rettangoli', nome: 'Rettangoli e quadrati', riga: 'Misure diverse, già messe sul foglio' },
   { id: 'disco', nome: 'Disco', riga: 'Cerchio pieno o con foro' },
   { id: 'discoForato', nome: 'Disco forato', riga: 'Cerchio con tanti fori, anche microfori' },
   { id: 'fazzoletto', nome: 'Fazzoletto triangolare', riga: 'Triangolo con smusso e foro' },
@@ -6964,6 +6968,7 @@ function pvDatiVuoti(m) {
   if (m === 'asole') return { L: '', H: '', raggio: pvRaggioIniz(), dispA: '2', as: { lung: '', larg: '', o: '', ori: 'o' }, asole: [] };
   if (m === 'flangia') return { De: '', Di: '', N: '', Dc: '', Df: '', centro: 'si', rot: '0', gradi: '', g2: 'no', N2: '', Dc2: '', Df2: '', rot2: '0', gradi2: '' };
   if (m === 'striscia') return { L: '', H: '', raggio: pvRaggioIniz() };
+  if (m === 'rettangoli') return { raggio: pvRaggioIniz(), rett: [{ L: '', H: '', n: '1' }] };
   if (m === 'disco') return { De: '', Di: '' };
   if (m === 'discoForato') return { De: '', Df: '', passo: '', bordo: '', Di: '', trama: 's' };
   if (m === 'fazzoletto') return { A: '', B: '', S: '', d: '', x: '', y: '' };
@@ -7034,6 +7039,7 @@ function pvPerMotore() {
   }
   if (pv.modello === 'flangia') { delete v.centro; delete v.rot; if (pvFlCentro(d) === 'no') v.Di = 0; v.rotModo = d.rot || '0'; delete v.g2; delete v.rot2; v.giro2 = d.g2 === 'si' ? 1 : 0; v.rotModo2 = d.rot2 || '0'; }
   if (pv.modello === 'discoForato') v.trama = d.trama === 'q' ? 'q' : 's';
+  if (pv.modello === 'rettangoli') { var LI = laserImp(); v.spazio = LI.spazio; v.foglio = LI.foglio; }
   /* fori e asole rapidi: le righe si calcolano dalla disposizione scelta */
   if (pv.modello === 'piastra' || pv.modello === 'asole') {
     var AF = pvAutoFori(pv.modello, d);
@@ -7221,6 +7227,7 @@ function pvIcona(m) {
   else if (m === 'asole') { a(E('rect', { x: 6, y: 6, width: 60, height: 36, rx: 3, class: 'f' })); a(E('rect', { x: 14, y: 14, width: 30, height: 9, rx: 4.5, class: 'h' })); a(E('rect', { x: 52, y: 14, width: 9, height: 24, rx: 4.5, class: 'h' })); }
   else if (m === 'flangia') { a(E('circle', { cx: 36, cy: 24, r: 20, class: 'f' })); a(E('circle', { cx: 36, cy: 24, r: 6, class: 'h' })); [[36, 11], [49, 24], [36, 37], [23, 24]].forEach(function (c) { a(E('circle', { cx: c[0], cy: c[1], r: 3, class: 'h' })); }); }
   else if (m === 'striscia') a(E('rect', { x: 4, y: 17, width: 64, height: 14, rx: 2, class: 'f' }));
+  else if (m === 'rettangoli') { a(E('rect', { x: 4, y: 6, width: 30, height: 20, rx: 2, class: 'f' })); a(E('rect', { x: 38, y: 6, width: 30, height: 12, rx: 2, class: 'f' })); a(E('rect', { x: 4, y: 30, width: 18, height: 14, rx: 2, class: 'f' })); a(E('rect', { x: 26, y: 30, width: 42, height: 14, rx: 2, class: 'f' })); }
   else if (m === 'disco') { a(E('circle', { cx: 36, cy: 24, r: 20, class: 'f' })); a(E('circle', { cx: 36, cy: 24, r: 7, class: 'h' })); }
   else if (m === 'discoForato') { a(E('circle', { cx: 36, cy: 24, r: 20, class: 'f' })); [[-10, -8], [0, -8], [10, -8], [-15, 0], [-5, 0], [5, 0], [15, 0], [-10, 8], [0, 8], [10, 8]].forEach(function (q) { a(E('circle', { cx: 36 + q[0], cy: 24 + q[1], r: 2.2, class: 'h' })); }); }
   else if (m === 'fazzoletto') { a(E('polygon', { points: '14,40 56,40 8,6 8,32', class: 'f' })); a(E('circle', { cx: 22, cy: 31, r: 3, class: 'h' })); }
@@ -7355,6 +7362,9 @@ function disPassoPv() {
       }
     } else if (m === 'striscia') {
       campi.push(h('div', { class: 'pv-coppia' }, [pvCampo('L', 'Lunghezza L', 'mm', 'Il lato lungo.'), pvCampo('H', 'Larghezza H', 'mm', 'Il lato corto.')]));
+      campi.push(pvSpigoli());
+    } else if (m === 'rettangoli') {
+      campi.push(pvRighe('rett', [{ k: 'L', et: 'L', aria: 'lunghezza' }, { k: 'H', et: 'H', aria: 'altezza' }, { k: 'n', et: 'Pezzi', aria: 'quanti pezzi' }], 'Rettangoli', 'Una riga per ogni misura: lunghezza, altezza e quanti pezzi. Li metto io sul foglio con ' + disFmt(laserImp().spazio) + ' mm tra uno e l\'altro.', { L: '', H: '', n: '1' }, '+ Aggiungi una misura', 'Misura'));
       campi.push(pvSpigoli());
     } else if (m === 'disco') {
       campi.push(h('div', { class: 'pv-coppia' }, [pvCampo('De', 'Ø esterno', 'mm', 'Il diametro di tutto il disco.'), pvCampo('Di', 'Ø foro centrale (facoltativo)', 'mm', 'Lascia vuoto per un disco pieno.')]));
@@ -8166,9 +8176,9 @@ function plCalcola() {
     var rp = pvPiegaR(R, p, i);
     return { a: p.a, b: p.b, angolo: rp ? rp.angolo : 90, verso: 'su', raggio: rp && rp.raggio != null ? rp.raggio : R.sp, k: disChiavePiega(p), aMano: false, lung: Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]) };
   });
-  var So = null; try { So = DIS.solido(A, { spessore: R.sp, pieghe: pieghe, k: R.k, forma: R.forma }); } catch (e) { So = null; }
+  var So = null; if (!R.misto) { try { So = DIS.solido(A, { spessore: R.sp, pieghe: pieghe, k: R.k, forma: R.forma }); } catch (e) { So = null; } }
   PL.n++;
-  PL.ultimo = { n: PL.n, provvFori: foriProvv, provvSp: spProvv, rif: pv, modello: pv.modello, minimi: R.minimi || null, A: A, sp: R.sp, materiale: pv.materiale || '', extra: R.extra, pieghe: pieghe, S: So, k: R.k, sv: R.sv || null };
+  PL.ultimo = { n: PL.n, misto: R.misto || null, fogliDxf: R.fogliDxf || null, provvFori: foriProvv, provvSp: spProvv, rif: pv, modello: pv.modello, minimi: R.minimi || null, A: A, sp: R.sp, materiale: pv.materiale || '', extra: R.extra, pieghe: pieghe, S: So, k: R.k, sv: R.sv || null };
   plAggiorna();
 }
 function plAggiorna() {
@@ -8224,7 +8234,7 @@ function laserImp() {
 }
 function plQta() { var q = parseInt(String(pvS().qta || '1').replace(/\D/g, ''), 10); return q >= 1 ? Math.min(q, 2000) : 1; }
 function plPiano(U) {
-  var n = plQta(); if (n < 2 || !U || !U.A) return null;
+  var n = plQta(); if (n < 2 || !U || !U.A || U.misto) return null;
   try { return DIS.pianoPezzi(U.A.box[2] - U.A.box[0], U.A.box[3] - U.A.box[1], n, laserImp()); } catch (e) { return null; }
 }
 /* il foglio in piccolo: si vede subito come stanno i pezzi */
@@ -8267,7 +8277,32 @@ function plAggiornaAzioni() {
   var e = document.querySelector('[data-testid="pv-live-azioni"]'), U = PL.ultimo;
   if (e && U) e.replaceWith(plAzioni(U));
 }
+function plAzioniMisto(U) {
+  var P = U.misto.piano, tot = P.fogli.length;
+  return h('div', { class: 'pl-azioni-box', testid: 'pv-live-azioni' }, [
+    h('div', { class: 'pl-piu', testid: 'pv-piu' }, [
+      h('p', { class: 'pl-piu-t', text: P.n + (P.n === 1 ? ' pezzo' : ' pezzi') + ' sulla lamiera ' + P.foglio[0] + ' × ' + P.foglio[1] + ', ' + disFmt(P.spazio) + ' mm tra un pezzo e l\'altro e dal bordo.' + (tot > 1 ? ' Servono ' + tot + ' fogli: un file per foglio.' : '') }),
+      h('div', { class: 'pl-piu-fogli' }, P.fogli.map(function (f, i) {
+        return h('button', { class: 'btn primary dis-grande', testid: 'pv-live-dxf-foglio-' + (i + 1), onclick: function () { plScaricaMisto(i); } }, [icona('taglio', 22), tot > 1 ? 'DXF foglio ' + (i + 1) + ' (' + f.length + ' pezzi)' : 'Scarica DXF con ' + f.length + ' pezzi']);
+      }))
+    ]),
+    PL.esito ? h('p', { class: 'dis-esito', role: 'status', testid: 'pv-live-esito', text: PL.esito }) : null,
+    dxfBox()
+  ]);
+}
+function plScaricaMisto(i) {
+  var U = PL.ultimo, pv = pvS(); if (!U || U.rif !== pv || !U.misto || !U.fogliDxf || !U.fogliDxf[i]) return;
+  var P = U.misto.piano, n = P.fogli[i].length, tot = P.fogli.length, testo = U.fogliDxf[i], V;
+  var nome = plNomeBase() + '_LASER_' + (tot > 1 ? 'foglio' + (i + 1) + 'di' + tot + '_' : '') + n + 'pz.dxf';
+  try { V = DIS.verificaDxfMisto(testo, P, i, 0.01); } catch (e) { V = { ok: false, righe: [], fallite: ['Non riesco a rileggere il file appena creato.'] }; }
+  DS.dxfControllo = { nome: nome, ok: V.ok, righe: V.righe, fallite: V.fallite };
+  if (V.ok) { showSaved('DXF controllato: ' + n + ' pezzi, misure e spazio giusti'); disScarica(nome, new Blob([testo], { type: 'application/dxf' })); }
+  else showError('DXF non scaricato: ' + (V.fallite[0] || 'il controllo non torna.'));
+  dxfAggiornaBox();
+  plEsito(V.ok ? 'Scaricato ' + nome + ': ' + n + ' pezzi pronti per il laser, controllati.' : 'Non l\'ho scaricato: ' + (V.fallite[0] || 'il controllo non torna.'));
+}
 function plAzioni(U) {
+  if (U.misto) return plAzioniMisto(U);
   var piu = plQta() > 1 ? plPiano(U) : null, conPiu = !!(piu && piu.ok);
   return h('div', { class: 'pl-azioni-box', testid: 'pv-live-azioni' }, [
     plBloccoPiu(U),
@@ -8394,7 +8429,28 @@ function plSpostaForo(da, a) {
   pv.err = {}; pvDisegna(); plSoon();
   showSaved((m === 'piastra' ? 'Foro spostato' : 'Asola spostata') + ': X ' + disFmt(a[0]) + ', Y ' + disFmt(a[1]));
 }
+/* rettangoli sul foglio: il foglio in grande con ogni pezzo e la sua misura scritta dentro (quando ci sta) */
+function plSvgMisto(U) {
+  var P = U.misto.piano, NS = 'http://www.w3.org/2000/svg', F = P.foglio, Wv = 600, s = Wv / F[0];
+  function el(t, at) { var e = document.createElementNS(NS, t); Object.keys(at).forEach(function (k) { e.setAttribute(k, at[k]); }); return e; }
+  var box = h('div', { class: 'pl-2d', testid: 'pv-live-2d' });
+  P.fogli.forEach(function (f, i) {
+    var svg = el('svg', { class: 'dis-svg dis-vivo pl-misto', viewBox: '0 0 ' + (Wv + 2) + ' ' + (F[1] * s + 2), role: 'img', 'aria-label': 'Foglio ' + (i + 1) + ': ' + f.length + ' pezzi', 'data-testid': i ? 'pv-live-svg-' + (i + 1) : 'pv-live-svg', 'data-fori': '[]' });
+    svg.append(el('rect', { class: 'pf-lam', x: 1, y: 1, width: Wv, height: F[1] * s, rx: 3 }));
+    f.forEach(function (o) {
+      var x = 1 + o.x * s, y = 1 + (F[1] - o.y - o.h) * s, w = o.l * s, hh = o.h * s;
+      svg.append(el('rect', { class: 'pf-pz', x: x.toFixed(1), y: y.toFixed(1), width: w.toFixed(1), height: hh.toFixed(1), rx: 1.5 }));
+      var t = disFmt(o.L) + '×' + disFmt(o.H), fs = Math.min(13, hh * 0.6, w / (t.length * 0.62));
+      if (fs >= 7) { var e = el('text', { x: (x + w / 2).toFixed(1), y: (y + hh / 2 + fs * 0.35).toFixed(1), 'font-size': fs.toFixed(1), 'text-anchor': 'middle', class: 'pf-t' }); e.textContent = t; svg.append(e); }
+    });
+    if (P.fogli.length > 1) box.append(h('p', { class: 'pl-piu-t', text: 'Foglio ' + (i + 1) + ' di ' + P.fogli.length + ' · ' + f.length + ' pezzi' }));
+    box.append(svg);
+  });
+  box.append(h('ul', { class: 'pl-note', testid: 'pv-live-note' }, disNoteVivo({ sp: U.sp, materiale: U.materiale, extra: U.extra }, false).map(function (x) { return h('li', { text: x }); })));
+  return box;
+}
 function plSvg(U) {
+  if (U.misto) return plSvgMisto(U);
   var c = { A: U.A, sp: U.sp, materiale: U.materiale, extra: U.extra, pieghe: U.pieghe, testid: 'pv-live-svg', onSposta: (U.modello === 'piastra' || U.modello === 'asole') && !pvTel() ? plSpostaForo : null };
   if (!disVivoAdatto(c)) return plSvgVecchio(U);
   var largo = PL.larg2d || (pvTel() ? Math.min(380, (window.innerWidth || 400) - 48) : 420);
@@ -8437,7 +8493,7 @@ function plBlocco() {
   kids.push(h('div', { class: 'pl-testa' }, testa));
   kids.push(h('p', { class: 'pl-mancano' + (mancano ? ' ha' : ''), role: 'status', testid: 'pv-live-mancano', text: mancano || (vale ? '' : 'Scrivi le misure: il disegno compare qui.') }));
   if (vale) {
-    var con2d = !tel || PL.vista === '2d', con3d = tel ? PL.vista === '3d' && !PL.lento : true, el3 = null;
+    var con2d = !tel || PL.vista === '2d' || !!U.misto, con3d = !U.misto && (tel ? PL.vista === '3d' && !PL.lento : true), el3 = null;
     if (con3d && U.S) {
       plPrepara3D();
       var v = PL.v;
@@ -8642,6 +8698,7 @@ function pvtRiassunto(r) {
   else if (r.modello === 'flangia' || r.modello === 'disco' || r.modello === 'discoForato') mis = 'Ø ' + d.De;
   else if (r.modello === 'striscia' || r.modello === 'base' || r.modello === 'griglia') mis = d.L + ' × ' + d.H;
   else if (r.modello === 'fazzoletto') mis = 'cateti ' + d.A + ' × ' + d.B;
+  else if (r.modello === 'rettangoli') mis = (d.rett || []).filter(function (x) { return x.L && x.H; }).map(function (x) { return (x.n || 1) + '× ' + x.L + ' × ' + x.H; }).join(', ');
   else if (r.modello === 'staffaL') mis = 'lati ' + d.A + ' e ' + d.B + ', largh. ' + d.W;
   else if (r.modello === 'cono') mis = 'Ø ' + d.D + ' → Ø ' + d.d + ', h ' + d.h;
   else if (r.modello === 'cilindro') mis = 'Ø ' + d.D + ', h ' + d.h + (d.ang ? ', taglio ' + d.ang + '°' : '');
