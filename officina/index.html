@@ -944,6 +944,8 @@ main.wrap{padding-bottom:calc(74px + 12px + 24px + env(safe-area-inset-bottom,0p
 .pl-foglio{width:100%;max-width:420px;height:auto}
 .pl-foglio .pf-lam{fill:var(--field);stroke:var(--text);stroke-width:1}
 .pl-foglio .pf-pz{fill:var(--quota);fill-opacity:.25;stroke:var(--quota);stroke-width:.8}
+.pv-rapidi .pv-scelte{flex-wrap:wrap}
+.pv-rapidi-az{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
 .pl-note{list-style:none;margin:6px 0 0;padding:0;font-size:15px;line-height:1.35;color:var(--quota);font-weight:600}
 .v3-box{position:relative}
 .v3-strato{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
@@ -6142,7 +6144,7 @@ function disSvgVivo(c, W) {
   /* fori */
   var fori = [];
   A.pezzi.forEach(function (p) { p.fori.forEach(function (f) { if (f.info && f.info.c) fori.push(f.info); }); });
-  function etFo(i) { return i.tipo === 'tondo' ? 'Ø' + F(i.d) : i.tipo === 'asola' ? 'Asola ' + F(i.larghezza) + '×' + F(i.lunghezza) : 'Foro ' + F(i.l) + '×' + F(i.h); }
+  function etFo(i) { return i.tipo === 'tondo' ? 'Ø' + F(i.d) : i.tipo === 'asola' ? 'Asola ' + F(i.lunghezza) + '×' + F(i.larghezza) : 'Foro ' + F(i.l) + '×' + F(i.h); }
   var gruppi = [], perEt = {};
   fori.forEach(function (i) { var k = etFo(i); if (!perEt[k]) { perEt[k] = { et: k, lista: [] }; gruppi.push(perEt[k]); } perEt[k].lista.push(i); });
   /* quote progressive: solo per i pezzi non tondi e se non sono troppe (la griglia ha la sua nota) */
@@ -6185,6 +6187,8 @@ function disSvgVivo(c, W) {
     });
   });
   svg.append(el('path', { class: 'v-pezzo', d: d.join(''), 'fill-rule': 'evenodd' }));
+  /* posizioni dei fori (dall'angolo in basso a sinistra) scritte anche come dato: servono ai collaudi */
+  svg.setAttribute('data-fori', JSON.stringify(fori.map(function (i) { return [Math.round((i.c[0] - b[0]) * 100) / 100, Math.round((i.c[1] - b[1]) * 100) / 100, i.d || null, i.tipo]; })));
   /* pieghe */
   var gp = el('g', { class: 'v-pieghe' });
   PIE.forEach(function (pg, i) {
@@ -6919,8 +6923,8 @@ var K_RACCORDO = 'officina_raccordo_base';
 function raccordoBase() { var x = lsGet(K_RACCORDO); x = x == null ? NaN : parseFloat(String(x).replace(',', '.')); return isFinite(x) && x >= 0 ? x : 3; }
 function pvRaggioIniz() { return pvTesto(raccordoBase()); }
 function pvDatiVuoti(m) {
-  if (m === 'piastra') return { L: '', H: '', raggio: pvRaggioIniz(), fori: [], ang: { d: '', ox: '', oy: '' }, cen: { d: '' } };
-  if (m === 'asole') return { L: '', H: '', raggio: pvRaggioIniz(), asole: [{ lung: '', larg: '', x: '', y: '', ori: 'o' }] };
+  if (m === 'piastra') return { L: '', H: '', raggio: pvRaggioIniz(), disp: 'ang', fori: [], ang: { d: '', o: '', ox: '', oy: '', diversi: false }, cen: { d: '' } };
+  if (m === 'asole') return { L: '', H: '', raggio: pvRaggioIniz(), dispA: '2', as: { lung: '', larg: '', o: '', ori: 'o' }, asole: [] };
   if (m === 'flangia') return { De: '', Di: '', N: '', Dc: '', Df: '', centro: 'si', rot: '0', gradi: '', g2: 'no', N2: '', Dc2: '', Df2: '', rot2: '0', gradi2: '' };
   if (m === 'striscia') return { L: '', H: '', raggio: pvRaggioIniz() };
   if (m === 'disco') return { De: '', Di: '' };
@@ -6991,6 +6995,13 @@ function pvPerMotore() {
     if (v.misure === 'int' && sS > 0) { if (v.A > 0) v.A += sS; if (v.B > 0) v.B += pv.modello === 'staffaU' ? 2 * sS : sS; if (pv.modello === 'staffaU' && v.C > 0) v.C += sS; }
   }
   if (pv.modello === 'flangia') { delete v.centro; delete v.rot; if (pvFlCentro(d) === 'no') v.Di = 0; v.rotModo = d.rot || '0'; delete v.g2; delete v.rot2; v.giro2 = d.g2 === 'si' ? 1 : 0; v.rotModo2 = d.rot2 || '0'; }
+  /* fori e asole rapidi: le righe si calcolano dalla disposizione scelta */
+  if (pv.modello === 'piastra' || pv.modello === 'asole') {
+    var AF = pvAutoFori(pv.modello, d);
+    delete v.disp; delete v.dispA;
+    if (AF.righe) { v[pv.modello === 'piastra' ? 'fori' : 'asole'] = AF.righe; v._auto = true; }
+    if (AF.errori.length) v._pre = AF.errori;
+  }
   return v;
 }
 
@@ -7275,24 +7286,11 @@ function disPassoPv() {
     if (m === 'piastra') {
       campi.push(h('div', { class: 'pv-coppia' }, [pvCampo('L', 'Lunghezza L', 'mm', 'Da un bordo all\'altro, in orizzontale.'), pvCampo('H', 'Altezza H', 'mm', 'Da un bordo all\'altro, in verticale.')]));
       campi.push(pvSpigoli());
-      campi.push(pvRighe('fori', [{ k: 'd', et: 'Ø', aria: 'diametro' }, { k: 'x', et: 'X', aria: 'X' }, { k: 'y', et: 'Y', aria: 'Y' }], 'Fori', 'Ø = diametro. X e Y = dal bordo sinistro e dal bordo in basso al centro del foro (come nella figura).', { d: '', x: '', y: '' }, '+ Aggiungi un foro', 'Foro'));
-      var a = d.ang;
-      campi.push(h('div', { class: 'pv-scorc' }, [
-        h('p', { class: 'dis-etich', text: '4 fori agli angoli' }),
-        h('p', { class: 'pv-aiuto', text: 'Scrivi il diametro e quanto distano i fori dai bordi: metto io i 4 fori nelle righe qui sopra. Prima scrivi L e H.' }),
-        h('div', { class: 'pv-coppia tre' }, [pvCampo('ang.d', 'Ø dei fori', 'mm', null, { d: d }), pvCampo('ang.ox', 'Offset X', 'mm', 'Dal bordo sinistro e destro.', { d: d }), pvCampo('ang.oy', 'Offset Y', 'mm', 'Dal bordo in basso e in alto.', { d: d })]),
-        h('button', { class: 'btn', testid: 'pv-angoli-metti', text: 'Metti i 4 fori agli angoli', onclick: pvAngoli })
-      ]));
-      campi.push(h('div', { class: 'pv-scorc' }, [
-        h('p', { class: 'dis-etich', text: 'Un foro al centro' }),
-        h('p', { class: 'pv-aiuto', text: 'Scrivi il diametro: metto il foro esattamente al centro della piastra (X = L/2, Y = H/2). Prima scrivi L e H.' }),
-        h('div', { class: 'pv-coppia' }, [pvCampo('cen.d', 'Ø del foro al centro', 'mm', null, { d: d })]),
-        h('button', { class: 'btn', testid: 'pv-centro-metti', text: 'Metti il foro al centro', onclick: pvCentro })
-      ]));
+      campi.push(pvForiRapidi(d));
     } else if (m === 'asole') {
       campi.push(h('div', { class: 'pv-coppia' }, [pvCampo('L', 'Lunghezza L', 'mm', 'Da un bordo all\'altro, in orizzontale.'), pvCampo('H', 'Altezza H', 'mm', 'Da un bordo all\'altro, in verticale.')]));
       campi.push(pvSpigoli());
-      campi.push(pvRighe('asole', [{ k: 'lung', et: 'Lunghezza', aria: 'lunghezza' }, { k: 'larg', et: 'Larghezza', aria: 'larghezza' }, { k: 'x', et: 'X', aria: 'X' }, { k: 'y', et: 'Y', aria: 'Y' }, { k: 'ori' }], 'Asole', 'Lunghezza = misura totale dell\'asola, teste tonde comprese. X e Y = dal bordo sinistro e dal bordo in basso al centro dell\'asola.', { lung: '', larg: '', x: '', y: '', ori: 'o' }, '+ Aggiungi un\'asola', 'Asola'));
+      campi.push(pvAsoleRapide(d));
     } else if (m === 'flangia') {
       var cen = pvFlCentro(d);
       campi.push(pvCampo('De', 'Ø esterno', 'mm', 'Il diametro di tutto il disco.'));
@@ -7414,6 +7412,9 @@ function pvSpec() {
   var nome = String(pv.nome || '').trim(), extra = [];
   if (!nome) extra.push({ id: 'nome', frase: 'Manca il nome del pezzo (diventa il nome dei file)' });
   else if (/[\\/:*?"<>|]/.test(nome)) extra.push({ id: 'nome', frase: 'Nel nome del pezzo non si possono usare questi segni: \\ / : * ? " < > |' });
+  /* fori e asole rapidi: Ø e offset mancanti stanno nella lista come tutto il resto (niente fori dati per scontati) */
+  (v._pre || []).forEach(function (e) { extra.push({ id: e.campo, frase: e.msg.replace(/\.$/, '') }); });
+  delete v._pre; delete v._auto;
   return { fam: pv.modello, sp: pv.sp == null || isNaN(pv.sp) ? null : pv.sp, mat: pv.materiale || '', qta: (q == null || isNaN(q)) ? null : q, v: v, mancaExtra: extra };
 }
 function pvRevisione() {
@@ -7549,10 +7550,9 @@ function pvEsempio() {
     pvDisegna();
     return;
   }
-  var riga = function (x, y) { return { d: '8', x: String(x), y: String(y), ang: true, ox: '10', oy: '15' }; };
   pvScegliModello('piastra', true);
   pv.aperto = true; pv.modello = 'piastra'; pv.sp = 5; pv.spStr = ''; pv.nome = 'Piastra 240x110'; pv.materiale = 'Ferro'; pv.qta = '1'; pv.spigAltro = null;
-  pv.dati.piastra = { L: '240', H: '110', raggio: pvRaggioIniz(), fori: [riga(10, 15), riga(230, 15), riga(10, 95), riga(230, 95)], ang: { d: '8', ox: '10', oy: '15' } };
+  pv.dati.piastra = { L: '240', H: '110', raggio: pvRaggioIniz(), disp: 'ang', fori: [], ang: { d: '8', o: '', ox: '10', oy: '15', diversi: true }, cen: { d: '' } };
   pv.err = {}; pv.avvisi = []; pv.msg = ''; pv.fatto = '';
   pvDisegna();
 }
@@ -7598,32 +7598,118 @@ function pvDaComando(spec) {
   var okG = pvGenera();
   if (!okG) { pvDisegna(); showError('Non ho generato: guarda «Cosa manca» nel Disegno rapido.'); }
 }
-/* i 4 fori agli angoli: scrive le 4 righe a partire da L, H, Ø e offset */
-function pvAngoli() {
-  var pv = pvS(), d = pvDati(), a = d.ang, er = {};
-  var L = pvNumero(d.L), H = pvNumero(d.H), dd = pvNumero(a.d), ox = pvNumero(a.ox), oy = pvNumero(a.oy);
-  function ctrl(id, x, nome) { if (x == null) er[id] = 'Manca ' + nome + '.'; else if (!isFinite(x) || x <= 0) er[id] = 'Scrivi un numero più grande di zero.'; }
-  ctrl('L', L, 'la lunghezza L'); ctrl('H', H, 'l\'altezza H'); ctrl('ang.d', dd, 'il diametro Ø'); ctrl('ang.ox', ox, 'l\'offset X'); ctrl('ang.oy', oy, 'l\'offset Y');
-  if (!er.L && !er['ang.ox'] && ox * 2 > L + 1e-9) er['ang.ox'] = 'L\'offset X è troppo grande: i fori di sinistra e di destra si incrociano.';
-  if (!er.H && !er['ang.oy'] && oy * 2 > H + 1e-9) er['ang.oy'] = 'L\'offset Y è troppo grande: i fori di sopra e di sotto si incrociano.';
-  if (Object.keys(er).length) { pv.err = er; pv.msg = ''; pv.avvisi = []; pvDisegna(); pvVaiErrore(); return; }
-  pv.err = {};
-  d.fori = d.fori.filter(function (r) { return !r.ang; });
-  [[ox, oy], [L - ox, oy], [ox, H - oy], [L - ox, H - oy]].forEach(function (c) { d.fori.push({ d: pvTesto(dd), x: pvTesto(c[0]), y: pvTesto(c[1]), ang: true, ox: pvTesto(ox), oy: pvTesto(oy) }); });
-  pvDisegna();
+/* ---- Fori rapidi (03/12/2026, richiesta di Alessandro: «quasi sempre 4 fori con lo stesso offset, al massimo uno al centro») ----
+   Si sceglie la disposizione con un tocco e si scrivono solo Ø e offset: i fori si mettono da soli e il disegno cambia mentre scrivi.
+   «Dove voglio io» porta i fori già messi nelle righe, per cambiarli uno per uno. Stessa cosa per le asole.
+   Niente valori dati per scontati: «Usa gli ultimi» li rimette solo se lo premi. */
+var K_PV_FORI_ULTIMI = 'officina_pv_fori_ultimi', K_PV_ASOLE_ULTIME = 'officina_pv_asole_ultime';
+var PV_DISP_FORI = [['ang', '4 agli angoli'], ['angcen', '4 angoli + centro'], ['cen', 'Solo al centro'], ['nessuno', 'Nessun foro'], ['liberi', 'Dove voglio io']];
+var PV_DISP_ASOLE = [['2', '2 ai lati'], ['4', '4 agli angoli'], ['1', '1 al centro'], ['liberi', 'Dove voglio io']];
+function pvDispFori(d) { if (!d.disp) d.disp = (d.fori || []).some(function (r) { return r.d || r.x || r.y; }) ? 'liberi' : 'ang'; if (!d.ang) d.ang = { d: '', o: '', ox: '', oy: '', diversi: false }; if (!d.cen) d.cen = { d: '' }; return d.disp; }
+function pvDispAsole(d) { if (!d.dispA) d.dispA = (d.asole || []).some(function (r) { return r.lung || r.larg || r.x || r.y; }) ? 'liberi' : '2'; if (!d.as) d.as = { lung: '', larg: '', o: '', ori: 'o' }; return d.dispA; }
+/* calcola le righe dei fori (o delle asole) dalla disposizione scelta. Ritorna { righe, errori } in numeri */
+function pvAutoFori(m, d) {
+  var L = pvNumero(d.L), H = pvNumero(d.H), er = [], righe = [];
+  var okLH = L > 0 && H > 0;
+  function manca(campo, nome, x) { if (x == null) { er.push({ campo: campo, msg: 'Manca ' + nome + '.' }); return true; } if (!isFinite(x) || x <= 0) { er.push({ campo: campo, msg: 'Scrivi un numero più grande di zero.' }); return true; } return false; }
+  if (m === 'piastra') {
+    var disp = pvDispFori(d); if (disp === 'liberi' || disp === 'nessuno') return { righe: disp === 'nessuno' ? [] : null, errori: [] };
+    if (disp === 'ang' || disp === 'angcen') {
+      var a = d.ang, dd = pvNumero(a.d), ox = pvNumero(a.diversi ? a.ox : a.o), oy = pvNumero(a.diversi ? a.oy : a.o);
+      var cX = a.diversi ? 'ang.ox' : 'ang.o', cY = a.diversi ? 'ang.oy' : 'ang.o';
+      var b1 = manca('ang.d', 'il Ø dei fori agli angoli', dd), b2 = manca(cX, a.diversi ? 'l\'offset X' : 'l\'offset dei fori', ox), b3 = a.diversi ? manca(cY, 'l\'offset Y', oy) : false;
+      if (!b1 && !b2 && !b3 && okLH) {
+        if (ox * 2 >= L - 1e-9) er.push({ campo: cX, msg: 'L\'offset è troppo grande per la lunghezza: i fori di sinistra e di destra si toccano.' });
+        else if (oy * 2 >= H - 1e-9) er.push({ campo: cY, msg: 'L\'offset è troppo grande per l\'altezza: i fori di sopra e di sotto si toccano.' });
+        else [[ox, oy], [L - ox, oy], [ox, H - oy], [L - ox, H - oy]].forEach(function (c) { righe.push({ d: dd, x: c[0], y: c[1], ang: true }); });
+      }
+    }
+    if (disp === 'cen' || disp === 'angcen') { var dc = pvNumero(d.cen.d); if (!manca('cen.d', 'il Ø del foro al centro', dc) && okLH) righe.push({ d: dc, x: L / 2, y: H / 2, cen: true }); }
+    return { righe: righe, errori: er };
+  }
+  if (m === 'asole') {
+    var dispA = pvDispAsole(d); if (dispA === 'liberi') return { righe: null, errori: [] };
+    var s = d.as, lu = pvNumero(s.lung), la = pvNumero(s.larg), o = pvNumero(s.o), ori = s.ori === 'v' ? 'v' : 'o';
+    var c1 = manca('as.lung', 'la lunghezza delle asole', lu), c2 = manca('as.larg', 'la larghezza delle asole', la), c3 = dispA !== '1' && manca('as.o', 'l\'offset delle asole', o);
+    if (!c1 && !c2 && !c3 && okLH) {
+      var pos = dispA === '1' ? [[L / 2, H / 2]] : dispA === '2' ? (ori === 'o' ? [[L / 2, o], [L / 2, H - o]] : [[o, H / 2], [L - o, H / 2]]) : [[o, o], [L - o, o], [o, H - o], [L - o, H - o]];
+      pos.forEach(function (c) { righe.push({ lung: lu, larg: la, x: c[0], y: c[1], ori: ori, auto: true }); });
+    }
+    return { righe: righe, errori: er };
+  }
+  return { righe: null, errori: [] };
 }
-/* un foro esattamente al centro della piastra (riga normale di «Fori», si può cambiare a mano) */
-function pvCentro() {
-  var pv = pvS(), d = pvDati(), er = {};
-  if (!d.cen) d.cen = { d: '' };
-  var L = pvNumero(d.L), H = pvNumero(d.H), dd = pvNumero(d.cen.d);
-  function ctrl(id, x, nome) { if (x == null) er[id] = 'Manca ' + nome + '.'; else if (!isFinite(x) || x <= 0) er[id] = 'Scrivi un numero più grande di zero.'; }
-  ctrl('L', L, 'la lunghezza L'); ctrl('H', H, 'l\'altezza H'); ctrl('cen.d', dd, 'il diametro Ø');
-  if (Object.keys(er).length) { pv.err = er; pv.msg = ''; pv.avvisi = []; pvDisegna(); pvVaiErrore(); return; }
-  pv.err = {};
-  d.fori = d.fori.filter(function (r) { return !r.cen; });
-  d.fori.push({ d: pvTesto(dd), x: pvTesto(L / 2), y: pvTesto(H / 2), cen: true });
-  pvDisegna(); plSoon();
+/* motore del pezzo veloce: con la disposizione automatica, gli errori dei fori vanno sui campi che si vedono (Ø, offset) */
+function pvMotore(m, v) {
+  var pre = v._pre || []; delete v._pre;
+  var R = DIS.pezzoVeloce(m, v);
+  if (v._auto) {
+    R.errori = R.errori.map(function (e) {
+      var q = /^(fori|asole)\.(\d+)/.exec(e.campo || ''); if (!q) return e;
+      var r = (v[q[1]] || [])[+q[2]] || {}, d = pvDati();
+      var campo = q[1] === 'asole' ? (/larg/.test(e.campo) ? 'as.larg' : /lung/.test(e.campo) ? 'as.lung' : 'as.o') : r.cen ? 'cen.d' : /\.d$/.test(e.campo) ? 'ang.d' : (d.ang && d.ang.diversi ? (/\.y$/.test(e.campo) ? 'ang.oy' : 'ang.ox') : 'ang.o');
+      return { campo: campo, msg: e.msg };
+    });
+    delete v._auto;
+  }
+  if (pre.length) R.errori = pre.concat(R.errori);
+  return R;
+}
+function pvRicordaUltimi() {
+  var pv = pvS(), d = pvDati();
+  try {
+    if (pv.modello === 'piastra' && (d.disp === 'ang' || d.disp === 'angcen')) lsSet(K_PV_FORI_ULTIMI, JSON.stringify({ d: d.ang.d, o: d.ang.o, ox: d.ang.ox, oy: d.ang.oy, diversi: !!d.ang.diversi }));
+    if (pv.modello === 'asole' && d.dispA && d.dispA !== 'liberi') lsSet(K_PV_ASOLE_ULTIME, JSON.stringify({ lung: d.as.lung, larg: d.as.larg, o: d.as.o, ori: d.as.ori }));
+  } catch (e) {}
+}
+function pvUltimi(k) { try { var x = JSON.parse(lsGet(k) || 'null'); return x && typeof x === 'object' ? x : null; } catch (e) { return null; } }
+/* passa a «Dove voglio io» tenendo i fori già messi (si cambiano poi uno per uno) */
+function pvForiAMano(m) {
+  var d = pvDati(), A = pvAutoFori(m, d), T = function (x) { return x == null ? '' : pvTesto(x); };
+  if (m === 'piastra') { d.fori = (A.righe || []).map(function (r) { return { d: T(r.d), x: T(r.x), y: T(r.y) }; }); if (!d.fori.length) d.fori = [{ d: '', x: '', y: '' }]; d.disp = 'liberi'; }
+  else { d.asole = (A.righe || []).map(function (r) { return { lung: T(r.lung), larg: T(r.larg), x: T(r.x), y: T(r.y), ori: r.ori }; }); if (!d.asole.length) d.asole = [{ lung: '', larg: '', x: '', y: '', ori: 'o' }]; d.dispA = 'liberi'; }
+  pvS().err = {}; pvDisegna(); plSoon();
+}
+function pvForiRapidi(d) {
+  var disp = pvDispFori(d), a = d.ang, ult = pvUltimi(K_PV_FORI_ULTIMI), kids = [];
+  kids.push(h('p', { class: 'dis-etich', text: 'Fori' }));
+  kids.push(pvScelta('disp', 'Come sono i fori', PV_DISP_FORI, disp, function (x) {
+    if (x === 'liberi' && disp !== 'liberi') { pvForiAMano('piastra'); return; }
+    d.disp = x; pvS().err = {}; pvDisegna(); plSoon();
+  }));
+  if (disp === 'ang' || disp === 'angcen') {
+    kids.push(h('div', { class: 'pv-coppia' + (a.diversi ? ' tre' : '') }, [pvCampo('ang.d', 'Ø dei 4 fori', 'mm', null, { d: d })].concat(a.diversi
+      ? [pvCampo('ang.ox', 'Offset X', 'mm', 'Dal bordo sinistro e destro al centro del foro.', { d: d }), pvCampo('ang.oy', 'Offset Y', 'mm', 'Dal bordo in basso e in alto al centro del foro.', { d: d })]
+      : [pvCampo('ang.o', 'Offset dal bordo', 'mm', 'Uguale su X e su Y: dal bordo al centro di ogni foro.', { d: d })])));
+    kids.push(h('div', { class: 'pv-rapidi-az' }, [
+      h('button', { class: 'btn piccolo', testid: 'pv-offset-diversi', 'aria-pressed': a.diversi ? 'true' : 'false', text: a.diversi ? 'Offset uguale su X e Y' : 'Offset diversi su X e Y', onclick: function () { a.diversi = !a.diversi; if (a.diversi) { a.ox = a.ox || a.o; a.oy = a.oy || a.o; } else { a.o = a.o || a.ox; } pvS().err = {}; pvDisegna(); plSoon(); } }),
+      ult && ult.d && (ult.o || ult.ox) ? h('button', { class: 'btn piccolo', testid: 'pv-fori-ultimi', text: 'Usa gli ultimi: Ø' + ult.d + ', offset ' + (ult.diversi ? ult.ox + ' / ' + ult.oy : ult.o), onclick: function () { a.d = ult.d; a.o = ult.o || ''; a.ox = ult.ox || ''; a.oy = ult.oy || ''; a.diversi = !!ult.diversi; pvS().err = {}; pvDisegna(); plSoon(); } }) : null
+    ]));
+  }
+  if (disp === 'cen' || disp === 'angcen') kids.push(h('div', { class: 'pv-coppia' }, [pvCampo('cen.d', 'Ø del foro al centro', 'mm', 'Va esattamente al centro: X = L/2, Y = H/2.', { d: d })]));
+  if (disp === 'liberi') kids.push(pvRighe('fori', [{ k: 'd', et: 'Ø', aria: 'diametro' }, { k: 'x', et: 'X', aria: 'X' }, { k: 'y', et: 'Y', aria: 'Y' }], 'I fori uno per uno', 'Ø = diametro. X e Y = dal bordo sinistro e dal bordo in basso al centro del foro.', { d: '', x: '', y: '' }, '+ Aggiungi un foro', 'Foro'));
+  else if (disp !== 'nessuno') kids.push(h('button', { class: 'link', testid: 'pv-fori-a-mano', text: 'Cambia i fori uno per uno', onclick: function () { pvForiAMano('piastra'); } }));
+  return h('div', { class: 'pv-scorc pv-rapidi', testid: 'pv-fori-rapidi' }, kids);
+}
+function pvAsoleRapide(d) {
+  var disp = pvDispAsole(d), s = d.as, ult = pvUltimi(K_PV_ASOLE_ULTIME), kids = [];
+  kids.push(h('p', { class: 'dis-etich', text: 'Asole' }));
+  kids.push(pvScelta('dispA', 'Come sono le asole', PV_DISP_ASOLE, disp, function (x) {
+    if (x === 'liberi' && disp !== 'liberi') { pvForiAMano('asole'); return; }
+    d.dispA = x; pvS().err = {}; pvDisegna(); plSoon();
+  }));
+  if (disp !== 'liberi') {
+    kids.push(h('div', { class: 'pv-coppia' + (disp === '1' ? '' : ' tre') }, [
+      pvCampo('as.lung', 'Lunghezza asola', 'mm', 'Totale, teste tonde comprese.', { d: d }),
+      pvCampo('as.larg', 'Larghezza asola', 'mm', null, { d: d })
+    ].concat(disp === '1' ? [] : [pvCampo('as.o', 'Offset dal bordo', 'mm', disp === '2' ? (s.ori === 'v' ? 'Dal bordo sinistro e destro al centro dell\'asola.' : 'Dal bordo in basso e in alto al centro dell\'asola.') : 'Uguale su X e su Y: dal bordo al centro di ogni asola.', { d: d })])));
+    kids.push(h('div', { class: 'pv-campo' }, [h('p', { class: 'pv-et', text: 'Verso delle asole' }), pvScelta('asori', 'Verso delle asole', [['o', 'Orizzontali'], ['v', 'Verticali']], s.ori === 'v' ? 'v' : 'o', function (x) { s.ori = x; pvDisegna(); plSoon(); })]));
+    kids.push(h('div', { class: 'pv-rapidi-az' }, [
+      ult && ult.lung && ult.larg ? h('button', { class: 'btn piccolo', testid: 'pv-asole-ultime', text: 'Usa le ultime: ' + ult.lung + ' × ' + ult.larg + (ult.o ? ', offset ' + ult.o : ''), onclick: function () { s.lung = ult.lung; s.larg = ult.larg; s.o = ult.o || ''; s.ori = ult.ori || 'o'; pvS().err = {}; pvDisegna(); plSoon(); } }) : null,
+      h('button', { class: 'link', testid: 'pv-asole-a-mano', text: 'Cambia le asole una per una', onclick: function () { pvForiAMano('asole'); } })
+    ]));
+  } else kids.push(pvRighe('asole', [{ k: 'lung', et: 'Lunghezza', aria: 'lunghezza' }, { k: 'larg', et: 'Larghezza', aria: 'larghezza' }, { k: 'x', et: 'X', aria: 'X' }, { k: 'y', et: 'Y', aria: 'Y' }, { k: 'ori' }], 'Le asole una per una', 'Lunghezza = misura totale dell\'asola, teste tonde comprese. X e Y = dal bordo sinistro e dal bordo in basso al centro dell\'asola.', { lung: '', larg: '', x: '', y: '', ori: 'o' }, '+ Aggiungi un\'asola', 'Asola'));
+  return h('div', { class: 'pv-scorc pv-rapidi', testid: 'pv-asole-rapide' }, kids);
 }
 function pvVaiErrore() {
   setTimeout(function () {
@@ -7654,7 +7740,7 @@ function pvControlla() {
   var er = {}, nome = String(pv.nome || '').trim();
   if (!nome) er.nome = 'Scrivi il nome del pezzo: diventa il nome dei file.';
   else if (/[\\/:*?"<>|]/.test(nome)) er.nome = 'Nel nome non si possono usare questi segni: \\ / : * ? " < > |';
-  var R = DIS.pezzoVeloce(pv.modello, pvPerMotore()); pvFiletto(R);
+  var R = pvMotore(pv.modello, pvPerMotore()); pvFiletto(R);
   R.errori.forEach(function (e) { if (!er[e.campo]) er[e.campo] = e.msg; });
   pv.err = er; pv.avvisi = R.avvisi;
   if (Object.keys(er).length) { pvDisegna(); pvVaiErrore(); return null; }
@@ -8004,15 +8090,16 @@ function plCalcola() {
   if (S.view !== 'disegni' && S.view !== 'pvtel') return;
   var pv = pvS(); if (!pv.modello) return;
   PL.rif = pv; PL.mod = pv.modello;
-  var R; try { R = DIS.pezzoVeloce(pv.modello, pvPerMotore()); pvFiletto(R); } catch (e) { return; }
+  var R; try { R = pvMotore(pv.modello, pvPerMotore()); pvFiletto(R); } catch (e) { return; }
   /* manca solo lo spessore: il disegno si vede lo stesso (con 2 mm provvisori), così cambia mentre scrivi le misure */
   var spProvv = false;
   if (R.errori.length && R.errori.every(function (e) { return e.campo === 'sp'; })) {
     var v2 = pvPerMotore(); v2.sp = 2;
-    try { var R2 = DIS.pezzoVeloce(pv.modello, v2); pvFiletto(R2); if (!R2.errori.length) { R = R2; spProvv = true; } } catch (e) {}
+    try { var R2 = pvMotore(pv.modello, v2); pvFiletto(R2); if (!R2.errori.length) { R = R2; spProvv = true; } } catch (e) {}
   }
   if (R.errori.length) { PL.mancano = plMancano(R.errori); plAggiorna(); return; }
   PL.mancano = spProvv ? 'Manca lo spessore: per ora disegno con 2 mm. Sceglilo qui sotto.' : '';
+  pvRicordaUltimi();
   var A; try { A = DIS.analizza(R.dxf, { fattore: 1, pieghe: [] }); } catch (e) { return; }
   var pieghe = A.pieghe.map(function (p, i) {
     var rp = pvPiegaR(R, p, i);
