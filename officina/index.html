@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src https://udubhzamghhlkxgepmmc.supabase.co wss://udubhzamghhlkxgepmmc.supabase.co; img-src 'self' data: https://udubhzamghhlkxgepmmc.supabase.co blob:; frame-src blob:; manifest-src 'self'; worker-src 'self'; media-src 'self' blob: https://udubhzamghhlkxgepmmc.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#EDF0F6">
+<meta name="theme-color" content="#E9ECF2">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,16 +18,22 @@
 <script>
 /* Tema applicato subito, prima del disegno della pagina */
 try { var t = localStorage.getItem('officina_tema'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-tema', t); } catch (e) {}
+try { if (localStorage.getItem('officina_vetro') === 'on') document.documentElement.setAttribute('data-vetro', 'on'); } catch (e) {}
 </script>
 <style>
 :root{
   color-scheme: light;
-  --bg:#EDF0F6; --card:#FFFFFF; --field:#FFFFFF; --text:#000000; --muted:#55555B;
-  --line:rgba(60,60,67,.28); --sep:rgba(60,60,67,.16);
-  --primary:#0A66D9; --on-primary:#FFFFFF; --primary-text:#0A5BC4; --primary-soft:rgba(10,102,217,.12);
+  /* Colori presi dai pixel delle immagini di riferimento (fase 1): sfondo, schede, carbone del menu, arancione, stati */
+  --bg:#E9ECF2; --card:#FCFCFE; --field:#FFFFFF; --text:#12161A; --muted:#59606A;
+  --line:rgba(70,80,100,.30); --sep:rgba(70,80,100,.13);
+  --primary:#2F383F; --on-primary:#FFFFFF; --primary-text:#2F383F; --primary-soft:rgba(47,56,63,.09);
+  --carbone-1:#4A535B; --carbone-2:#2A333A; --carbone-ombra:0 6px 16px rgba(30,40,50,.28);
+  --accent:#EE6B08; --accent-2:#F57A1C; --accent-forte:#C94A05; --accent-text:#B24300; --accent-soft:#FDEBD8; --accent-ombra:0 6px 16px rgba(238,107,8,.32);
+  --st-verde-bg:#DDF3E1; --st-verde-fg:#1B6F2B; --st-blu-bg:#DBEEFD; --st-blu-fg:#1B5FA8; --st-giallo-bg:#FDF3CB; --st-giallo-fg:#7A5A00; --st-arancio-bg:#FBDAC2; --st-arancio-fg:#9A4210; --st-ok-bg:#D5F3CB; --st-ok-fg:#25702A;
+  --chrome-bg:#ECEFF5; --banda-bg:#E9ECF3; --wa-verde:#17803D;
   --red:#D70015; --red-bg:#FFE9EB; --red-text:#B00012;
   --amber:#8A4B00; --amber-bg:#FFF1D6;
-  --ok:#14702B; --ok-bg:#E1F5E7; --bar:#34C759; --track:rgba(120,120,128,.22);
+  --ok:#14702B; --ok-bg:#E1F5E7; --bar:#57B662; --track:#D9DCE3;
   --key:#E4E4EA;
   --s1-bg:#E5E5EA; --s1-fg:#3A3A3C;
   --s2-bg:#D6E8FF; --s2-fg:#004FB3;
@@ -39,50 +45,27 @@ try { var t = localStorage.getItem('officina_tema'); if (t === 'light' || t === 
   --scrim:rgba(0,0,0,.38);
   --aura-1:rgba(110,165,255,.42); --aura-2:rgba(185,175,255,.36); --aura-3:rgba(140,215,245,.36);
   --glass-lite:rgba(255,255,255,.58); --glass-strong:rgba(255,255,255,.88); --sheen:rgba(255,255,255,.55);
-  --card-solid:rgba(255,255,255,.96); --card-edge:rgba(60,60,67,.14);
-  --shadow-card:0 1px 2px rgba(20,30,60,.06),0 8px 24px rgba(20,30,60,.07);
+  --card-solid:#FCFCFE; --card-edge:#DDE1E9;
+  --shadow-card:0 1px 2px rgba(30,40,60,.05),0 8px 22px rgba(30,40,60,.07);
   --glass-soft-shadow:0 6px 20px rgba(20,30,60,.10),0 1px 2px rgba(20,30,60,.06);
-  --btn-sheen:rgba(255,255,255,.16); --btn-edge:rgba(255,255,255,.35); --btn-shadow:0 4px 12px rgba(10,102,217,.30);
+  --btn-sheen:rgba(255,255,255,.14); --btn-edge:rgba(255,255,255,.32); --btn-shadow:0 6px 16px rgba(238,107,8,.30);
   --blur:blur(24px) saturate(180%);
   --toast-bg:#1C1C1E; --toast-fg:#FFFFFF; --toast-err-bg:#D70015; --toast-err-fg:#FFFFFF;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;
   --ease:cubic-bezier(.16,1,.3,1);
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-tema="light"]){
-    color-scheme: dark;
-    --bg:#0B0D12; --card:#1C1C1E; --field:#2C2C2E; --text:#FFFFFF; --muted:#A8A8B0;
-    --line:rgba(235,235,245,.30); --sep:rgba(235,235,245,.16);
-    --primary:#0868D8; --on-primary:#FFFFFF; --primary-text:#6CB2FF; --primary-soft:rgba(8,104,216,.28);
-    --red:#FF6961; --red-bg:#3A1416; --red-text:#FF9A94;
-    --amber:#FFC46B; --amber-bg:#3A2A08;
-    --ok:#8FE3A6; --ok-bg:#12301B; --bar:#30D158; --track:rgba(235,235,245,.22);
-    --key:#2C2C2E;
-    --s1-bg:#3A3A3C; --s1-fg:#E5E5EA;
-    --s2-bg:#0A2E5C; --s2-fg:#9CC8FF;
-    --s3-bg:#4A2E08; --s3-fg:#FFC47A;
-    --s4-bg:#3A2766; --s4-fg:#D4BFFF;
-    --s5-bg:#123D20; --s5-fg:#8FE3A6; --pb:24%; --pf:86%;
-    --glass:rgba(28,28,30,.80); --glass-solid:rgba(28,28,30,.98); --glass-border:rgba(255,255,255,.14);
-    --glass-hi:rgba(255,255,255,.08); --glass-shadow:0 10px 32px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.4);
-    --scrim:rgba(0,0,0,.6);
-    --aura-1:rgba(30,110,255,.32); --aura-2:rgba(110,80,230,.26); --aura-3:rgba(20,150,190,.22);
-    --glass-lite:rgba(32,35,44,.60); --glass-strong:rgba(28,30,38,.90); --sheen:rgba(255,255,255,.10);
-    --card-solid:rgba(28,28,32,.96); --card-edge:rgba(235,235,245,.14);
-    --shadow-card:0 1px 2px rgba(0,0,0,.5),0 8px 24px rgba(0,0,0,.35);
-    --glass-soft-shadow:0 6px 20px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.4);
-    --btn-sheen:rgba(255,255,255,.12); --btn-edge:rgba(255,255,255,.22); --btn-shadow:0 4px 12px rgba(0,0,0,.5);
-    --toast-bg:#F2F2F7; --toast-fg:#000000; --toast-err-bg:#FF6961; --toast-err-fg:#1A0000;
-  }
-}
 :root[data-tema="dark"]{
   color-scheme: dark;
   --bg:#0B0D12; --card:#1C1C1E; --field:#2C2C2E; --text:#FFFFFF; --muted:#A8A8B0;
   --line:rgba(235,235,245,.30); --sep:rgba(235,235,245,.16);
-  --primary:#0868D8; --on-primary:#FFFFFF; --primary-text:#6CB2FF; --primary-soft:rgba(8,104,216,.28);
+  --primary:#C9D0D8; --on-primary:#12161A; --primary-text:#E6E9ED; --primary-soft:rgba(255,255,255,.10);
+  --carbone-1:#4A535B; --carbone-2:#30383F; --carbone-ombra:0 6px 16px rgba(0,0,0,.5);
+  --accent:#EE6B08; --accent-2:#F57A1C; --accent-forte:#C94A05; --accent-text:#FFB27A; --accent-soft:#3A2210; --accent-ombra:0 6px 16px rgba(0,0,0,.5);
+  --st-verde-bg:#12301B; --st-verde-fg:#8FE3A6; --st-blu-bg:#0F2E52; --st-blu-fg:#9CC8FF; --st-giallo-bg:#3A2A08; --st-giallo-fg:#FFD27A; --st-arancio-bg:#4A2810; --st-arancio-fg:#FFB27A; --st-ok-bg:#123D20; --st-ok-fg:#8FE3A6;
+  --chrome-bg:#12151B; --banda-bg:#15181F; --wa-verde:#4ADE80;
   --red:#FF6961; --red-bg:#3A1416; --red-text:#FF9A94;
   --amber:#FFC46B; --amber-bg:#3A2A08;
-  --ok:#8FE3A6; --ok-bg:#12301B; --bar:#30D158; --track:rgba(235,235,245,.22);
+  --ok:#8FE3A6; --ok-bg:#12301B; --bar:#57B662; --track:rgba(235,235,245,.22);
   --key:#2C2C2E;
   --s1-bg:#3A3A3C; --s1-fg:#E5E5EA;
   --s2-bg:#0A2E5C; --s2-fg:#9CC8FF;
@@ -123,9 +106,10 @@ main.wrap{padding-bottom:calc(68px + 12px + 16px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-transparency: reduce){.vetro{background:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 /* Pulsanti */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:10px 22px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-weight:600;cursor:pointer;text-align:center;transition:transform .2s var(--ease),background .2s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:10px 22px;border:1px solid var(--card-edge);border-radius:14px;background:var(--card);box-shadow:0 1px 2px rgba(30,40,60,.05);color:var(--text);font-weight:600;cursor:pointer;text-align:center;transition:transform .2s var(--ease),background .2s}
 .btn:active{transform:scale(.96)}
-.btn.primary{background:linear-gradient(180deg,var(--btn-sheen),transparent 50%),var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:700;font-size:19px;box-shadow:inset 0 1px 0 var(--btn-edge),var(--btn-shadow)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;font-size:19px;box-shadow:inset 0 1px 0 var(--btn-edge),var(--btn-shadow)}
+.btn.primary.piccolo{background:var(--accent-forte);border-color:var(--accent-forte)}
 a.btn{text-decoration:none}
 .btn.danger{color:var(--red-text);border-color:var(--red)}
 .btn.piccolo{min-height:48px;padding:8px 18px;font-size:17px}
@@ -571,8 +555,8 @@ a.btn{text-decoration:none}
   .dk-cerca{border-radius:12px;background:var(--field)}
   .dk-tiles{gap:16px;margin:0 0 20px}
   .dk-tile{padding:16px 20px;border-radius:20px;
-    background:linear-gradient(180deg,var(--sheen),transparent 50%),var(--glass-lite);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
-    border:1px solid var(--glass-border);box-shadow:var(--glass-soft-shadow),inset 0 1px 0 var(--glass-hi);transition:transform .25s var(--ease),border-color .2s}
+    background:var(--card-solid);
+    border:1px solid var(--card-edge);box-shadow:var(--shadow-card);transition:transform .25s var(--ease),border-color .2s}
   .dk-tile:hover{transform:translateY(-2px);border-color:var(--primary)}
   .dk-tile.rosso{background:var(--red-bg);border-color:var(--red)}
   .dk-tile.giallo{background:var(--amber-bg);border-color:var(--amber)}
@@ -594,6 +578,12 @@ a.btn{text-decoration:none}
 /* Senza trasparenza o senza supporto: fondi pieni */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root:root:root{--glass:var(--glass-solid);--glass-lite:var(--glass-solid);--glass-strong:var(--glass-solid);--sheen:transparent;--blur:none}}
 @media (prefers-reduced-transparency: reduce){:root:root:root{--glass:var(--glass-solid);--glass-lite:var(--glass-solid);--glass-strong:var(--glass-solid);--sheen:transparent;--blur:none}}
+/* VETRO con un tasto (default spento): spento = fondi pieni e sfondo piatto, acceso = trasparenza e sfocatura vere.
+   Il vetro resta solo su barre, menu, fogli e finestre (classe .vetro): mai su tabelle, moduli, grafici e numeri. */
+:root:root:root:not([data-vetro="on"]){--glass:var(--glass-solid);--glass-lite:var(--glass-solid);--glass-strong:var(--glass-solid);--sheen:transparent;--blur:none;--aura-1:transparent;--aura-2:transparent;--aura-3:transparent}
+:root:root[data-vetro="on"]{--glass:rgba(255,255,255,.46);--glass-lite:rgba(255,255,255,.36);--glass-strong:rgba(255,255,255,.62);--sheen:rgba(255,255,255,.62);--blur:blur(28px) saturate(190%);--aura-1:rgba(70,150,255,.55);--aura-2:rgba(160,120,255,.46);--aura-3:rgba(40,200,230,.46)}
+:root:root[data-vetro="on"][data-tema="dark"]{--glass:rgba(28,28,30,.60);--glass-lite:rgba(32,35,44,.50);--glass-strong:rgba(28,30,38,.78);--sheen:rgba(255,255,255,.14);--aura-1:rgba(30,110,255,.50);--aura-2:rgba(110,80,230,.42);--aura-3:rgba(20,170,210,.38)}
+@media (prefers-reduced-transparency: reduce){:root:root:root:root{--glass:var(--glass-solid);--glass-lite:var(--glass-solid);--glass-strong:var(--glass-solid);--sheen:transparent;--blur:none}}
 
 .dk-tile.blu{background:var(--primary-soft);border-color:var(--primary)}
 .dk-tile.blu .n,.dk-tile.blu .e{color:var(--primary-text)}
@@ -1250,6 +1240,359 @@ body.foglio-aperto .nonchiaro-bt,html.tastiera .nonchiaro-bt{display:none}
   #stampa-area .fdt-nota{margin:3mm 0 0;font-size:9pt}
   #stampa-area h1{overflow-wrap:anywhere}
 }
+
+/* ===== Stile delle immagini (fase 1) =====
+   Colori e forme presi dalle immagini di riferimento di Alessandro: schede chiare con bordo sottile e ombra leggera,
+   angoli grandi, menu a sinistra con pillola carbone, arancione solo per il pulsante principale e il passo attivo.
+   Vetro solo su barra alta e menu (e fogli/finestre/barra bassa come prima): mai su schede, tabelle, moduli. */
+.dk-card,.inset,.pannello{border-radius:20px}
+.fase-riga.attuale{background:var(--accent-soft);font-weight:700}
+.fase-riga.attuale .fp{border-color:var(--accent);border-width:4px}
+.btn-nuovo,.nav button.piu{background:var(--accent-forte);color:#fff;box-shadow:inset 0 1px 0 var(--btn-edge),var(--btn-shadow)}
+.btn:focus-visible,.link:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+:root[data-tema="dark"] :focus-visible{outline-color:var(--accent-text)}
+.conta.arancio{background:var(--accent-forte);color:#fff}
+.dk-nav .conta.arancio{min-width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;padding:0 7px;font-size:14px}
+
+/* Etichette di stato (verde, blu, giallo, arancio) */
+.hm-pill{display:inline-block;padding:3px 14px;border-radius:999px;font-size:15px;font-weight:600;line-height:1.35;white-space:nowrap;border:0}
+.hm-pill.verde{background:var(--st-verde-bg);color:var(--st-verde-fg)}
+.hm-pill.blu{background:var(--st-blu-bg);color:var(--st-blu-fg)}
+.hm-pill.giallo{background:var(--st-giallo-bg);color:var(--st-giallo-fg)}
+.hm-pill.arancio{background:var(--st-arancio-bg);color:var(--st-arancio-fg)}
+.hm-pill.ok{background:var(--st-ok-bg);color:var(--st-ok-fg)}
+.hm-pill.rosso{background:var(--red-bg);color:var(--red-text);cursor:pointer}
+.hm-pill.grigio{background:var(--track);color:var(--text)}
+
+@media (min-width:1024px){
+  .dk{grid-template-columns:280px minmax(0,1fr);grid-template-rows:auto 1fr;gap:0;padding:0;max-width:none;margin:0;align-items:start}
+  /* barra alta */
+  .dk-bar{grid-column:1/-1;grid-row:1;position:sticky;top:env(safe-area-inset-top,0px);z-index:50;display:grid;grid-template-columns:280px minmax(0,1fr) auto;align-items:center;height:64px;padding:0 22px 0 0;background:var(--chrome-bg);border-bottom:1px solid var(--sep)}
+  .dk-cerca-w{position:relative;justify-self:center;width:min(587px,100%);height:46px;display:flex;align-items:center;gap:10px;padding:0 18px;border-radius:999px;background:var(--field);border:1px solid var(--card-edge);box-shadow:0 1px 2px rgba(30,40,60,.06),inset 0 1px 2px rgba(30,40,60,.04);color:var(--muted)}
+  .dk-cerca-w:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+  .dk-cerca-w .dk-cerca{flex:1;width:auto;min-width:0;min-height:0;height:100%;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;font-size:17px;color:var(--text);outline:none}
+  .dk-cerca-w .dk-cerca::placeholder{color:var(--muted);opacity:1}
+  .dk-ris{position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:70;padding:6px;border-radius:18px;background:var(--card);border:1px solid var(--card-edge);box-shadow:0 14px 36px rgba(20,30,50,.22);max-height:min(70vh,520px);overflow:auto;color:var(--text)}
+  .dk-ris-r{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 12px;border:0;border-radius:12px;background:transparent;color:var(--text);text-align:left;cursor:pointer;box-shadow:none}
+  .dk-ris-r:hover,.dk-ris-r[aria-selected="true"]{background:var(--primary-soft)}
+  .dk-ris-i{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--bg);flex:0 0 auto}
+  .dk-ris-t{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere;font-size:17px}
+  .dk-ris-tipo{flex:0 0 auto;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--track);color:var(--text)}
+  .dk-ris-vuoto{margin:0;padding:14px 14px;color:var(--muted);font-size:16px}
+  .dk-bar-dx{display:flex;align-items:center;gap:4px;justify-self:end}
+  .dk-bar .dk-ib{position:relative;display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;min-height:46px;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;color:var(--text)}
+  .dk-bar .dk-ib:hover{background:var(--primary-soft)}
+  .dk-bar .dk-ib>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .dk-bar .dk-ib[aria-pressed="true"]{background:var(--primary);color:var(--on-primary)}
+  .dk-bar .dk-wa{color:var(--wa-verde)}
+  .dk-bar-sep{width:1px;height:26px;background:var(--sep);margin:0 8px}
+  .dk-pallino{position:absolute;top:9px;right:10px;width:12px;height:12px;border-radius:50%;background:#E5383B;border:2px solid var(--chrome-bg)}
+  .dk-av{width:44px;height:44px;margin-left:6px;border:0;border-radius:50%;background:#D8DBE2;color:var(--text);font-weight:700;font-size:20px;cursor:pointer;display:grid;place-items:center}
+  :root[data-tema="dark"] .dk-av{background:#2C2F36}
+  /* menu a sinistra */
+  .dk-side{grid-column:1;grid-row:2;position:sticky;top:calc(64px + env(safe-area-inset-top,0px));height:calc(100vh - 64px);border-radius:0;border:0;border-right:1px solid var(--sep);background:var(--chrome-bg);box-shadow:none;padding:22px 16px 18px;gap:0;overflow-y:auto}
+  .dk-brand{display:flex;align-items:center;gap:14px;padding:0 6px 18px}
+  .dk-brand-i{display:grid;place-items:center;flex:0 0 auto;width:52px;height:52px;border-radius:15px;background:linear-gradient(180deg,var(--carbone-1),var(--carbone-2));color:#fff;box-shadow:var(--carbone-ombra)}
+  .dk-logo{margin:0;font-size:22px;font-weight:700;line-height:1.15}
+  .dk-brand-s{margin:2px 0 0;font-size:14px;color:var(--muted);line-height:1.25}
+  :root[data-vetro="on"] .dk-brand-s{color:var(--text)}
+  .dk-nav{gap:5px}
+  .dk-nav button{min-height:48px;padding:6px 14px;gap:14px;border-radius:14px;font-size:17px;font-weight:500;color:var(--text);background:transparent}
+  .dk-nav button:hover{background:var(--primary-soft)}
+  .dk-nav button[aria-current="page"]{background:linear-gradient(180deg,var(--carbone-1),var(--carbone-2));color:#fff;font-weight:500;box-shadow:var(--carbone-ombra)}
+  .dk-nav .dk-nav-t{flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dk-presto{flex:0 0 auto;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--track);color:var(--text)}
+  .dk-nav button[aria-current="page"] .dk-presto{background:rgba(255,255,255,.2);color:#fff}
+  .dk-side-fondo{margin-top:auto;padding-top:14px;gap:8px}
+  .dk-side-fondo .btn{min-height:46px;font-size:16px;border-radius:14px}
+  .dk-side-fondo .btn.primary{font-size:18.7px;letter-spacing:-.01em;padding:6px 8px}
+  :root[data-vetro="on"] .dk-bar,:root[data-vetro="on"] .dk-side{background:linear-gradient(180deg,var(--sheen),transparent 60%),var(--glass-lite);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+  /* corpo */
+  .dk-main{grid-column:2;grid-row:2;min-width:0;max-width:1760px;padding:0 30px 48px 34px}
+  .dk-head{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin:0;padding:24px 0 20px;background:transparent;border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .dk-head-t{flex:1 1 280px;min-width:0}
+  .dk-head .data{text-transform:none}
+  .dk-head h1{font-size:32px;font-weight:800;letter-spacing:-.02em}
+  .dk-tabs{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:16px;background:var(--card-solid);border:1px solid var(--card-edge);box-shadow:var(--shadow-card)}
+  .dk-tab-s{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 18px;border:0;border-radius:12px;background:transparent;color:var(--text);font-size:17px;font-weight:600;cursor:pointer}
+  .dk-tab-s:hover{background:var(--primary-soft)}
+  .dk-tab-s[aria-current="page"]{background:linear-gradient(180deg,var(--carbone-1),var(--carbone-2));color:#fff;box-shadow:var(--carbone-ombra)}
+  .dk-tab-s .conta{min-width:24px;text-align:center;font-size:14px;font-weight:700;border-radius:999px;padding:0 7px;background:var(--track);color:var(--text)}
+  .dk-tab-s .conta.pallino{background:var(--accent-forte);color:#fff}
+  .dk-tab-s .conta.gialla{background:var(--st-giallo-bg);color:var(--st-giallo-fg)}
+  .btn.dk-scuro{min-height:50px;padding:6px 22px;border-radius:14px;border:0;background:linear-gradient(180deg,var(--carbone-1),var(--carbone-2));color:#fff;font-size:17px;font-weight:600;box-shadow:var(--carbone-ombra)}
+  .costr{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:30px 28px}
+  .costr-i{display:grid;place-items:center;width:72px;height:72px;border-radius:20px;background:var(--bg);margin-bottom:8px}
+  .costr h2{font-size:26px;margin:0}
+  .costr p{margin:0;font-size:19px;color:var(--muted)}
+
+  /* Home */
+  .hm-hero{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding:14px 0 18px}
+  .hm-hero-t{flex:1 1 0;min-width:0;padding-top:6px}
+  .hm-saluto{margin:0 0 10px;font-size:48px;line-height:1.1;font-weight:800;letter-spacing:-.025em;overflow-wrap:anywhere}
+  .hm-data{display:flex;align-items:center;gap:12px;margin:0 0 10px;font-size:22px;color:var(--text)}
+  .hm-riassunto{margin:0;max-width:660px;font-size:17px;line-height:1.45;color:var(--muted)}
+  .hm-banda{flex:0 1 560px;width:560px;max-width:100%;aspect-ratio:560/155;border-radius:20px;overflow:hidden;background:var(--banda-bg);align-self:flex-start}
+  .hm-banda-img,.hm-banda-svg{display:block;width:100%;height:100%;object-fit:cover;object-position:right center;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 26%);mask-image:linear-gradient(90deg,transparent 0,#000 26%)}
+  .hm-azioni{display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr;gap:17px;margin:0 0 22px}
+  .hm-az{display:flex;align-items:center;gap:20px;min-height:76px;padding:0 26px;border-radius:18px;border:1px solid var(--card-edge);background:var(--card-solid);box-shadow:var(--shadow-card);color:var(--text);font-size:22px;font-weight:500;text-align:left;cursor:pointer;transition:transform .2s var(--ease)}
+  .hm-az:hover{transform:translateY(-2px)}
+  .hm-az-i{display:grid;place-items:center;flex:0 0 auto}
+  .hm-az.scuro{border-color:transparent;background:linear-gradient(180deg,#3B444C,#252E36);color:#fff;font-weight:600;box-shadow:var(--carbone-ombra)}
+  .hm-griglia{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:24px;align-items:stretch;margin:0 0 30px}
+  .hm-col{display:flex;flex-direction:column;gap:24px;min-width:0}
+  .hm-col>.hm-card-fine{flex:1}
+  .hm-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+  .hm-st{position:relative;min-height:132px;border-radius:20px;border:1px solid var(--card-edge);background:var(--card-solid);box-shadow:var(--shadow-card)}
+  .hm-st-main{display:flex;flex-direction:column;gap:10px;width:100%;height:100%;min-height:130px;padding:18px 20px;border:0;border-radius:20px;background:transparent;box-shadow:none;color:var(--text);text-align:left;cursor:pointer}
+  .hm-st-top{display:flex;align-items:center;gap:12px;font-size:18px}
+  .hm-st-t{flex:1;min-width:0}
+  .hm-st-n{font-size:46px;line-height:1;font-weight:800;letter-spacing:-.02em}
+  .hm-st-pill{position:absolute;right:20px;bottom:20px;display:inline-flex;align-items:center;height:30px;padding:0 14px;font-family:inherit}
+  .hm-liste{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);gap:24px;align-items:stretch}
+  .hm-card{min-width:0;padding:18px 20px 14px;border-radius:20px;border:1px solid var(--card-edge);background:var(--card-solid);box-shadow:var(--shadow-card)}
+  .hm-card-h{margin:0 0 6px;padding:0 0 12px;border-bottom:1px solid var(--sep);font-size:24px;line-height:1.2}
+  .hm-card-h>button,.hm-card-hs{display:flex;align-items:center;gap:14px;width:100%;min-height:36px;padding:0;border:0;background:transparent;box-shadow:none;color:var(--text);font-size:inherit;font-weight:700;text-align:left;cursor:pointer}
+  .hm-card-hs{cursor:default}
+  .hm-card-t{flex:1;min-width:0}
+  .hm-vuoto{margin:14px 2px 8px;font-size:17px;line-height:1.45;color:var(--muted)}
+  .hm-lav{display:grid;grid-template-columns:76px minmax(0,1fr) 172px;align-items:center;gap:16px;width:100%;padding:10px 4px;border:0;border-bottom:1px solid var(--sep);border-radius:0;background:transparent;box-shadow:none;color:var(--text);text-align:left;cursor:pointer}
+  .hm-lav:last-of-type{border-bottom:0}
+  .hm-tile{display:grid;place-items:center;width:76px;height:64px;border-radius:12px;background:var(--bg);border:1px solid var(--card-edge);color:var(--muted)}
+  .hm-tile.piccolo{width:50px;height:50px;border-radius:13px}
+  .hm-lav-t{display:flex;flex-direction:column;min-width:0;gap:2px;font-size:19.5px;line-height:1.25;overflow-wrap:anywhere}
+  .hm-lav-t b{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .hm-sub{font-size:16px;line-height:1.3;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .hm-sub.rit{color:var(--red-text);font-weight:600}
+  .hm-lav-s{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+  .hm-prog{display:flex;align-items:center;gap:8px;width:100%}
+  .hm-barra{display:block;flex:1;height:7px;border-radius:4px;background:var(--track);overflow:hidden}
+  .hm-barra>span{display:block;height:100%;border-radius:4px;background:var(--bar)}
+  .hm-perc{font-size:16px;color:var(--text);min-width:40px;text-align:right}
+  .hm-tutti{margin-top:4px}
+  .hm-ric{display:grid;grid-template-columns:50px minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;padding:11px 4px;border:0;border-bottom:1px solid var(--sep);border-radius:0;background:transparent;box-shadow:none;color:var(--text);text-align:left;cursor:pointer}
+  .hm-ric:last-of-type{border-bottom:0}
+  .hm-ric .hm-lav-t{font-size:19px}
+  .hm-ora{font-size:16px;color:var(--muted);white-space:nowrap}
+  .hm-ora.nuova{color:var(--accent-text);font-weight:700}
+  .hm-ag{display:grid;grid-template-columns:110px 6px minmax(0,1fr);align-items:center;gap:12px;width:100%;min-height:58px;padding:6px 0;border:0;border-bottom:1px solid var(--sep);border-radius:0;background:transparent;box-shadow:none;color:var(--text);text-align:left;cursor:pointer;font-size:17px;line-height:1.25}
+  .hm-ag:last-of-type{border-bottom:0}
+  .hm-ag-d{font-size:16px;color:var(--muted);white-space:nowrap}
+  .hm-ag-b{width:6px;height:24px;border-radius:3px;background:#2E9E3E}
+  .hm-ag-b.blu{background:#3D8EF0}
+  .hm-ag-b.arancio{background:#F29A1F}
+  .hm-ag-t{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .hm-riga-w{position:relative;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--sep)}
+  .hm-riga-w:last-of-type{border-bottom:0}
+  .hm-riga{display:flex;align-items:center;justify-content:space-between;gap:14px;flex:1;min-width:0;min-height:62px;padding:6px 4px;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--text);font-size:20px;text-align:left;cursor:pointer;text-decoration:none}
+  .hm-riga-i{display:grid;place-items:center;flex:0 0 auto;width:36px}
+  .hm-riga-i.wa{color:var(--wa-verde)}
+  .hm-riga-t{flex:1;min-width:0}
+  .hm-num{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:36px;padding:0 12px;border:0;border-radius:999px;background:var(--track);color:var(--text);font-size:18px;font-weight:600;box-shadow:none;cursor:pointer}
+  .hm-card .hm-riga:not(.hm-riga-w .hm-riga) .hm-num{margin-left:auto}
+  .hm-altro{margin:0 0 20px}
+  .dk-bar .nonchiaro-bt{position:relative;right:auto;bottom:auto;z-index:auto;display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;min-width:46px;min-height:46px;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;color:var(--text)}
+  .dk-bar .nonchiaro-bt:hover{background:var(--primary-soft)}
+  .dk-bar .nonchiaro-bt>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .hm-altro-t{font-size:22px;margin:0 0 14px}
+  .hm-altro-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:20px;align-items:start;margin:0 0 20px}
+  .hm-altro .dk-card{margin:0 0 20px}
+  .hm-altro-g .dk-card,.hm-altro-g .hm-card{margin:0}
+}
+@media (min-width:1024px) and (max-width:1499px){
+  .hm-saluto{font-size:40px}
+  .hm-banda{flex-basis:360px;width:360px}
+  .hm-azioni{gap:12px}
+  .hm-az{gap:14px;padding:0 18px;font-size:20px}
+  .hm-griglia{grid-template-columns:minmax(0,1fr) 340px;gap:20px}
+  .hm-lav{grid-template-columns:64px minmax(0,1fr) 160px;gap:12px}
+  .hm-tile{width:64px;height:56px}
+  .hm-st-n{font-size:40px}
+  .hm-liste{gap:18px}
+}
+@media (min-width:1024px) and (max-width:1399px){
+  .hm-griglia{grid-template-columns:minmax(0,1fr) 300px}
+  .hm-liste{grid-template-columns:minmax(0,1fr)}
+  .hm-az{gap:10px;padding:0 14px;font-size:18px;white-space:nowrap}
+  .hm-az-i svg{width:28px;height:28px}
+  .hm-st-top{gap:8px;font-size:16px}
+  .hm-st-top>svg:first-child{display:none}
+  .hm-st-main{padding:16px}
+  .hm-st-pill{right:16px;bottom:16px}
+  .hm-card-h{font-size:22px}
+}
+@media (min-width:1024px) and (max-width:1279px){
+  .hm-stats{gap:12px}
+  .hm-st-t{font-size:16px}
+  .hm-liste{grid-template-columns:minmax(0,1fr)}
+  .dk-main{padding:0 20px 40px 24px}
+  .hm-hero{flex-wrap:wrap}
+}
+@media (min-width:1024px) and (max-height:860px){
+  .dk-side{padding-top:14px}
+  .dk-brand{padding-bottom:10px}
+  .dk-brand-i{width:44px;height:44px;border-radius:13px}
+  .dk-nav{gap:2px}
+  .dk-nav button{min-height:40px;padding-top:2px;padding-bottom:2px;font-size:17px}
+  .dk-side-fondo{padding-top:10px}
+  .dk-side-fondo .btn{min-height:42px}
+}
+/* Telefono: stesse schede, stessa pelle (la barra in basso resta com'è) */
+@media (max-width:1023px){
+  .dk-card,.inset{border:1px solid var(--card-edge);box-shadow:var(--shadow-card)}
+}
+
+/* ===== CAD 3D · Dal foglio al 3D (cad3d.js) — stesso stile della fase 1: schede chiare, carbone per la scelta attiva, arancio solo per «Genera» ===== */
+.c3{display:flex;flex-direction:column;gap:14px;min-width:0}
+.c3-testa{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px;border-bottom:1px solid var(--sep)}
+.c3-schede{display:flex;gap:4px;overflow-x:auto;max-width:100%}
+.c3-scheda{min-height:48px;padding:8px 18px;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--muted);font-size:17px;font-weight:600;cursor:pointer;white-space:nowrap}
+.c3-scheda[aria-selected="true"]{color:var(--text);border-bottom-color:var(--primary)}
+.c3-azioni{display:flex;flex-wrap:wrap;gap:10px;padding-bottom:8px}
+.btn.c3-btn{min-height:46px;padding:6px 16px;font-size:16px;border-radius:12px;box-shadow:var(--shadow-card)}
+.c3-griglia{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;align-items:start}
+.c3-area.dk-card{display:flex;flex-direction:column;gap:8px;margin:0;padding:10px;min-width:0}
+.c3-fam{display:flex;flex-wrap:wrap;gap:2px;padding:2px 2px 8px;border-bottom:1px solid var(--sep);scrollbar-width:thin}
+.c3-fam-b{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:60px;padding:6px 6px;border:0;border-radius:10px;background:transparent;color:var(--text);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.c3-fam-b:hover{background:var(--primary-soft)}
+.c3-fam-b[aria-pressed="true"]{background:var(--primary-soft);box-shadow:inset 0 0 0 1.5px var(--primary)}
+.c3-fam-b.altra{color:var(--muted);border-left:1px solid var(--sep);border-radius:0 10px 10px 0}
+.c3-vp{position:relative;height:clamp(300px,calc(100vh - 420px),780px);border-radius:12px;overflow:hidden;background:repeating-linear-gradient(0deg,rgba(47,56,63,.045) 0 1px,transparent 1px 44px),repeating-linear-gradient(90deg,rgba(47,56,63,.045) 0 1px,transparent 1px 44px),radial-gradient(ellipse at 50% 35%,#FBFBFD 0,#EEF0F4 70%,#E6E9EF 100%)}
+:root[data-tema="dark"] .c3-vp{background:repeating-linear-gradient(0deg,rgba(235,235,245,.05) 0 1px,transparent 1px 44px),repeating-linear-gradient(90deg,rgba(235,235,245,.05) 0 1px,transparent 1px 44px),radial-gradient(ellipse at 50% 35%,#23262D 0,#17191F 75%)}
+.c3-stage{position:absolute;inset:0}
+.v3-box.c3-box{position:absolute;inset:0;border:0;border-radius:0;background:transparent}
+.c3-strato{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.c3-q{position:absolute;left:0;top:0;padding:1px 8px;border-radius:7px;background:var(--card-solid);border:1px solid var(--card-edge);color:var(--text);font-size:15px;font-weight:700;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px rgba(20,30,40,.10)}
+.c3-sp{font-weight:600}
+.c3-cubo{position:absolute;top:10px;right:10px;width:100px;height:100px;cursor:pointer;touch-action:manipulation}
+.c3-assi{position:absolute;left:6px;bottom:6px;width:75px;height:75px;pointer-events:none}
+.c3-chip{position:absolute;left:86px;bottom:12px;max-width:calc(100% - 100px);margin:0;padding:6px 12px;border-radius:999px;font-size:14px;font-weight:600;background:var(--st-ok-bg);color:var(--st-ok-fg)}
+.c3-chip.ko{background:var(--red-bg);color:var(--red-text)}
+.c3-chip.nascosto{display:none}
+.c3-stage.vuota .c3-cubo,.c3-stage.vuota .c3-assi{opacity:.35}
+.c3-vuoto{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted);font-size:17px}
+.c3-sopra{pointer-events:none}
+.c3-nonc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.c3-nonc strong{font-size:21px;color:var(--text)}
+.c3-cambiate{position:absolute;top:12px;left:12px;max-width:calc(100% - 140px);margin:0;padding:6px 12px;border-radius:10px;background:var(--amber-bg);color:var(--amber);font-size:15px;font-weight:600}
+.c3-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:6px 2px 2px}
+.c3-gr{display:flex;align-items:center;gap:6px}
+.c3-et{font-size:15px;font-weight:600;color:var(--muted)}
+.c3-seg{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:var(--bg);border:1px solid var(--sep)}
+.c3-seg-b{min-width:44px;min-height:42px;padding:4px 12px;border:0;border-radius:9px;background:transparent;color:var(--text);font-size:15px;font-weight:600;cursor:pointer}
+.c3-seg-b:hover,.c3-ib:hover{background:var(--primary-soft)}
+.c3-seg-b[aria-pressed="true"]{background:var(--card-solid);box-shadow:0 1px 3px rgba(20,30,40,.20),inset 0 0 0 1px var(--card-edge)}
+.c3-viste{flex-wrap:wrap;gap:2px;padding:3px;border-radius:12px;background:var(--bg);border:1px solid var(--sep)}
+.c3-v{min-width:44px;padding:4px 9px}
+.c3-stage.non-valida canvas{opacity:.28;filter:grayscale(1)}
+.c3-stage.non-valida .c3-chip{display:none}
+.c3-avv-box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:4px;width:min(440px,calc(100% - 32px));margin:0;padding:14px 18px;border-radius:14px;background:var(--card-solid);border:1px solid var(--card-edge);box-shadow:var(--shadow-card);color:var(--text);font-size:16px;text-align:left}
+.c3-avv-box strong{font-size:18px}
+.c3-avv-box span{color:var(--muted)}
+.c3-avv-alto{top:12px;left:12px;transform:none;width:min(420px,calc(100% - 130px));border-left:4px solid var(--amber)}
+.c3-avv-alto strong{color:var(--amber)}
+.c3-ib{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--text);cursor:pointer}
+.c3-unita{margin-left:auto;font-size:15px;color:var(--muted);white-space:nowrap}
+.c3-lato{display:flex;flex-direction:column;gap:14px;min-width:0}
+.c3-card.dk-card{margin:0;padding:14px 16px}
+.c3-tabs2{display:flex;margin:-6px -6px 12px;border-bottom:1px solid var(--sep)}
+.c3-tab2{flex:1 1 auto;min-height:46px;padding:4px 8px;white-space:nowrap;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--muted);font-size:16px;font-weight:700;cursor:pointer}
+.c3-tab2[aria-selected="true"]{color:var(--text);border-bottom-color:var(--primary)}
+.c3-fam-t{display:flex;align-items:center;gap:8px;margin:0;font-size:17px}
+.c3-fam-r{margin:2px 0 8px}
+.c3-gt{margin:14px 0 6px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.c3-campo{margin:0 0 10px}
+.c3-campo label,.c3-lab{display:block;margin:0 0 4px;font-size:15px;font-weight:600}
+.c3-campo input,.c3-campo select,.c3-campo textarea{width:100%;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:11px;background:var(--field);color:var(--text);font-size:17px}
+.c3-campo textarea{min-height:64px;resize:vertical}
+.c3-campo.manca input,.c3-campo.manca select,.c3-campo.manca .c3-seg{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}
+.c3-manca{margin:4px 0 0;font-size:14px;font-weight:700;color:var(--amber)}
+.c3-aiuto{margin:4px 0 0;font-size:14px;color:var(--muted)}
+.c3-seg-largo{display:flex}
+.c3-seg-largo .c3-seg-b{flex:1}
+.c3-rev-t{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.c3-rev-t h2,.c3-h2{margin:0;font-size:19px}
+.c3-h2{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.c3-esito{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;font-size:15px;font-weight:700;white-space:nowrap}
+.c3-esito.ok{background:var(--st-ok-bg);color:var(--st-ok-fg)}
+.c3-esito.manca{background:var(--amber-bg);color:var(--amber)}
+.c3-esito.ko{background:var(--red-bg);color:var(--red-text)}
+.c3-motivi{margin:10px 0 0;padding-left:20px;font-size:15.5px}
+.c3-motivi li{margin:3px 0}
+.c3-rev-ok{margin:10px 0 0;color:var(--ok);font-weight:600}
+.c3-ko{margin:10px 0 0;color:var(--red-text);font-weight:700}
+.c3-note{margin-top:10px;padding:6px 12px 8px;border-radius:10px;background:var(--st-blu-bg);color:var(--st-blu-fg)}
+.c3-note .c3-gt{margin:4px 0;color:inherit}
+.c3-nota{margin:2px 0;font-size:15px}
+.c3-svil-r{margin:10px 0 0;font-size:15.5px}
+.c3-genera{margin-top:12px}
+.c3-disclaimer{margin:12px 0 0;padding-top:8px;border-top:1px solid var(--sep);font-size:13.5px;color:var(--muted)}
+.c3-bb{margin-top:12px}
+.c3-bb table,.c3-regole{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.c3-bb th,.c3-bb td{padding:4px 6px;text-align:right;border-bottom:1px solid var(--sep)}
+.c3-bb th{font-size:13px;color:var(--muted)}
+.c3-rosso{color:var(--red-text);font-weight:800}
+.c3-pr{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--sep);font-size:16px}
+.c3-pr span{color:var(--muted)}
+.c3-pr strong{text-align:right}
+.c3-salva-r{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+.btn.dk-scuro.c3-salva{min-height:50px;padding:6px 18px;border-radius:14px;border:0;background:linear-gradient(180deg,var(--carbone-1),var(--carbone-2));color:#fff;font-size:17px;font-weight:600;box-shadow:var(--carbone-ombra)}
+.c3-avviso{margin:10px 0 0;padding:8px 12px;border-radius:10px;background:var(--amber-bg);color:var(--amber);font-weight:600}
+.c3-svil-w{position:absolute;inset:0;display:flex;flex-direction:column;padding:12px;overflow:auto}
+.c3-svil-w > svg{flex:1;min-height:0;width:100%;height:auto}
+.c3-svil .pz{fill:var(--card-solid);stroke:var(--text)}
+.c3-svil .q{stroke:var(--muted)}
+.c3-svil .pg{stroke:var(--accent-forte)}
+.c3-svil .t{fill:var(--text);font-weight:600}
+.c3-svil-n{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.c3-albero ul{list-style:none;margin:6px 0 0;padding:0 0 0 14px;border-left:1px solid var(--sep)}
+.c3-albero li{display:flex;align-items:center;gap:8px;padding:7px 0;font-size:15.5px}
+.c3-pt{width:8px;height:8px;border-radius:50%;background:var(--primary);flex:none}
+.c3-radice{display:flex;align-items:center;gap:8px;margin:0;font-size:17px}
+.c3-pagina.dk-card{margin:0}
+.c3-pagina h2{margin:0 0 6px}
+.c3-regole{margin-top:12px}
+.c3-regole th,.c3-regole td{padding:8px 6px;text-align:left;vertical-align:top;border-bottom:1px solid var(--sep)}
+.c3-regole th{font-size:13px;color:var(--muted)}
+.c3-arch{display:flex;flex-direction:column;margin-top:10px}
+.c3-arch-r{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--sep)}
+.c3-arch-i{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--bg)}
+.c3-arch-t{display:flex;flex-direction:column;min-width:0}
+@media (min-width:1024px){
+  .c3-griglia{grid-template-columns:minmax(0,1fr) 310px}
+}
+@media (min-width:1400px){
+  .c3-griglia{grid-template-columns:minmax(0,1fr) 345px}
+}
+@media (min-width:1560px){
+  .c3-griglia{grid-template-columns:minmax(0,1fr) 380px}
+}
+@media (max-width:1023px){
+  .c3-vp{height:min(54vh,470px)}
+  .c3-fam{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .c3-fam-b{flex:0 0 auto;min-width:72px;font-size:13px}
+  .c3-cubo{width:84px;height:84px}
+  .c3-unita{display:none}
+  .c3-testa{align-items:stretch}
+  .c3-azioni{width:100%}
+  .c3-azioni .btn{flex:1}
+  .c3-viste{overflow-x:auto;flex-wrap:nowrap;max-width:100%}
+  .c3-barra{gap:8px}
+  .c3-arch-r{grid-template-columns:auto minmax(0,1fr) auto}
+  .c3-arch-r .btn{grid-column:2 / -1;justify-self:start}
+}
+/* PC: l'area del 3D resta ferma sullo schermo (sotto la barra alta da 64 px) mentre si scorre la colonna «Misure che servono» */
+@media (min-width:1280px) and (min-height:720px){
+  .c3-area.dk-card{position:sticky;top:76px}
+}
+/* Telefono: la barra in basso (84 px + 12 di margine) non deve coprire il 3D né il riquadro verde; il tondo «Non mi è chiaro» sta subito sopra la barra e il 3D finisce sopra di lui */
+@media (max-width:819px){
+  .c3-vp{height:clamp(280px,calc(100svh - 520px),470px)}
+  .c3-q{font-size:14px;padding:0 6px}
+  body:has([data-testid="cad3d"]) .nonchiaro-bt{width:48px;height:48px;bottom:calc(84px + 12px + 8px + env(safe-area-inset-bottom,0px))}
+}
+.c3-file p{margin:8px 0 0}
+.c3-file .c3-file-bt{width:100%;min-height:48px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -1264,6 +1607,7 @@ body.foglio-aperto .nonchiaro-bt,html.tastiera .nonchiaro-bt{display:none}
 <script src="librerie/supabase-js-2.45.4.umd.js"></script>
 <script src="lettore-dxf.js"></script>
 <script src="preventivi.js"></script><!-- PREVENTIVI: motore di calcolo e pagina «Preventivi» -->
+<script src="cad3d.js"></script><!-- CAD 3D: «Dal foglio al 3D» (famiglie, revisore, visualizzatore, archivio) -->
 <script>
 (function () {
 'use strict';
@@ -1448,14 +1792,25 @@ function chiudiFinestre() { document.querySelectorAll('.overlay, .visore').forEa
 function temaEffettivo() {
   var t = lsGet(K_TEMA);
   if (t === 'light' || t === 'dark') return t;
-  try { return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { return 'light'; }
+  return 'light'; /* si parte sempre chiari: lo scuro solo se lo sceglie Antonio */
 }
 function applicaTema() {
   var t = lsGet(K_TEMA);
   if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-tema', t);
   else document.documentElement.removeAttribute('data-tema');
   var m = document.querySelector('meta[name="theme-color"]');
-  if (m) m.setAttribute('content', temaEffettivo() === 'dark' ? '#0B0D12' : '#EDF0F6');
+  if (m) m.setAttribute('content', temaEffettivo() === 'dark' ? '#0B0D12' : '#E9ECF2');
+}
+var K_VETRO = 'officina_vetro';
+function vetroAcceso() { return lsGet(K_VETRO) === 'on'; }
+function applicaVetro() {
+  if (vetroAcceso()) document.documentElement.setAttribute('data-vetro', 'on');
+  else document.documentElement.removeAttribute('data-vetro');
+}
+function cambiaVetro() {
+  lsSet(K_VETRO, vetroAcceso() ? 'off' : 'on');
+  applicaVetro();
+  render();
 }
 function cambiaTema() {
   lsSet(K_TEMA, temaEffettivo() === 'dark' ? 'light' : 'dark');
@@ -2017,7 +2372,7 @@ document.addEventListener('keydown', function (ev) {
 });
 
 /* Viste che non hanno bisogno dei dati del server: si aprono anche senza rete */
-var SENZA_DATI = ['fogli', 'disegni', 'cartelle', 'pvtel', 'guida', 'impostazioni'];
+var SENZA_DATI = ['fogli', 'disegni', 'cartelle', 'pvtel', 'guida', 'impostazioni', 'cad2d', 'cad3d'];
 function vistaSenzaDati(v) { return SENZA_DATI.indexOf(v) !== -1; }
 function contenutoVista(vista) {
   if (S.loadError && !vistaSenzaDati(vista)) {
@@ -2046,6 +2401,8 @@ function contenutoVista(vista) {
     case 'cartelle': return viewCartelle();
     case 'pvtel': return viewPvTel();
     case 'guida': return viewGuida();
+    case 'cad2d': return h('div', null, viewInCostruzione('cad2d'));
+    case 'cad3d': return window.CAD3D ? CAD3D.view() : h('div', null, viewInCostruzione('cad3d'));
   }
   return null;
 }
@@ -2729,6 +3086,10 @@ function viewImpostazioni() {
       h('span', { class: 'corpo' }, [h('span', { class: 'cliente', text: 'Disegni per il laser' }), h('span', { class: 'titolo muted', text: 'Foto del disegno e, dal computer, controllo DXF e 3D' })]),
       h('span', { class: 'chev' }, icona('chev', 22))
     ])),
+    h('div', { class: 'inset' }, h('button', { class: 'voce', testid: 'impostazioni-cad3d', onclick: function () { go('cad3d'); } }, [
+      h('span', { class: 'corpo' }, [h('span', { class: 'cliente', text: 'CAD 3D · Dal foglio al 3D' }), h('span', { class: 'titolo muted', text: 'Famiglia del pezzo, misure, revisore e 3D girabile' })]),
+      h('span', { class: 'chev' }, icona('chev', 22))
+    ])),
     semplice() ? null : [
     h('h2', { class: 'sez-titolo', text: 'Clienti' }),
     h('div', { class: 'inset' }, h('button', { class: 'voce', testid: 'impostazioni-clienti', onclick: function () { go('clienti'); } }, [
@@ -2752,6 +3113,7 @@ function viewImpostazioni() {
     ])),
     h('h2', { class: 'sez-titolo', text: 'Colori' }),
     h('div', { class: 'inset' }, h('button', { class: 'voce', testid: 'tema', onclick: cambiaTema }, h('span', { class: 'corpo', text: scuro ? '☀ Passa al tema chiaro' : '☾ Passa al tema scuro' }))),
+    h('div', { class: 'inset' }, h('button', { class: 'voce', testid: 'vetro', onclick: cambiaVetro }, h('span', { class: 'corpo', text: vetroAcceso() ? '💧 Spegni l\u2019effetto vetro' : '💧 Accendi l\u2019effetto vetro' }))),
     boxSicurezza(),
     h('div', { class: 'esci-zona' }, [
       h('p', { class: 'muted', text: 'Se scolleghi questo dispositivo, per rientrare serve il codice.' }),
@@ -3086,60 +3448,196 @@ function viewClientiDesk() {
   return out;
 }
 
-/* ---- Struttura gestionale ---- */
+/* ---- Struttura gestionale (stile delle immagini, fase 1) ----
+   Barra alta con ricerca, menu a sinistra con pillola scura, sottoschede per i gruppi.
+   Le viste di prima non cambiano: cambia solo come si arriva a loro. */
+ICONE.casa = 'M3 11.5L12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6';
+ICONE.cad2d = 'M4 4h16v16H4zM4 10h16M10 4v16M15 10v10';
+ICONE.cubo = 'M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM12 12l8-4.5M12 12v9M12 12L4 7.5';
+ICONE.produzione = 'M3 20h18M5 20V9l5 3V9l5 3V5h4v15';
+ICONE.archivio = 'M12 3l9 5-9 5-9-5 9-5zM3 12.5l9 5 9-5M3 16.5l9 5 9-5';
+ICONE.chat = 'M20 12a8 8 0 0 1-11.7 7.1L4 20l1.1-3.7A8 8 0 1 1 20 12z';
+ICONE.lente = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20.5 20.5L16 16';
+ICONE.posta = 'M4 6h16v12H4zM4 7l8 6 8-6';
+ICONE.piuCerchio = 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v8M8 12h8';
+ICONE.triangoli = 'M12 4L3 20h18L12 4zM12 10.5l-4 7h8l-4-7z';
+ICONE.luna = 'M20 14.5A8 8 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z';
+ICONE.sole = 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4';
+ICONE.goccia = 'M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3z';
+ICONE.ingranaggio = 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z';
+
+/* Voci del menu a sinistra (computer). «completo» = si nasconde in modalità semplice. */
+function menuDesk() {
+  var nArr = nonLetti().length;
+  return [
+    { id: 'home', t: 'Home', ico: 'casa', tid: 'nav-oggi', viste: ['oggi'], vai: function () { go('oggi'); } },
+    { id: 'disegno', t: 'Disegno rapido', ico: 'disegno', tid: 'nav-disegni', viste: ['disegni', 'pvtel'], vai: function () { go('disegni'); } },
+    { id: 'cad2d', t: 'CAD 2D', ico: 'cad2d', tid: 'nav-cad2d', viste: ['cad2d'], presto: true, completo: true, vai: function () { go('cad2d'); } },
+    { id: 'cad3d', t: 'CAD 3D', ico: 'cubo', tid: 'nav-cad3d', viste: ['cad3d'], vai: function () { go('cad3d'); } },   /* CAD 3D: attivo, visibile anche in modalità semplice */
+    { id: 'preventivi', t: 'Preventivi', ico: 'preventivi', tid: 'nav-preventivi', viste: ['preventivi'], vai: function () { go('preventivi'); } },
+    { id: 'produzione', t: 'Produzione', ico: 'produzione', tid: 'nav-produzione', viste: ['taglio'], vai: function () { go('taglio'); } },
+    { id: 'archivio', t: 'Archivio e Commesse', ico: 'archivio', tid: 'nav-archivio', viste: ['lavori', 'scheda', 'fogli', 'cartelle', 'sospesi'], vai: function () { apriLavori(); } },
+    { id: 'clienti', t: 'Clienti', ico: 'clienti', tid: 'nav-clienti', viste: ['clienti', 'clienteScheda'], completo: true, vai: function () { go('clienti'); } },
+    { id: 'calendario', t: 'Calendario', ico: 'cal', tid: 'nav-calendario', viste: ['calendario'], completo: true, vai: function () { go('calendario'); } },
+    { id: 'comunicazioni', t: 'Comunicazioni', ico: 'chat', tid: 'nav-comunicazioni', viste: ['arrivi', 'avvisi', 'contatti'], completo: true, conta: nArr, contaTid: 'comunicazioni-conteggio', vai: function () { go('arrivi'); } },
+    { id: 'impostazioni', t: 'Impostazioni', ico: 'ingranaggio', tid: 'impostazioni', viste: ['impostazioni'], vai: function () { go('impostazioni'); } }
+  ].filter(function (v) { return !(v.completo && semplice()); });
+}
+/* Sottoschede dentro le voci madre: da qui si raggiungono le funzioni che non hanno più una voce nel menu */
+function schedeGruppo(base) {
+  var sem = semplice(), t = [];
+  if (['lavori', 'scheda', 'fogli', 'cartelle', 'sospesi'].indexOf(base) !== -1) {
+    t.push({ t: 'Lavori', tid: 'nav-lavori', on: base === 'lavori' || base === 'scheda', vai: function () { apriLavori(); } });
+    t.push({ t: 'Fogli', tid: 'nav-fogli', on: base === 'fogli', vai: function () { go('fogli'); } });
+    if (!sem) {
+      var nSos = elencoSospesi().length;
+      t.push({ t: 'Cartelle', tid: 'nav-cartelle', on: base === 'cartelle', vai: function () { go('cartelle'); } });
+      t.push({ t: 'In sospeso', tid: 'nav-sospesi', on: base === 'sospesi', vai: function () { go('sospesi'); }, conta: nSos, tono: 'gialla', contaTid: 'sospesi-conteggio' });
+    }
+  } else if (base === 'taglio') {
+    t.push({ t: 'Da tagliare', tid: 'nav-taglio', on: S.codaTipo !== 'piegatura', vai: function () { S.codaTipo = 'taglio'; go('taglio'); } });
+    t.push({ t: 'Da piegare', tid: 'nav-piegatura', on: S.codaTipo === 'piegatura', vai: function () { S.codaTipo = 'piegatura'; go('taglio'); } });
+  } else if (!sem && ['arrivi', 'avvisi', 'contatti'].indexOf(base) !== -1) {
+    t.push({ t: 'Arrivi', tid: 'nav-arrivi', on: base === 'arrivi', vai: function () { go('arrivi'); }, conta: nonLetti().length, tono: 'pallino', contaTid: 'arrivi-conteggio' });
+    t.push({ t: 'Avvisi', tid: 'nav-avvisi', on: base === 'avvisi', vai: function () { go('avvisi'); }, conta: calcolaAvvisi(false).length, tono: 'pallino', contaTid: 'avvisi-conteggio' });
+    t.push({ t: 'Contatti', tid: 'nav-contatti', on: base === 'contatti', vai: function () { go('contatti'); } });
+  }
+  return t;
+}
+
+/* ---- Ricerca globale della barra alta: lavori, clienti e preventivi già in memoria ---- */
+function nz(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+function cercaGlobale(q) {
+  var parole = nz(q).split(/\s+/).filter(Boolean);
+  if (String(q).trim().length < 2) return [];
+  function ok(testo) { var t = nz(testo); return parole.every(function (p) { return t.indexOf(p) !== -1; }); }
+  var out = [];
+  S.lavori.filter(function (l) { return ok(l.cliente + ' ' + l.titolo + ' ' + (l.note || '')); })
+    .sort(function (a, b) { return (lavoroAttivo(a) ? 0 : 1) - (lavoroAttivo(b) ? 0 : 1) || cmpScadenza(a, b); }).slice(0, 5).forEach(function (l) {
+      out.push({ tipo: 'Lavoro', ico: 'lavori', t: l.titolo, s: l.cliente + ' · ' + (lavoroAttivo(l) ? nomeFase(faseAttuale(l)) : 'Consegnato'), vai: function () { go('scheda', { lavoroId: l.id }); } });
+    });
+  if (!semplice()) S.clienti.filter(function (c) { return ok(c.nome); }).slice(0, 3).forEach(function (c) {
+    out.push({ tipo: 'Cliente', ico: 'clienti', t: c.nome, s: 'Scheda cliente', vai: function () { go('clienteScheda', { schedaNome: c.nome }); } });
+  });
+  var lp = window.PREV && PREV.stato && Array.isArray(PREV.stato.lista) ? PREV.stato.lista : [];
+  lp.filter(function (x) { return ok(x.numero + ' ' + (x.cliente_nome || '') + ' ' + (x.titolo || '')); }).slice(0, 4).forEach(function (x) {
+    out.push({ tipo: 'Preventivo', ico: 'preventivi', t: x.numero + (x.cliente_nome ? ' · ' + x.cliente_nome : ''), s: x.titolo || 'Senza oggetto', vai: function () { go('preventivi'); if (PREV.apri) PREV.apri(x.id); } });
+  });
+  return out;
+}
+function ricercaGlobale() {
+  var inp = h('input', { type: 'search', id: 'ricerca-globale', class: 'dk-cerca', testid: 'cerca', placeholder: 'Cerca in lavori, clienti, preventivi…', 'aria-label': 'Cerca in lavori, clienti e preventivi', value: S.cerca, autocomplete: 'off', maxlength: '120', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'ricerca-lista', 'aria-autocomplete': 'list' });
+  var lista = h('div', { id: 'ricerca-lista', class: 'dk-ris', role: 'listbox', 'aria-label': 'Risultati della ricerca', hidden: true, testid: 'ricerca-risultati' });
+  var attivo = -1, righe = [];
+  function chiudi() { lista.hidden = true; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); attivo = -1; }
+  function segna(i) {
+    var rr = lista.querySelectorAll('.dk-ris-r');
+    rr.forEach(function (b, k) { b.setAttribute('aria-selected', k === i ? 'true' : 'false'); });
+    attivo = i;
+    if (rr[i]) { inp.setAttribute('aria-activedescendant', rr[i].id); rr[i].scrollIntoView({ block: 'nearest' }); } else inp.removeAttribute('aria-activedescendant');
+  }
+  function scegli(r) { chiudi(); S.cerca = ''; r.vai(); }
+  function disegna() {
+    var q = inp.value;
+    if (S.view === 'lavori' || q.trim().length < 2) { chiudi(); return; }
+    righe = cercaGlobale(q);
+    lista.replaceChildren();
+    if (!righe.length) lista.append(h('p', { class: 'dk-ris-vuoto', testid: 'ricerca-vuota', text: 'Non trovo niente per «' + q.trim() + '».' }));
+    righe.forEach(function (r, i) {
+      lista.append(h('button', { class: 'dk-ris-r', id: 'ris-' + i, role: 'option', 'aria-selected': 'false', testid: 'ricerca-risultato', 'data-tipo': r.tipo, onclick: function () { scegli(r); } }, [
+        h('span', { class: 'dk-ris-i' }, icona(r.ico, 22)),
+        h('span', { class: 'dk-ris-t' }, [h('b', { text: r.t }), h('span', { class: 'dk-sub', text: r.s })]),
+        h('span', { class: 'dk-ris-tipo', text: r.tipo })
+      ]));
+    });
+    lista.hidden = false; inp.setAttribute('aria-expanded', 'true'); attivo = -1;
+  }
+  inp.addEventListener('input', function () { S.cerca = inp.value; if (S.view === 'lavori' && S.rifLav) S.rifLav(); disegna(); });
+  inp.addEventListener('focus', disegna);
+  inp.addEventListener('keydown', function (ev) {
+    if (ev.key === 'ArrowDown' && !lista.hidden && righe.length) { ev.preventDefault(); segna((attivo + 1) % righe.length); }
+    else if (ev.key === 'ArrowUp' && !lista.hidden && righe.length) { ev.preventDefault(); segna(attivo <= 0 ? righe.length - 1 : attivo - 1); }
+    else if (ev.key === 'Escape') { if (!lista.hidden) { ev.preventDefault(); chiudi(); } }
+    else if (ev.key === 'Enter') {
+      if (attivo >= 0 && righe[attivo]) { ev.preventDefault(); scegli(righe[attivo]); }
+      else if (S.view !== 'lavori') { chiudi(); apriLavori({ cerca: inp.value }); }
+    }
+  });
+  return h('div', { class: 'dk-cerca-w' }, [icona('lente', 22), inp, lista]);
+}
+document.addEventListener('pointerdown', function (ev) {
+  var l = document.getElementById('ricerca-lista'), w = document.querySelector('.dk-cerca-w');
+  if (l && !l.hidden && w && !w.contains(ev.target)) { l.hidden = true; var i = document.getElementById('ricerca-globale'); if (i) i.setAttribute('aria-expanded', 'false'); }
+});
+
+/* ---- Schermata per le voci che arrivano nelle fasi dopo ---- */
+function viewInCostruzione(quale) {
+  var nome = quale === 'cad2d' ? 'CAD 2D' : 'CAD 3D';
+  return [h('section', { class: 'dk-card costr', testid: 'in-costruzione' }, [
+    h('span', { class: 'costr-i' }, icona(quale === 'cad2d' ? 'cad2d' : 'cubo', 40)),
+    h('h2', { text: nome }),
+    h('p', { text: 'In costruzione, arriva nelle prossime fasi.' })
+  ])];
+}
+
 function viewShellDesk() {
   var fi = foglioInfo(), foglioAperto = fi.aperto, base = fi.base;
-  var attiva = base === 'scheda' ? 'lavori' : base === 'clienteScheda' ? 'clienti' : base === 'taglio' ? (S.codaTipo === 'piegatura' ? 'piegatura' : 'taglio') : base;
-  var titoli = { preventivi: 'Preventivi', oggi: 'Area di lavoro', lavori: 'Lavori', scheda: 'Scheda lavoro', sospesi: 'In sospeso', calendario: 'Calendario', avvisi: 'Avvisi', arrivi: 'Arrivi', taglio: S.codaTipo === 'piegatura' ? 'Da piegare' : 'Da tagliare', clienti: 'Clienti', clienteScheda: 'Scheda cliente', contatti: 'Contatti', impostazioni: 'Impostazioni', fogli: 'Fogli', disegni: 'Disegni', cartelle: 'Cartelle', pvtel: 'Pezzo veloce dalla foto', guida: 'Come funziona' };
-  var nAv = calcolaAvvisi(false).length, nSos = elencoSospesi().length, nArr = nonLetti().length;
-  var voci = [
-    ['oggi', 'Area di lavoro', 'dash', 'nav-oggi', function () { go('oggi'); }],
-    ['disegni', 'Disegni', 'disegno', 'nav-disegni', function () { go('disegni'); }],
-    ['lavori', 'Lavori', 'lavori', 'nav-lavori', function () { apriLavori(); }],
-    ['fogli', 'Fogli', 'camera', 'nav-fogli', function () { go('fogli'); }],
-    ['preventivi', 'Preventivi', 'preventivi', 'nav-preventivi', function () { go('preventivi'); }], /* PREVENTIVI */
-    ['sospesi', 'In sospeso', 'pausa', 'nav-sospesi', function () { go('sospesi'); }, nSos, 'gialla', 'sospesi-conteggio'],
-    ['taglio', 'Da tagliare', 'taglio', 'nav-taglio', function () { S.codaTipo = 'taglio'; go('taglio'); }],
-    ['piegatura', 'Da piegare', 'piega', 'nav-piegatura', function () { S.codaTipo = 'piegatura'; go('taglio'); }],
-    ['calendario', 'Calendario', 'cal', 'nav-calendario', function () { go('calendario'); }],
-    ['avvisi', 'Avvisi', 'campana', 'nav-avvisi', function () { go('avvisi'); }, nAv, 'pallino', 'avvisi-conteggio'],
-    ['arrivi', 'Arrivi', 'arrivi', 'nav-arrivi', function () { go('arrivi'); }, nArr, 'pallino', 'arrivi-conteggio'],
-    ['clienti', 'Clienti', 'clienti', 'nav-clienti', function () { go('clienti'); }],
-    ['contatti', 'Contatti', 'rubrica', 'nav-contatti', function () { go('contatti'); }],
-    ['cartelle', 'Cartelle', 'cartella', 'nav-cartelle', function () { go('cartelle'); }],
-    ['impostazioni', 'Impostazioni', 'imp', 'impostazioni', function () { go('impostazioni'); }]
-  ];
-  if (semplice()) voci = voci.filter(function (v) { return ['oggi', 'lavori', 'taglio', 'piegatura', 'fogli', 'preventivi', 'disegni', 'impostazioni'].indexOf(v[0]) !== -1; });
+  var voci = menuDesk();
+  var scuro = temaEffettivo() === 'dark', sem = semplice();
+  var nAv = sem ? 0 : calcolaAvvisi(false).length;
+  var titoli = { preventivi: 'Preventivi', oggi: 'Home', lavori: 'Archivio e Commesse', scheda: 'Scheda lavoro', sospesi: 'Archivio e Commesse', calendario: 'Calendario', avvisi: 'Comunicazioni', arrivi: 'Comunicazioni', contatti: 'Comunicazioni', taglio: 'Produzione', clienti: 'Clienti', clienteScheda: 'Scheda cliente', impostazioni: 'Impostazioni', fogli: 'Archivio e Commesse', disegni: 'Disegno rapido', cartelle: 'Archivio e Commesse', pvtel: 'Pezzo veloce dalla foto', guida: 'Come funziona', cad2d: 'CAD 2D', cad3d: 'CAD 3D' };
+  var guida = guidaBottone('dk-ib'); guida.title = 'Come funziona';
+  var barraDx = h('div', { class: 'dk-bar-dx' }, [
+    guida,
+    (function () { var nc = chiaroBottone(); nc.title = 'Non mi è chiaro'; return nc; })(),
+    h('button', { class: 'btn dk-ib', testid: 'tema-testata', title: scuro ? 'Tema chiaro' : 'Tema scuro', 'aria-label': scuro ? 'Passa al tema chiaro' : 'Passa al tema scuro', onclick: cambiaTema }, icona(scuro ? 'sole' : 'luna', 24)),
+    h('button', { class: 'btn dk-ib', testid: 'vetro-testata', title: vetroAcceso() ? 'Vetro: acceso' : 'Accendi l\'effetto vetro', 'aria-label': vetroAcceso() ? 'Vetro: acceso (premi per spegnere)' : 'Accendi l\'effetto vetro', 'aria-pressed': vetroAcceso() ? 'true' : 'false', onclick: cambiaVetro }, icona('goccia', 24)),
+    h('span', { class: 'dk-bar-sep', 'aria-hidden': 'true' }),
+    sem ? null : h('button', { class: 'btn dk-ib', testid: 'campanella', title: 'Avvisi', 'aria-label': nAv ? 'Avvisi: ' + nAv + (nAv === 1 ? ' da vedere' : ' da vedere') : 'Avvisi: nessuno', onclick: function () { go('avvisi'); } }, [icona('campana', 24), nAv ? h('span', { class: 'dk-pallino', testid: 'campanella-pallino' }) : null]),
+    h('a', { class: 'btn dk-ib dk-wa', testid: 'barra-whatsapp', href: linkWa(''), target: '_blank', rel: 'noopener', title: 'Apri WhatsApp', 'aria-label': 'Apri WhatsApp (si apre in una nuova scheda)' }, icona('wa', 26)),
+    h('a', { class: 'btn dk-ib', testid: 'barra-posta', href: 'mailto:', title: 'Scrivi una email', 'aria-label': 'Scrivi una email' }, icona('posta', 24)),
+    h('button', { class: 'dk-av', testid: 'barra-utente', title: 'Impostazioni', 'aria-label': 'Impostazioni di Antonio', text: 'A', onclick: function () { go('impostazioni'); } })
+  ]);
+  var bar = h('header', { class: 'dk-bar' }, [h('span', { class: 'dk-bar-v', 'aria-hidden': 'true' }), ricercaGlobale(), barraDx]);
   var side = h('aside', { class: 'dk-side' }, [
-    h('p', { class: 'dk-logo', text: 'Officina' }),
+    h('div', { class: 'dk-brand' }, [h('span', { class: 'dk-brand-i', 'aria-hidden': 'true' }, icona('ingranaggio', 30)), h('div', null, [h('p', { class: 'dk-logo', text: 'Officina' }), h('p', { class: 'dk-brand-s', text: 'Il pannello di Antonio' })])]),
     h('nav', { class: 'dk-nav', 'aria-label': 'Menu principale' }, voci.map(function (v) {
-      return h('button', { testid: v[3], 'aria-current': attiva === v[0] ? 'page' : null, onclick: v[4] }, [icona(v[2], 24), h('span', { text: v[1] }), v[5] ? h('span', { class: 'conta ' + v[6], testid: v[7], text: String(v[5]) }) : null]);
+      var on = v.viste.indexOf(base) !== -1;
+      return h('button', { testid: v.tid, 'aria-current': on ? 'page' : null, onclick: v.vai }, [
+        icona(v.ico, 26), h('span', { class: 'dk-nav-t', text: v.t }),
+        v.presto ? h('span', { class: 'dk-presto', text: 'presto' }) : null,
+        v.conta ? h('span', { class: 'conta arancio', testid: v.contaTid, text: String(v.conta), 'aria-label': v.conta + ' ' + plurale(v.conta, 'arrivo', 'arrivi') + ' da vedere' }) : null
+      ]);
     })),
     h('div', { class: 'dk-side-fondo' }, [
       bottoneFoto('📷 Nuovo lavoro con foto', 'nuovo-con-foto', 'input-foto-nuovo', function (files) { S.nuoveFoto = files; go('nuovo'); }, 'btn primary blocco', false),
-      h('button', { class: 'btn blocco', testid: 'nota-veloce', text: '📞 Nota veloce', onclick: function () { go('nota'); } }),
-      h('button', { class: 'btn blocco', testid: 'nuovo-lavoro', text: 'Nuovo lavoro', onclick: function () { go('nuovo'); } })
+      h('button', { class: 'btn blocco', testid: 'nota-veloce', text: '📞 Nota veloce', onclick: function () { go('nota'); } })
     ])
-  ]);
-  var cerca = h('input', { type: 'search', class: 'dk-cerca', placeholder: 'Cerca cliente o lavoro', 'aria-label': 'Cerca cliente o lavoro', value: S.cerca, testid: 'cerca', autocomplete: 'off', maxlength: '120',
-    oninput: function (ev) { S.cerca = ev.target.value; if (S.view === 'lavori' && S.rifLav) S.rifLav(); },
-    onkeydown: function (ev) { if (ev.key === 'Enter' && S.view !== 'lavori') apriLavori({ cerca: ev.target.value }); } });
-  var scuro = temaEffettivo() === 'dark';
-  var testa = h('header', { class: 'dk-head' }, [
-    h('div', null, [h('h1', { text: titoli[base] || '' }), base === 'oggi' ? null : h('p', { class: 'data', text: new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) })]),
-    h('div', { class: 'dk-head-dx' }, [guidaBottone(), cerca, h('button', { class: 'btn', testid: 'tema-testata', text: scuro ? '☀ Tema chiaro' : '☾ Tema scuro', onclick: cambiaTema })])
   ]);
   S.rifLav = null;
   var corpo;
   if (S.loadError && !vistaSenzaDati(base)) corpo = h('div', { class: 'errore-rete' }, [h('p', { text: S.loadError }), h('button', { class: 'btn primary', text: 'Riprova', testid: 'riprova', onclick: riprova })]);
   else if (!S.loaded && !vistaSenzaDati(base)) corpo = h('p', { class: 'vuoto', text: 'Un attimo, carico i lavori…' });
-  else corpo = { oggi: viewArea, sospesi: viewSospesi, calendario: viewCalendario, avvisi: viewAvvisi, arrivi: viewArrivi, lavori: viewLavoriDesk, scheda: viewSchedaDesk, taglio: viewCodaDesk, clienti: viewClientiDesk, clienteScheda: viewSchedaCliente, fogli: viewFogli, preventivi: function () { return window.PREV ? PREV.view() : null; }, contatti: viewContatti, impostazioni: function () { var v = viewImpostazioni(); var t1 = v.querySelector('h1'); if (t1) t1.remove(); return h('div', { class: 'dk-imp' }, v); }, disegni: viewDisegni, cartelle: viewCartelle, pvtel: viewPvTel, guida: viewGuida }[base];
+  else corpo = { oggi: viewArea, sospesi: viewSospesi, calendario: viewCalendario, avvisi: viewAvvisi, arrivi: viewArrivi, lavori: viewLavoriDesk, scheda: viewSchedaDesk, taglio: viewCodaDesk, clienti: viewClientiDesk, clienteScheda: viewSchedaCliente, fogli: viewFogli, preventivi: function () { return window.PREV ? PREV.view() : null; }, contatti: viewContatti, impostazioni: function () { var v = viewImpostazioni(); var t1 = v.querySelector('h1'); if (t1) t1.remove(); return h('div', { class: 'dk-imp' }, v); }, disegni: viewDisegni, cartelle: viewCartelle, pvtel: viewPvTel, guida: viewGuida, cad2d: function () { return viewInCostruzione('cad2d'); }, cad3d: function () { return window.CAD3D ? CAD3D.view() : viewInCostruzione('cad3d'); } }[base];
   if (typeof corpo === 'function') corpo = corpo();
-  var main = h('main', { class: 'dk-main' }, [testa].concat(corpo));
-  var out = [side, main, chiaroBottone()];
+  var kids = [];
+  if (base !== 'oggi' || S.loadError || !S.loaded) {
+    var tabs = schedeGruppo(base);
+    var dataTxt = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    dataTxt = dataTxt.charAt(0).toUpperCase() + dataTxt.slice(1);
+    kids.push(h('header', { class: 'dk-head' }, [
+      h('div', { class: 'dk-head-t' }, [h('h1', { text: titoli[base] || '' }), h('p', { class: 'data', text: base === 'cad3d' ? 'Dal foglio al 3D' : dataTxt })]),
+      tabs.length ? h('div', { class: 'dk-tabs', role: 'group', 'aria-label': 'Sezioni' }, tabs.map(function (t) {
+        return h('button', { class: 'dk-tab-s', testid: t.tid, 'aria-current': t.on ? 'page' : null, onclick: t.vai }, [h('span', { text: t.t }), t.conta ? h('span', { class: 'conta ' + (t.tono || ''), testid: t.contaTid, text: String(t.conta) }) : null]);
+      })) : null,
+      h('div', { class: 'dk-head-dx' }, [h('button', { class: 'btn dk-scuro', testid: 'nuovo-lavoro', onclick: function () { go('nuovo'); } }, [icona('piu', 22), 'Nuovo lavoro'])])
+    ]));
+  }
+  var main = h('main', { class: 'dk-main' }, kids.concat(corpo));
+  var out = [bar, side, main];
   S.chiudiFoglio = null;
   if (foglioAperto) {
-    side.setAttribute('inert', ''); main.setAttribute('inert', '');
+    bar.setAttribute('inert', ''); side.setAttribute('inert', ''); main.setAttribute('inert', '');
     out.push(elementoFoglio(formFoglio()));
   }
   return h('div', { class: 'dk' }, out);
@@ -3519,8 +4017,173 @@ function viewArea() {
   var boxConf = boxMisureConfermare();
   var daTel = desk ? S.pezziTel.filter(function (r) { return r.stato !== 'fatto'; }) : [];
   var boxTel = daTel.length ? h('section', { class: 'dk-card', testid: 'area-pezzi-tel' }, [h('h2', { text: 'Pezzi preparati dal telefono' }), h('p', { style: 'margin:0 0 10px', text: daTel.length === 1 ? 'C\'è 1 pezzo da fare: l\'hai scritto dal telefono.' : 'Ci sono ' + daTel.length + ' pezzi da fare: li hai scritti dal telefono.' }), h('button', { class: 'btn primary', testid: 'area-pezzi-tel-apri', text: 'Apri i pezzi', onclick: function () { go('disegni'); } })]) : null;
-  if (desk) return [hero, boxTel, tiles, h('div', { class: 'dk-due' }, [h('div', null, [boxConf, daFare, boxSosp]), h('div', null, [boxAvvisi(), perFase, boxLav])]), perCliente];
+  if (desk) return viewHomeDesk({ ap: ap, tardi: tardi, sosp: sosp, nArr: nArr, cT: cT, cP: cP, dt: dt, dp: dp, boxTel: boxTel, boxConf: boxConf, daFare: daFare, boxSosp: boxSosp, perFase: perFase, boxLav: boxLav, perCliente: perCliente });
   return [hero, rapidi, tiles, boxAvvisi(), boxConf, daFare, boxSosp, perFase, boxLav, perCliente];
+}
+
+
+/* ============ Home (computer): stile delle immagini, fase 1 ============
+   Solo dati veri di Antonio. Dove non c'è niente: una frase gentile, mai numeri finti. */
+function percLavoro(l) {
+  var fasi = fasiDi(l); if (!fasi.length) return 0;
+  var fatte = fasi.filter(function (f) { return faseFatta(l, f); }).length;
+  return Math.round(100 * fatte / fasi.length);
+}
+function pillolaStatoHome(f) {
+  var tono = !f ? 'ok' : f === 'disegno' ? 'blu' : f === 'consegna' ? 'giallo' : 'verde';
+  return h('span', { class: 'hm-pill ' + tono, testid: 'home-stato', text: f ? nomeFase(f) : 'Consegnato' });
+}
+function orarioArrivo(ts) {
+  var d = new Date(ts); if (isNaN(d.getTime())) return '';
+  var g = isoDi(d);
+  if (g === isoOggi()) return d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  var n = -diffGiorni(g);
+  if (n === 1) return 'Ieri';
+  return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+}
+/* Disegno astratto di riserva (linea di taglio laser con scintille): serve solo se la foto non si carica */
+function svgLaser() {
+  var NS = 'http://www.w3.org/2000/svg';
+  function e(tag, at, kids) { var n = document.createElementNS(NS, tag); Object.keys(at || {}).forEach(function (k) { n.setAttribute(k, at[k]); }); (kids || []).forEach(function (c) { n.append(c); }); return n; }
+  var s = e('svg', { viewBox: '0 0 560 155', width: '560', height: '155', class: 'hm-banda-svg', focusable: 'false' });
+  var defs = e('defs', {}, [
+    e('linearGradient', { id: 'hl-p', x1: '0', y1: '0', x2: '0', y2: '1' }, [e('stop', { offset: '0', 'stop-color': '#9AA3AD' }), e('stop', { offset: '1', 'stop-color': '#4B535B' })]),
+    e('radialGradient', { id: 'hl-g' }, [e('stop', { offset: '0', 'stop-color': '#FFF3D6' }), e('stop', { offset: '.35', 'stop-color': '#FFB347', 'stop-opacity': '.8' }), e('stop', { offset: '1', 'stop-color': '#FF8A00', 'stop-opacity': '0' })])
+  ]);
+  s.append(defs, e('rect', { width: '560', height: '155', fill: 'url(#hl-p)' }));
+  s.append(e('path', { d: 'M0 112L560 70', stroke: '#2A3138', 'stroke-width': '5', opacity: '.55' }), e('path', { d: 'M0 110L400 88', stroke: '#FFE7B0', 'stroke-width': '2.5', 'stroke-linecap': 'round' }));
+  [[90, 120], [190, 112], [300, 104], [470, 84]].forEach(function (p) { s.append(e('ellipse', { cx: p[0], cy: p[1], rx: 16, ry: 5, fill: '#38404A', opacity: '.8' })); });
+  s.append(e('path', { d: 'M372 0h56v38l-10 26h-36l-10-26z', fill: '#C3C9D0', opacity: '.9' }), e('circle', { cx: 400, cy: 90, r: 46, fill: 'url(#hl-g)' }));
+  for (var i = 0; i < 28; i++) {
+    var a = (-170 + i * 12.4) * Math.PI / 180, l = 36 + ((i * 37) % 52);
+    s.append(e('line', { x1: 400, y1: 90, x2: (400 + Math.cos(a) * l).toFixed(1), y2: (90 + Math.sin(a) * l * .7).toFixed(1), stroke: i % 3 ? '#FFB347' : '#FFF3D6', 'stroke-width': i % 3 ? 1.4 : 2, 'stroke-linecap': 'round', opacity: '.85' }));
+  }
+  return s;
+}
+function bandaLaser() {
+  var img = h('img', { class: 'hm-banda-img', src: 'img/home-laser.png', width: '560', height: '155', alt: '', decoding: 'async' });
+  var box = h('div', { class: 'hm-banda', 'aria-hidden': 'true', testid: 'home-banda' }, img);
+  img.addEventListener('error', function () { img.remove(); box.append(svgLaser()); });
+  return box;
+}
+function viewHomeDesk(P) {
+  var sem = semplice(), ap = P.ap, oggi = isoOggi(), ora = new Date();
+  var dataTxt = ora.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  dataTxt = dataTxt.charAt(0).toUpperCase() + dataTxt.slice(1);
+  var hero = h('section', { class: 'hm-hero' }, [
+    h('div', { class: 'hm-hero-t' }, [
+      h('h1', { class: 'hm-saluto', testid: 'saluto', text: salutoDi(ora.getHours()) }),
+      h('p', { class: 'hm-data' }, [icona('cal', 28), h('span', { text: dataTxt })]),
+      h('p', { class: 'hm-riassunto', testid: 'riassunto', text: riassunto() })
+    ]),
+    bandaLaser()
+  ]);
+  function az(ico, testo, tid, fn, scuro) {
+    return h('button', { class: 'hm-az' + (scuro ? ' scuro' : ''), testid: tid, onclick: fn }, [h('span', { class: 'hm-az-i' }, icona(ico, 36)), h('span', { text: testo })]);
+  }
+  var azioni = h('div', { class: 'hm-azioni' }, [
+    az('piuCerchio', 'Nuovo lavoro', 'nuovo-lavoro', function () { go('nuovo'); }, true),
+    az('triangoli', 'Disegno rapido', 'home-disegno-rapido', function () { go('disegni'); }),
+    az('cartella', 'Cerca archivio', 'home-cerca-archivio', function () { var i = document.getElementById('ricerca-globale'); if (i) { i.focus(); i.select(); } else apriLavori(); }),
+    az('preventivi', 'Nuovo preventivo', 'home-nuovo-preventivo', function () { go('preventivi'); if (window.PREV && PREV.nuovo) PREV.nuovo(); })
+  ]);
+  /* tre schede con i numeri */
+  var scad7 = ap.filter(function (l) { var d = diffGiorni(l.scadenza); return d !== null && d >= 0 && d <= 7; }).length;
+  var arrOggi = S.arrivi.filter(function (a) { return giornoDi(a.creato) === oggi; }).length;
+  function scheda(ico, titolo, n, tid, fn, pill) {
+    return h('div', { class: 'hm-st' }, [
+      h('button', { class: 'hm-st-main', testid: tid, onclick: fn }, [
+        h('span', { class: 'hm-st-top' }, [icona(ico, 30), h('span', { class: 'hm-st-t', text: titolo }), icona('chev', 22)]),
+        h('span', { class: 'hm-st-n', text: String(n) })
+      ]),
+      pill || null
+    ]);
+  }
+  var pillRit = P.tardi > 0 ? h('button', { class: 'hm-pill rosso hm-st-pill', testid: 'tile-ritardo', text: P.tardi + ' in ritardo', onclick: function () { apriLavori({ ritardo: true }); } }) : (ap.length ? h('span', { class: 'hm-pill verde hm-st-pill', text: 'Nessun ritardo' }) : null);
+  var s1 = scheda('archivio', 'Lavori in corso', ap.length, 'tile-aperti', function () { apriLavori(); }, pillRit);
+  var s2 = sem
+    ? scheda('taglio', 'Pezzi da tagliare', P.dt, 'tile-taglio', function () { S.codaTipo = 'taglio'; go('taglio'); }, P.cT.length ? h('span', { class: 'hm-pill grigio hm-st-pill', text: txtTipi(P.cT.length) }) : null)
+    : scheda('arrivi', 'Richieste ricevute', P.nArr, 'tile-arrivi', function () { go('arrivi'); }, arrOggi ? h('span', { class: 'hm-pill verde hm-st-pill', text: '+' + arrOggi + ' oggi' }) : null);
+  var s3 = scheda('cal', 'Prossime scadenze', scad7, 'tile-scadenze', function () { apriLavori(); }, h('span', { class: 'hm-pill arancio hm-st-pill', text: 'Entro 7 giorni' }));
+  var stats = h('div', { class: 'hm-stats' }, [s1, s2, s3]);
+  function testaCard(ico, titolo, fn, tid) {
+    var cont = [icona(ico, 30), h('span', { class: 'hm-card-t', text: titolo })];
+    if (fn) cont.push(icona('chev', 22));
+    return h('h2', { class: 'hm-card-h' }, fn ? h('button', { testid: tid, onclick: fn }, cont) : h('span', { class: 'hm-card-hs' }, cont));
+  }
+  /* Lavori in corso */
+  var primi = ap.slice().sort(cmpScadenza).slice(0, 3);
+  var cardLav = h('section', { class: 'hm-card', testid: 'home-lavori' }, [
+    testaCard('archivio', 'Lavori in corso', function () { apriLavori(); }, 'home-lavori-apri'),
+    primi.length ? primi.map(function (l) {
+      var f = faseAttuale(l), perc = percLavoro(l);
+      return h('button', { class: 'hm-lav', testid: 'home-lavoro', onclick: function () { go('scheda', { lavoroId: l.id }); } }, [
+        h('span', { class: 'hm-tile', 'aria-hidden': 'true' }, icona('cubo', 30)),
+        h('span', { class: 'hm-lav-t' }, [h('b', { text: l.titolo }), h('span', { class: 'hm-sub' + (ritardoDi(l) ? ' rit' : ''), text: l.cliente + ' · ' + scadRel(l) })]),
+        h('span', { class: 'hm-lav-s' }, [pillolaStatoHome(f), h('span', { class: 'hm-prog' }, [h('span', { class: 'hm-barra', role: 'img', 'aria-label': 'Avanzamento ' + perc + ' per cento' }, h('span', { style: 'width:' + perc + '%' })), h('span', { class: 'hm-perc', text: perc + '%' })])])
+      ]);
+    }) : h('p', { class: 'hm-vuoto', text: 'Nessun lavoro in corso. Quando ne aggiungi uno lo trovi qui.' }),
+    ap.length > 3 ? h('button', { class: 'link hm-tutti', testid: 'home-lavori-tutti', text: 'Vedi tutti (' + ap.length + ')', onclick: function () { apriLavori(); } }) : null
+  ]);
+  /* Produzione (pezzi in coda): nella Home semplice sta al posto delle richieste, altrimenti in fondo */
+  var cardProd = h('section', { class: 'hm-card', testid: 'home-produzione' }, [
+    testaCard('produzione', 'Produzione', function () { go('taglio'); }, 'home-produzione-apri'),
+    h('button', { class: 'hm-riga', testid: sem ? 'tile-taglio-2' : 'tile-taglio', onclick: function () { S.codaTipo = 'taglio'; go('taglio'); } }, [h('span', { text: 'Pezzi da tagliare · ' + txtTipi(P.cT.length) }), h('span', { class: 'hm-num', text: String(P.dt) })]),
+    h('button', { class: 'hm-riga', testid: 'tile-piegatura', onclick: function () { S.codaTipo = 'piegatura'; go('taglio'); } }, [h('span', { text: 'Pezzi da piegare · ' + txtTipi(P.cP.length) }), h('span', { class: 'hm-num', text: String(P.dp) })])
+  ]);
+  /* Richieste recenti = ultimi Arrivi */
+  var recenti = S.arrivi.slice().sort(function (a, b) { return a.creato < b.creato ? 1 : a.creato > b.creato ? -1 : 0; }).slice(0, 3);
+  var cardRic = h('section', { class: 'hm-card', testid: 'home-richieste' }, [
+    testaCard('arrivi', 'Richieste recenti', function () { go('arrivi'); }, 'home-richieste-apri'),
+    recenti.length ? recenti.map(function (a) {
+      var ct = a.contatto_id ? contattoDi(a.contatto_id) : null, lav = a.lavoro_id ? lavoroDi(a.lavoro_id) : null;
+      var tit = String(a.testo || '').trim().split('\n')[0].slice(0, 46) || etichettaTipo(a);
+      var sub = lav ? 'Lavoro: ' + lav.cliente : ct ? 'Da: ' + ct.nome : etichettaTipo(a);
+      return h('button', { class: 'hm-ric', testid: 'home-richiesta', onclick: function () { go('arrivi'); } }, [
+        h('span', { class: 'hm-tile piccolo', 'aria-hidden': 'true' }, icona('file', 26)),
+        h('span', { class: 'hm-lav-t' }, [h('b', { text: tit }), h('span', { class: 'hm-sub', text: sub })]),
+        h('span', { class: 'hm-ora' + (a.letto ? '' : ' nuova'), text: orarioArrivo(a.creato) })
+      ]);
+    }) : h('p', { class: 'hm-vuoto', text: 'Nessuna richiesta ricevuta. Telefonate, note e condivisioni da WhatsApp arrivano qui.' })
+  ]);
+  /* Agenda: scadenze dei lavori e promemoria dei prossimi giorni */
+  var voci = [];
+  ap.forEach(function (l) { var d = diffGiorni(l.scadenza); if (d !== null && d >= 0 && d <= 14) voci.push({ iso: l.scadenza, ora: '99', t: 'Consegna: ' + l.titolo + ' (' + l.cliente + ')', tono: 'arancio', vai: function () { go('scheda', { lavoroId: l.id }); } }); });
+  if (!sem) S.promemoria.forEach(function (p) { var d = diffGiorni(p.data); if (!p.fatto && d !== null && d >= 0 && d <= 14) voci.push({ iso: p.data, ora: p.ora ? oraBreve(p) : '98', t: (oraBreve(p) ? oraBreve(p) + ' · ' : '') + p.testo, tono: 'blu', vai: function () { go('calendario'); } }); });
+  voci.sort(function (a, b) { return a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : a.ora < b.ora ? -1 : a.ora > b.ora ? 1 : 0; });
+  function etichettaGiorno(iso) { var d = diffGiorni(iso); return d === 0 ? 'Oggi' : d === 1 ? 'Domani' : parseData(iso).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').replace(/^./, function (c) { return c.toUpperCase(); }); }
+  var cardAg = h('section', { class: 'hm-card', testid: 'home-agenda' }, [
+    testaCard('cal', 'Agenda', sem ? null : function () { go('calendario'); }, 'home-agenda-apri'),
+    voci.length ? voci.slice(0, 4).map(function (v) {
+      return h('button', { class: 'hm-ag', testid: 'home-agenda-voce', onclick: v.vai }, [h('span', { class: 'hm-ag-d', text: etichettaGiorno(v.iso) }), h('span', { class: 'hm-ag-b ' + v.tono, 'aria-hidden': 'true' }), h('span', { class: 'hm-ag-t', text: v.t })]);
+    }) : h('p', { class: 'hm-vuoto', text: 'Niente in programma nei prossimi giorni.' })
+  ]);
+  /* Comunicazioni: WhatsApp (link) e Avvisi. Niente riga Email: non c'è una casella collegata. */
+  var nWa = nonLetti().filter(function (a) { return a.tipo !== 'chiamata' && a.tipo !== 'nota'; }).length;
+  var nAvv = calcolaAvvisi(false).length;
+  var cardCom = h('section', { class: 'hm-card hm-card-fine', testid: 'home-comunicazioni' }, [
+    testaCard('chat', 'Comunicazioni', sem ? null : function () { go('arrivi'); }, 'home-comunicazioni-apri'),
+    h('div', { class: 'hm-riga-w' }, [
+      h('a', { class: 'hm-riga', testid: 'home-whatsapp', href: linkWa(''), target: '_blank', rel: 'noopener', 'aria-label': 'Apri WhatsApp (si apre in una nuova scheda)' }, [h('span', { class: 'hm-riga-i wa' }, icona('wa', 30)), h('span', { class: 'hm-riga-t', text: 'WhatsApp' })]),
+      nWa ? h('button', { class: 'hm-num', testid: 'home-whatsapp-conta', title: 'Condivisi da WhatsApp da vedere', 'aria-label': nWa + ' ' + plurale(nWa, 'condivisione', 'condivisioni') + ' da WhatsApp da vedere', text: String(nWa), onclick: function () { go('arrivi'); } }) : null
+    ]),
+    h('div', { class: 'hm-riga-w' }, [
+      h('button', { class: 'hm-riga', testid: 'home-notifiche', onclick: function () { if (sem) { var b = document.getElementById('home-avvisi'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); } else go('avvisi'); } }, [h('span', { class: 'hm-riga-i' }, icona('campana', 30)), h('span', { class: 'hm-riga-t', text: 'Notifiche sistema' })]),
+      h('span', { class: 'hm-num', testid: 'home-notifiche-conta', 'aria-label': nAvv + ' ' + plurale(nAvv, 'avviso', 'avvisi'), text: String(nAvv) })
+    ])
+  ]);
+  var griglia = h('div', { class: 'hm-griglia' }, [
+    h('div', { class: 'hm-col' }, [stats, h('div', { class: 'hm-liste' }, [cardLav, sem ? cardProd : cardRic])]),
+    h('div', { class: 'hm-col' }, [cardAg, cardCom])
+  ]);
+  /* Tutto quello che la Home faceva già: sta qui sotto, senza toglierne niente */
+  var altro = [sem ? null : cardProd, P.boxSosp, P.boxConf, P.boxTel, P.perFase, P.boxLav, h('div', { id: 'home-avvisi' }, boxAvvisi())].filter(Boolean);
+  var resto = h('section', { class: 'hm-altro', 'aria-label': 'Altro in officina' }, [
+    h('h2', { class: 'hm-altro-t', text: 'Altro in officina' }),
+    h('div', { class: 'hm-altro-g' }, altro),
+    P.daFare, P.perCliente
+  ]);
+  return [hero, azioni, griglia, resto];
 }
 
 /* ============ Contatti di lavoro ============ */
@@ -6369,6 +7032,7 @@ function v3Subito(v) {
   v.cam.position.set(c.x + v.dist * Math.sin(v.ph) * Math.cos(v.th), c.y + v.dist * Math.sin(v.ph) * Math.sin(v.th), c.z + v.dist * Math.cos(v.ph));
   v.cam.lookAt(c);
   v.luce.position.copy(v.cam.position).add(new v.T.Vector3(v.raggio, -v.raggio, v.raggio * 2));
+  if (v.prima) { try { v.prima(v); } catch (e) {} }   /* CAD 3D: quote e cubo delle viste seguono la camera */
   v.ren.render(v.scena, v.cam);
 }
 function v3Reset(v) { if (!v || !v.ren) return; v.th = -2.2; v.ph = 0.95; v.dist = v.raggio * 3.2; v3Disegna(v); }
@@ -8405,7 +9069,7 @@ function fgDisegnaScatto() {
   var grande = h('button', { class: 'btn primary fg-grande blocco', testid: 'fg-fotografa', onclick: function () { fgScegliFile(pc ? gal : cam); } },
     [icona('camera', 30), pc ? 'Scegli un foglio dal computer' : (FG.salvatiSerie ? 'Fotografa un altro foglio' : 'Fotografa un foglio')]);
   var selCli = h('select', { testid: 'fg-cliente', 'aria-label': 'Cliente (facoltativo)', onchange: function (ev) { var x = fgBozza(); x.cliente = ev.target.value; if (x.lavoro) { var l = lavoroDi(x.lavoro); var c = x.cliente ? nomeClienteId(x.cliente) : ''; if (l && c && !stessoNome(l.cliente, c)) x.lavoro = ''; } fgBozzaSalva(x); fgDisegnaScatto(); } }, fgOpzCliente(b.cliente, 'Nessun cliente'));
-  var nota = h('input', { type: 'text', maxlength: '200', testid: 'fg-nota', value: b.nota, placeholder: 'Per esempio: flangia per Princes', autocomplete: 'off', 'aria-label': 'Nota breve (facoltativa)',
+  var nota = h('input', { type: 'text', maxlength: '200', testid: 'fg-nota', value: b.nota, placeholder: 'Per esempio: flangia per Rossi', autocomplete: 'off', 'aria-label': 'Nota breve (facoltativa)',
     oninput: function (ev) { var x = fgBozza(); x.nota = ev.target.value; fgBozzaSalva(x); } });
   fgVediCampo(nota);
   var selLav = h('select', { testid: 'fg-lavoro', 'aria-label': 'Collega a un lavoro (facoltativo)', onchange: function (ev) { var x = fgBozza(); x.lavoro = ev.target.value; if (x.lavoro && !x.cliente) { var l = lavoroDi(x.lavoro), c = l ? clienteDi(l.cliente) : null; if (c) x.cliente = c.id; } fgBozzaSalva(x); fgDisegnaScatto(); } }, fgOpzLavoro(b.lavoro, b.cliente));
@@ -8747,7 +9411,7 @@ function fgApri(arr, idx) {
 /* ============ Aggiunte del 27/11: «Non mi è chiaro», scollega tutto, togli tutto, disegni nel lavoro, foglio di taglio ============ */
 ICONE.nonchiaro = 'M4 5h16v11H11l-5 4v-4H4zM12 8v3M12 13.2h.01';
 S.disLav = [];
-var NOMI_SCHERMATE = { oggi: 'Area di lavoro', lavori: 'Lavori', scheda: 'Scheda lavoro', sospesi: 'In sospeso', calendario: 'Calendario', avvisi: 'Avvisi', arrivi: 'Arrivi', taglio: 'Da tagliare', clienti: 'Clienti', clienteScheda: 'Scheda cliente', contatti: 'Contatti', impostazioni: 'Impostazioni', fogli: 'Fogli', disegni: 'Disegni', cartelle: 'Cartelle', pvtel: 'Pezzo veloce', guida: 'Come funziona' };
+var NOMI_SCHERMATE = { oggi: 'Area di lavoro', lavori: 'Lavori', scheda: 'Scheda lavoro', sospesi: 'In sospeso', calendario: 'Calendario', avvisi: 'Avvisi', arrivi: 'Arrivi', taglio: 'Da tagliare', clienti: 'Clienti', clienteScheda: 'Scheda cliente', contatti: 'Contatti', impostazioni: 'Impostazioni', fogli: 'Fogli', disegni: 'Disegni', cartelle: 'Cartelle', pvtel: 'Pezzo veloce', guida: 'Come funziona', cad2d: 'CAD 2D', cad3d: 'CAD 3D' };
 function nomeSchermata() { var b = foglioInfo().base; return NOMI_SCHERMATE[b] || String(b || 'Pannello'); }
 
 /* Finestra semplice (come «conferma», ma con un contenuto a piacere). Si chiude con Esc o toccando fuori. */
@@ -8981,7 +9645,7 @@ var GUIDA_SCHEDE = [
     'Senza rete il pannello si apre lo stesso e compare «Senza rete: lavori e clienti non si aggiornano»: «Fogli», «Disegni», «Pezzo veloce» e «Cartelle» funzionano. Le foto dei fogli aspettano nel telefono e partono da sole quando torna la rete.',
     'Quando c\'è una versione nuova compare «C\'è una versione nuova»: premi «Aggiorna» quando vuoi. Il codice ti viene chiesto ogni giorno e dopo 2 ore che non usi il pannello.'] },
   { id: 'lavori', titolo: 'Lavori e area di lavoro', rif: 'nav-lavori', serve: 'Vedi a che punto è ogni lavoro e quali pezzi sono da tagliare.', passi: [
-    'Premi «Area di lavoro»: vedi i lavori in ritardo, quelli che scadono e i pezzi da tagliare.',
+    'Premi «Home» (sul telefono «Area di lavoro»): vedi i lavori in ritardo, quelli che scadono e i pezzi da tagliare.',
     'Premi «Lavori» e tocca un lavoro per aprire la sua scheda.',
     'Nella scheda premi «Aggiungi pezzo» per scrivere un pezzo, poi metti la spunta «Tagliato» quando l\'hai tagliato.',
     'Per un lavoro nuovo premi «Nuovo lavoro» (dal telefono: «Nuovo», poi «Nuovo lavoro»).'] },
@@ -9104,7 +9768,7 @@ var GUIDA_PROBLEMI = [
 var GUIDA_MAPPE = {
   pc: { nome: 'Dal computer', passi: [
     { t: 'Entri col codice', tipo: 'pc', cosa: 'Apri il pannello e scrivi il tuo codice di 6 cifre.', succede: 'Il codice si chiede ogni giorno e dopo 2 ore che non usi il pannello.', vai: null },
-    { t: 'Guardi i lavori', tipo: 'pc', cosa: 'Premi «Area di lavoro»: vedi i lavori in ritardo e i pezzi da tagliare. Con «Lavori» apri la scheda di un lavoro.', succede: 'Sai cosa fare per primo.', vai: 'oggi' },
+    { t: 'Guardi i lavori', tipo: 'pc', cosa: 'Premi «Home» (sul telefono «Area di lavoro»): vedi i lavori in ritardo e i pezzi da tagliare. Con «Lavori» apri la scheda di un lavoro.', succede: 'Sai cosa fare per primo.', vai: 'oggi' },
     { t: 'Cerchi il disegno in «Cartelle»', tipo: 'pc', cosa: 'Premi «Cartelle» e scrivi nella barra, per esempio «disco cieco 3 pollici».', succede: 'Escono solo i disegni giusti, anche quelli finiti fuori posto. Su PDF, STL e programmi NC premi «Anteprima»; con «Manda su WhatsApp» mandi il file. Il pannello li legge soltanto, non li tocca.', vai: 'cartelle' },
     { t: 'Se è un DWG: lo apri in AutoCAD', tipo: 'fuori', cosa: 'Sul disegno premi «Copia percorso», in AutoCAD premi «Apri» e incolla. Poi salvalo come DXF.', succede: 'Il pannello non legge i DWG: serve il DXF. Questo passo si fa in AutoCAD, fuori dal pannello.', vai: null },
     { t: 'Hai solo una foto? Mettila in «Disegni»', tipo: 'pc', cosa: 'In «Disegni», nel riquadro «Foto del disegno», incolla la foto (Ctrl+V dopo «Copia» in WhatsApp), trascinala o premi «Scegli dal computer». Ingrandiscila per leggere le quote, poi premi «Disegnalo col Pezzo veloce» oppure «Allega a un lavoro».', succede: 'La foto resta sul computer finché non premi «Allega a un lavoro». Il pannello non legge le misure dalla foto: le scrivi tu, guardandola.', vai: 'disegni' },
@@ -9361,6 +10025,22 @@ async function avvio() {
   if (senzaRete) { S.screen = 'fatal'; render(); return; }
   S.screen = 'login'; render();
 }
+/* CAD 3D: dal modello del Pezzo veloce al solido (stesso motore e stesse pieghe dell'anteprima in diretta) */
+function cadSolido(modello, dati) {
+  var R = DIS.pezzoVeloce(modello, dati);
+  if (R.errori.length) return { errori: R.errori, R: R };
+  var A = DIS.analizza(R.dxf, { fattore: 1, pieghe: [] });
+  var pieghe = A.pieghe.map(function (p, i) {
+    var rp = pvPiegaR(R, p, i);
+    return { a: p.a, b: p.b, angolo: rp ? rp.angolo : 90, verso: 'su', raggio: rp && rp.raggio != null ? rp.raggio : R.sp, k: disChiavePiega(p), aMano: false, lung: Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]) };
+  });
+  var So = DIS.solido(A, { spessore: R.sp, pieghe: pieghe, k: R.k, forma: R.forma });
+  return { R: R, A: A, S: So, pieghe: pieghe, errori: [] };
+}
+if (window.CAD3D) CAD3D.init({ h: h, go: go, getSb: function () { return sb; }, showSaved: showSaved, showError: showError, temaEffettivo: temaEffettivo,
+  getT: function () { return DS.T; }, threeErr: function () { return DS.threeErr; }, caricaThree: disCaricaThree,
+  v3Crea: v3Crea, v3Subito: v3Subito, v3Disegna: v3Disegna, v3Svuota: v3Svuota, v3Materiali: v3Materiali, v3Adatta: v3Adatta, v3Misura: v3Misura,
+  gruppoDaSolido: disGruppoDaSolido, disSvg: disSvg, solidoDaModello: cadSolido, disScarica: disScarica });
 /* PREVENTIVI: collegamento con preventivi.js */
 if (window.PREV) PREV.init({ S: S, h: h, go: go, getSb: function () { return sb; }, getDS: function () { return DS; }, showSaved: showSaved, showError: showError, conferma: conferma, semplice: semplice, loadAll: loadAll, errText: errText, FASI_DEFAULT: FASI_DEFAULT });
 avvio();

@@ -12,8 +12,8 @@
     "business",
     "productivity"
   ],
-  "theme_color": "#EDF0F6",
-  "background_color": "#EDF0F6",
+  "theme_color": "#E9ECF2",
+  "background_color": "#E9ECF2",
   "launch_handler": {
     "client_mode": "focus-existing"
   },

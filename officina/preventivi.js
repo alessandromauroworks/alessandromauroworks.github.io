@@ -1339,7 +1339,7 @@ function cardConsuntivo() {
 
 /* ============ Collegamento con index.html ============ */
 function init(ctx) { C = ctx; h = ctx.h; }
-radice.PREV = { init: init, view: view, bottoneDisegno: bottoneDisegno, motore: M, stato: P };
+radice.PREV = { init: init, view: view, bottoneDisegno: bottoneDisegno, motore: M, stato: P, apri: apriPrev, nuovo: nuovoPrev };
 radice.PREV_MOTORE = M;
 if (typeof module !== 'undefined' && module.exports) module.exports = M;
 })(typeof window !== 'undefined' ? window : globalThis);
