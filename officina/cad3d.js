@@ -782,7 +782,7 @@
      fazzoletti, griglie, rettangoli, coni, tubi, tramogge) dentro il CAD, con 2D e 3D in diretta. Un solo motore, niente doppioni. */
   function vistaRapidi() {
     var host = h('div', { class: 'c3-rapidi', testid: 'cad-rapidi' });
-    if (D.montaRapidi) setTimeout(function () { if (host.isConnected) D.montaRapidi(host); }, 0);
+    if (D.montaRapidi) setTimeout(function () { if (host.isConnected) { D.montaRapidi(host, C.rapido || null); C.rapido = null; } }, 0);
     else host.append(h('p', { class: 'c3-aiuto', text: 'Il disegno rapido non è disponibile.' }));
     return host;
   }
@@ -803,7 +803,8 @@
     var sinistra = h('section', { class: 'c3-area dk-card', 'aria-label': 'Area di modellazione' }, [barraFamiglie(), viewport(), barraBassa()]);
     var rapida = sezioneRapida();
     var destra = h('div', { class: 'c3-lato' }, f ? [schedaMisure(f), schedaRevisore(), schedaProprieta(), schedaFile(), schedaSalva()] : [schedaNonCoperta()]);
-    return h('div', { class: 'c3-corpo' }, [rapida, h('div', { class: 'c3-griglia' }, [sinistra, destra])]);
+    var pr = barraRapidi(); if (pr) pr.classList.add('dk-card');
+    return h('div', { class: 'c3-corpo' }, [rapida, pr, h('div', { class: 'c3-griglia' }, [sinistra, destra])]);
   }
   /* ---- sezione rapida: le tre cose che si fanno più spesso, sempre in vista ---- */
   function sezioneRapida() {
@@ -820,6 +821,18 @@
           document.body.append(inp); inp.click();
         })
       ])
+    ]);
+  }
+  /* i pezzi del disegno rapido, sotto quelli del CAD (04/12/2026): piastre con fori e asole, dischi, flange… si aprono in «Tutti i pezzi» */
+  function barraRapidi() {
+    var lista = D.modelliRapidi ? D.modelliRapidi() : [];
+    if (!lista.length) return null;
+    return h('div', { class: 'c3-rapidi-barra', testid: 'cad-rapidi-barra' }, [
+      h('p', { class: 'c3-rapidi-t', text: 'Tutti i pezzi del Disegno rapido: con fori, asole e fori quadri dove vuoi, 2D e 3D mentre scrivi' }),
+      h('div', { class: 'c3-fam c3-fam-rapidi', role: 'toolbar', 'aria-label': 'Pezzi del disegno rapido' }, lista.map(function (x) {
+        return h('button', { class: 'c3-fam-b', testid: 'cad-rapido-' + x.id, title: x.nome + ': ' + x.riga, 'aria-label': x.nome + ' (' + x.riga + ')', onclick: function () { C.rapido = x.id; C.scheda = 'rapidi'; ridisegna(); window.scrollTo(0, 0); } },
+          [D.iconaRapido ? D.iconaRapido(x.id) : null, h('span', { class: 'c3-fam-n', text: x.nome })]);
+      }))
     ]);
   }
   function barraFamiglie() {

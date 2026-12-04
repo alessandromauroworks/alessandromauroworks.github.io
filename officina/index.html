@@ -1602,6 +1602,12 @@ body.foglio-aperto .nonchiaro-bt,html.tastiera .nonchiaro-bt{display:none}
 .c3-fam{display:flex;flex-wrap:wrap;gap:2px;padding:2px 2px 8px;border-bottom:1px solid var(--sep);scrollbar-width:thin}
 .c3-fam-b{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:60px;padding:6px 6px;border:0;border-radius:10px;background:transparent;color:var(--text);font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
 .c3-fam-b:hover{background:var(--primary-soft)}
+.c3-rapidi-barra{padding:6px 10px 4px;margin:0}
+.c3-rapidi-t{margin:6px 4px 0;font-size:14px;font-weight:600;color:var(--muted)}
+.c3-fam-rapidi{border-bottom:0;padding-bottom:4px;flex-wrap:wrap}
+.c3-fam-rapidi .c3-fam-b{flex:0 0 auto;flex-direction:row;min-height:44px;padding:4px 10px;gap:6px;white-space:nowrap}
+.c3-fam-rapidi svg{width:24px;height:24px;flex:none}
+.c3-fam-rapidi .c3-fam-n{font-size:14px;line-height:1.15}
 .c3-fam-b[aria-pressed="true"]{background:var(--primary-soft);box-shadow:inset 0 0 0 1.5px var(--primary)}
 .c3-fam-b.altra{color:var(--muted);border-left:1px solid var(--sep);border-radius:0 10px 10px 0}
 .c3-vp{position:relative;height:clamp(300px,calc(100vh - 420px),780px);border-radius:12px;overflow:hidden;background:repeating-linear-gradient(0deg,rgba(47,56,63,.045) 0 1px,transparent 1px 44px),repeating-linear-gradient(90deg,rgba(47,56,63,.045) 0 1px,transparent 1px 44px),radial-gradient(ellipse at 50% 35%,#FBFBFD 0,#EEF0F4 70%,#E6E9EF 100%)}
@@ -7125,10 +7131,10 @@ async function disSalvaInCartella() {
 var PV_MODELLI = [
   { id: 'piastra', nome: 'Piastra con fori', riga: 'Fori tondi, asole e fori quadri dove vuoi (anche senza fori)' },
   { id: 'asole', nome: 'Piastra con asole', riga: 'Rettangolo con asole' },
-  { id: 'flangia', nome: 'Flangia tonda', riga: 'Fori in cerchio, più fori dove vuoi (anche fuori centro)' },
+  { id: 'flangia', nome: 'Flangia tonda', riga: 'Fori in cerchio, più fori e asole dove vuoi' },
   { id: 'striscia', nome: 'Striscia', riga: 'Rettangolo semplice' },
   { id: 'rettangoli', nome: 'Rettangoli e quadrati', riga: 'Misure diverse, già messe sul foglio' },
-  { id: 'disco', nome: 'Disco', riga: 'Pieno, con foro o con fori dove vuoi' },
+  { id: 'disco', nome: 'Disco', riga: 'Pieno, con foro, fori o asole dove vuoi' },
   { id: 'discoForato', nome: 'Disco forato', riga: 'Cerchio con tanti fori, anche microfori' },
   { id: 'fazzoletto', nome: 'Fazzoletto triangolare', riga: 'Triangolo con smusso e foro' },
   { id: 'base', nome: 'Piastra 4 fori agli angoli', riga: 'Più veloce: 4 fori uguali, stessa distanza dai bordi (+ foro al centro)', nascosto: true },   /* tolta dal menu (03/12/2026): la fa «Piastra con fori» con i tasti «4 fori agli angoli» e «foro al centro»; resta per «Dimmi il pezzo» */
@@ -7174,10 +7180,10 @@ function pvRaggioIniz() { return pvTesto(raccordoBase()); }
 function pvDatiVuoti(m) {
   if (m === 'piastra') return { L: '', H: '', raggio: pvRaggioIniz(), disp: 'ang', fori: [], quadri: [], asole: [], ang: { d: '', o: '', ox: '', oy: '', diversi: true }, cen: { d: '' } };
   if (m === 'asole') return { L: '', H: '', raggio: pvRaggioIniz(), dispA: '2', as: { lung: '', larg: '', o: '', ori: 'o' }, asole: [] };
-  if (m === 'flangia') return { De: '', Di: '', N: '', Dc: '', Df: '', centro: 'si', rot: '0', gradi: '', g2: 'no', N2: '', Dc2: '', Df2: '', rot2: '0', gradi2: '', liberi: [], quadri: [] };
+  if (m === 'flangia') return { De: '', Di: '', N: '', Dc: '', Df: '', centro: 'si', rot: '0', gradi: '', g2: 'no', N2: '', Dc2: '', Df2: '', rot2: '0', gradi2: '', liberi: [], quadri: [], asole: [] };
   if (m === 'striscia') return { L: '', H: '', raggio: pvRaggioIniz() };
   if (m === 'rettangoli') return { raggio: pvRaggioIniz(), rett: [{ L: '', H: '', n: '1' }] };
-  if (m === 'disco') return { De: '', Di: '', liberi: [], quadri: [] };
+  if (m === 'disco') return { De: '', Di: '', liberi: [], quadri: [], asole: [] };
   if (m === 'discoForato') return { De: '', Df: '', passo: '', bordo: '', Di: '', trama: 's' };
   if (m === 'fazzoletto') return { A: '', B: '', S: '', d: '', x: '', y: '' };
   if (m === 'base') return { L: '', H: '', raggio: pvRaggioIniz(), d: '', ox: '', oy: '', Dcen: '' };
@@ -7981,11 +7987,14 @@ function pvForiRapidi(d) {
 /* flangia e disco: fori tondi e quadri in più, misurati dal CENTRO del pezzo (anche fuori centro) */
 function pvForiInPiu(d) {
   if (!d.liberi) d.liberi = []; if (!d.quadri) d.quadri = [];
-  var kids = [h('p', { class: 'dis-etich', text: 'Fori in più, anche fuori centro' }), h('p', { class: 'pv-aiuto', text: 'X e Y si misurano dal centro del pezzo: + a destra e in alto, − a sinistra e in basso.' })];
+  var kids = [h('p', { class: 'dis-etich', text: 'Fori e asole in più, anche fuori centro' }), h('p', { class: 'pv-aiuto', text: 'X e Y si misurano dal centro del pezzo: + a destra e in alto, − a sinistra e in basso.' })];
   kids.push(d.liberi.length ? pvRighe('liberi', [{ k: 'd', et: 'Ø', aria: 'diametro' }, { k: 'x', et: 'X', aria: 'X dal centro' }, { k: 'y', et: 'Y', aria: 'Y dal centro' }], 'Fori tondi', 'Ø = diametro. X e Y = dal centro del pezzo al centro del foro.', { d: '', x: '', y: '' }, '+ Aggiungi un foro', 'Foro in più')
     : h('button', { class: 'btn piccolo', testid: 'pv-libero-aggiungi', text: '+ Foro tondo dove voglio', onclick: function () { d.liberi.push({ d: '', x: '', y: '' }); pvDisegna(); } }));
   kids.push(d.quadri.length ? pvRighe('quadri', [{ k: 'l', et: 'Lato X', aria: 'lato in orizzontale' }, { k: 'h', et: 'Lato Y', aria: 'lato in verticale' }, { k: 'x', et: 'X', aria: 'X dal centro' }, { k: 'y', et: 'Y', aria: 'Y dal centro' }], 'Fori quadrati o rettangolari', 'Lato X e lato Y del foro; X e Y = dal centro del pezzo al centro del foro.', { l: '', h: '', x: '', y: '' }, '+ Aggiungi un foro quadro', 'Foro quadro')
     : h('button', { class: 'btn piccolo', testid: 'pv-quadro-aggiungi', text: '+ Foro quadrato o rettangolare', onclick: function () { d.quadri.push({ l: '', h: '', x: '', y: '' }); pvDisegna(); } }));
+  if (!d.asole) d.asole = [];
+  kids.push(d.asole.length ? pvRighe('asole', [{ k: 'lung', et: 'Lunghezza', aria: 'lunghezza' }, { k: 'larg', et: 'Larghezza', aria: 'larghezza' }, { k: 'x', et: 'X', aria: 'X dal centro' }, { k: 'y', et: 'Y', aria: 'Y dal centro' }, { k: 'ori' }], 'Asole', 'Lunghezza = misura totale, teste tonde comprese. X e Y = dal centro del pezzo al centro dell\'asola.', { lung: '', larg: '', x: '', y: '', ori: 'o' }, '+ Aggiungi un\'asola', 'Asola')
+    : h('button', { class: 'btn piccolo', testid: 'pv-asola-aggiungi', text: '+ Asola dove voglio', onclick: function () { d.asole.push({ lung: '', larg: '', x: '', y: '', ori: 'o' }); pvDisegna(); } }));
   return h('div', { class: 'pv-scorc pv-rapidi', testid: 'pv-fori-in-piu' }, kids);
 }
 function pvAsoleRapide(d) {
@@ -8772,10 +8781,11 @@ function plSpostaForo(da, a) {
   if (m === 'flangia' || m === 'disco') {
     var De = pvNumero(d.De); if (!(De > 0)) return;
     var c0 = De / 2, rr = (d.liberi || []).filter(function (r) { return vicino(r, c0, c0); })[0], qq = rr ? null : (d.quadri || []).filter(function (r) { return vicino(r, c0, c0); })[0];
-    var gx = rr || qq;
+    var aa = rr || qq ? null : (d.asole || []).filter(function (r) { return vicino(r, c0, c0); })[0];
+    var gx = rr || qq || aa;
     if (!gx) { pvDisegna(); plSoon(); showSaved('Questo foro sta sul cerchio dei fori: si cambia con il Ø della circonferenza e la rotazione.'); return; }
     gx.x = pvTesto(a[0] - c0); gx.y = pvTesto(a[1] - c0); pv.err = {}; pvDisegna(); plSoon();
-    showSaved((qq ? 'Foro quadro spostato' : 'Foro spostato') + ': X ' + disFmt(a[0] - c0) + ', Y ' + disFmt(a[1] - c0) + ' dal centro');
+    showSaved((aa ? 'Asola spostata' : qq ? 'Foro quadro spostato' : 'Foro spostato') + ': X ' + disFmt(a[0] - c0) + ', Y ' + disFmt(a[1] - c0) + ' dal centro');
     return;
   }
   if (m !== 'piastra' && m !== 'asole') return;
@@ -8819,7 +8829,7 @@ function plSvgMisto(U) {
   var pz = plPeso(U); if (pz) box.append(pz);   /* peso per tipo e totale anche sul foglio misto (04/12/2026) */
   return box;
 }
-function plHaLiberi() { var d = pvDati(); return ((d.liberi || []).length + (d.quadri || []).length) > 0; }
+function plHaLiberi() { var d = pvDati(); return ((d.liberi || []).length + (d.quadri || []).length + (d.asole || []).length) > 0; }
 function plSvg(U) {
   if (U.misto) return plSvgMisto(U);
   var c = { A: U.A, sp: U.sp, materiale: U.materiale, extra: U.extra, pieghe: U.pieghe, testid: 'pv-live-svg', fantasmi: U.provvFori ? (U.fantasmi || []) : null, daCentro: U.modello === 'flangia' || U.modello === 'disco', onSposta: (U.modello === 'piastra' || U.modello === 'asole' || ((U.modello === 'flangia' || U.modello === 'disco') && plHaLiberi())) && !pvTel() ? plSpostaForo : null };
@@ -8841,7 +8851,7 @@ function plSvg(U) {
     oss.observe(box);
   } catch (e) {}
   var note = disNoteVivo(c, conOrd);
-  if (c.onSposta && sv.classList.contains('v-trascina')) note.push(U.modello === 'asole' ? 'Puoi trascinare un\'asola col mouse per spostarla' : (U.modello === 'flangia' || U.modello === 'disco') ? 'Puoi trascinare i fori in più col mouse per spostarli' : 'Puoi trascinare un foro o un\'asola col mouse per spostarli');
+  if (c.onSposta && sv.classList.contains('v-trascina')) note.push(U.modello === 'asole' ? 'Puoi trascinare un\'asola col mouse per spostarla' : (U.modello === 'flangia' || U.modello === 'disco') ? 'Puoi trascinare i fori e le asole in più col mouse per spostarli' : 'Puoi trascinare un foro o un\'asola col mouse per spostarli');
   return h('div', { class: 'pl-2d', testid: 'pv-live-2d' }, [
     box,
     note.length ? h('ul', { class: 'pl-note', testid: 'pv-live-note' }, note.map(function (x) { return h('li', { text: x }); })) : null,
@@ -8930,8 +8940,9 @@ function pvDisegna() {
   if (S.view === 'cad3d' && DS.cadHost && DS.cadHost.isConnected) { var y = window.scrollY; DS.cadHost.replaceChildren(disPassoPv()); window.scrollTo(0, y); plSoon(); return; }
   if (S.view === 'pvtel') disegnaPvTel(); else disDisegna(); plSoon();
 }
-function cadMontaRapidi(host) {
+function cadMontaRapidi(host, modello) {
   var pv = pvS(); pv.aperto = true; DS.cadHost = host;
+  if (modello && pv.modello !== modello && PV_MODELLI.some(function (x) { return x.id === modello; })) pvScegliModello(modello);
   host.replaceChildren(disPassoPv()); disCaricaThree(); plSoon();
 }
 function pvInCad() { return S.view === 'cad3d' && DS.cadHost && DS.cadHost.isConnected; }
@@ -11715,7 +11726,7 @@ async function cadApriFile(file) {
   }
   showError('Questo file non lo so aprire: scegli un DXF o una foto.');
 }
-if (window.CAD3D) CAD3D.init({ h: h, go: go, dimmi: dimmiPezzo, apriFile: cadApriFile, montaRapidi: cadMontaRapidi, getSb: function () { return sb; }, showSaved: showSaved, showError: showError, temaEffettivo: temaEffettivo,
+if (window.CAD3D) CAD3D.init({ h: h, go: go, dimmi: dimmiPezzo, apriFile: cadApriFile, montaRapidi: cadMontaRapidi, modelliRapidi: function () { return PV_MODELLI.filter(function (x) { return !x.nascosto; }); }, iconaRapido: function (id) { return pvIcona(id); }, getSb: function () { return sb; }, showSaved: showSaved, showError: showError, temaEffettivo: temaEffettivo,
   getT: function () { return DS.T; }, threeErr: function () { return DS.threeErr; }, caricaThree: disCaricaThree,
   v3Crea: v3Crea, v3Subito: v3Subito, v3Disegna: v3Disegna, v3Svuota: v3Svuota, v3Materiali: v3Materiali, v3Adatta: v3Adatta, v3Misura: v3Misura,
   gruppoDaSolido: disGruppoDaSolido, disSvg: disSvg, solidoDaModello: cadSolido, disScarica: disScarica });

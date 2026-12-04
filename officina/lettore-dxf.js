@@ -2067,6 +2067,15 @@ function pezzoVeloce(modello, v) {
       fori.push({ nome: nome, riga: 'quadri.' + i, tipo: 'rett', seg: [c, c], r: Math.hypot(r.l, r.h) / 2, c: c, l: r.l, h: r.h, d: Math.min(r.l, r.h), libero: true });
       if ([[-1, -1], [1, -1], [1, 1], [-1, 1]].some(function (k) { return !dentroD([c[0] + k[0] * r.l / 2, c[1] + k[1] * r.h / 2]); })) err('quadri.' + i, nome + ' esce dal pezzo: controlla i lati e X e Y (misurati dal centro).');
     });
+    /* asole dove vuoi anche nel disco e nella flangia (04/12/2026): centro X e Y dal centro del pezzo, orizzontali o verticali */
+    righe('asole', ['lung', 'larg', 'x', 'y'], { lung: 'la lunghezza', larg: 'la larghezza', x: 'X dal centro', y: 'Y dal centro' }, function (r, i, riga) {
+      var nome = 'Asola ' + (i + 1);
+      if (!(r.lung > r.larg + 1e-9)) { err('asole.' + i, nome + ': la lunghezza deve essere più grande della larghezza (altrimenti è un foro tondo).'); return; }
+      var o = riga.ori === 'v' ? 'v' : 'o', hs = (r.lung - r.larg) / 2, c = [cc[0] + r.x, cc[1] + r.y];
+      var p = o === 'o' ? [c[0] - hs, c[1]] : [c[0], c[1] - hs], q = o === 'o' ? [c[0] + hs, c[1]] : [c[0], c[1] + hs];
+      fori.push({ nome: nome, riga: 'asole.' + i, tipo: 'asola', seg: [p, q], r: r.larg / 2, c: c, lung: r.lung, larg: r.larg, ori: o, d: r.larg, libero: true, etich: 'X ' + F(r.x) + '  Y ' + F(r.y) + ' dal centro' });
+      if ([p, q].some(function (e) { return Math.hypot(e[0] - cc[0], e[1] - cc[1]) + r.larg / 2 > De / 2 + 1e-9; })) err('asole.' + i, nome + ' esce dal pezzo: controlla lunghezza, larghezza, X e Y (misurati dal centro).');
+    });
     giri.forEach(function (g) {
       g.ang0 = g.gr != null ? g.gr : g.rot === '90' ? 90 : g.rot === 'mezzo' ? 180 / g.N : 0;
       g.fori = [];
@@ -2121,8 +2130,9 @@ function pezzoVeloce(modello, v) {
     giri.forEach(function (g, i) { extra.note.push((giri.length > 1 ? (i + 1) + 'o giro: ' : '') + g.N + (g.N === 1 ? ' foro Ø' : ' fori Ø') + F(g.Df) + ' su Ø' + F(g.Dc) + (g.N > 1 ? ' (il primo a ' + F(g.ang0) + '°)' : ' a ' + F(g.ang0) + '°')); });
     if (Di > 0) extra.note.push('Foro centrale Ø' + F(Di));
     out.riepilogo = (disco ? 'Disco' : 'Flangia') + ' Ø' + F(De) + (Di > 0 ? ' con foro Ø' + F(Di) : '') + giri.map(function (g, i) { return (i ? ' e ' : ' e ') + g.N + (g.N === 1 ? ' foro Ø' : ' fori Ø') + F(g.Df); }).join('') + '.';
-    var nLib = fori.filter(function (f) { return f.libero; }).length;
-    if (nLib) { extra.note.push(nLib + (nLib === 1 ? ' foro in più' : ' fori in più') + ' (X e Y dal centro)'); out.riepilogo = out.riepilogo.replace(/\.$/, '') + ', più ' + nLib + (nLib === 1 ? ' foro' : ' fori') + ' dove vuoi.'; }
+    var nLib = fori.filter(function (f) { return f.libero && f.tipo !== 'asola'; }).length, nAs = fori.filter(function (f) { return f.libero && f.tipo === 'asola'; }).length;
+    var piu = []; if (nLib) piu.push(nLib + (nLib === 1 ? ' foro' : ' fori')); if (nAs) piu.push(nAs + (nAs === 1 ? ' asola' : ' asole'));
+    if (piu.length) { extra.note.push(piu.join(' e ') + ' in più (X e Y dal centro)'); out.riepilogo = out.riepilogo.replace(/\.$/, '') + ', più ' + piu.join(' e ') + ' dove vuoi.'; }
   } else if (modello === 'fazzoletto') {
     var Ac = dato('A', 'il cateto A', { pos: true, max: 5000 }), Bc = dato('B', 'il cateto B', { pos: true, max: 5000 });
     var Sm = dato('S', '', { facolt: true, zero: true });
