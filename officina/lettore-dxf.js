@@ -2752,6 +2752,25 @@ function svSolido(fo) { return { prismi: [], maglie: [fo.maglia], corpi: [{ magl
    ingombro, numero e diametro dei fori, posizione dei centri, raggi di raccordo (tolleranza 0,01 mm).
    atteso = { L, H, fori: [{tipo:'tondo', c:[x,y], d} | {tipo:'asola', c, lung, larg}], archi: [raggi del contorno esterno], cerchio: Ø del contorno tondo o null }
    Per un disegno già letto si può ricavare l'atteso dalla sua analisi (attesoDaAnalisi). */
+/* Impronta ESATTA di un pezzo (04/12/2026): contorno e fori, misurati dall'angolo in basso a sinistra, al centesimo di mm.
+   Due pezzi hanno la stessa impronta solo se hanno la stessa forma, gli stessi fori nello stesso posto e le stesse misure
+   (non ruotati né specchiati). Serve per dire «questo pezzo c'è già» senza sbagliare: nel dubbio, impronte diverse. */
+function impronta(A) {
+  if (!A || !A.pezzi || A.pezzi.length !== 1 || (A.aperti && A.aperti.length)) return null;
+  var p = A.pezzi[0], e = p.esterno, o = [e.box[0], e.box[1]];
+  function q(x) { var v = Math.round(x * 100) / 100; return String(v === 0 ? 0 : v); }
+  function P(pt) { return q(pt[0] - o[0]) + ',' + q(pt[1] - o[1]); }
+  function seg(s) {
+    if (s.t === 'L') return 'L' + [P(s.a), P(s.b)].sort().join('|');
+    if (s.t === 'C') return 'C' + P(s.c) + 'r' + q(s.r);
+    var g0 = Math.atan2(s.p0[1] - s.c[1], s.p0[0] - s.c[0]), g1 = Math.atan2(s.p1[1] - s.c[1], s.p1[0] - s.c[0]);
+    var d = s.ccw ? g1 - g0 : g0 - g1; while (d <= 0) d += 2 * Math.PI;
+    var gm = s.ccw ? g0 + d / 2 : g0 - d / 2, m = [s.c[0] + s.r * Math.cos(gm), s.c[1] + s.r * Math.sin(gm)];
+    return 'A' + P(s.c) + 'r' + q(s.r) + 'm' + P(m) + 'e' + [P(s.p0), P(s.p1)].sort().join('|');
+  }
+  function giro(c) { return c.bs.map(seg).sort().join(';'); }
+  return 'E[' + giro(e) + ']F[' + p.fori.map(giro).sort().join('/') + ']';
+}
 function attesoDaAnalisi(A) {
   var p = A && A.pezzi && A.pezzi[0]; if (!p) return null;
   var e = p.esterno, b = e.box;
@@ -2811,7 +2830,7 @@ function verificaDxf(testo, atteso, tol) {
 return {
   decodifica: decodifica, analizza: analizza, controlli: controlli, dxfLaser: dxfLaser, dxfQuotato: dxfQuotato, pianoPezzi: pianoPezzi, dxfLaserFoglio: dxfLaserFoglio, verificaDxfPiu: verificaDxfPiu, pianoMisto: pianoMisto, lamieraMinima: lamieraMinima, areaNetta: areaNetta, areaEsatta: areaEsatta, dxfRettangoliFoglio: dxfRettangoliFoglio, verificaDxfMisto: verificaDxfMisto,
   quote: quote, solido: solido, step: step, iges: iges, ScrittoreDxf: ScrittoreDxf, volumePrisma: volumePrisma, puntiBordi: puntiBordi, bordiTaglio: bordiTaglio,
-  letturaTesti: letturaTesti, leggiDati: leggiDati, leggi: leggi, analizzaLettura: analizzaLettura, fattoreSuggerito: fattoreSuggerito, LIMITE_PRIM: LIMITE_PRIM, lettMat: lettMat, lettSp: lettSp, lettPz: lettPz, pezzoVeloce: pezzoVeloce, verificaDxf: verificaDxf, attesoDaAnalisi: attesoDaAnalisi, sviluppo: svSviluppo, svMaglia: svMaglia, svVolume: svVolume, svStriscia: svStriscia, svNormali: svNormali, SV_MODELLI: SV_MODELLI, SV_DENSITA: SV_DENSITA, pesoAlMq: pesoAlMq, fmt: fmt, puntiLato: puntiLato, arcoAmpiezza: arcoAmpiezza, puntoArco: puntoArco
+  letturaTesti: letturaTesti, leggiDati: leggiDati, leggi: leggi, analizzaLettura: analizzaLettura, fattoreSuggerito: fattoreSuggerito, LIMITE_PRIM: LIMITE_PRIM, lettMat: lettMat, lettSp: lettSp, lettPz: lettPz, pezzoVeloce: pezzoVeloce, verificaDxf: verificaDxf, attesoDaAnalisi: attesoDaAnalisi, sviluppo: svSviluppo, svMaglia: svMaglia, svVolume: svVolume, svStriscia: svStriscia, svNormali: svNormali, SV_MODELLI: SV_MODELLI, SV_DENSITA: SV_DENSITA, pesoAlMq: pesoAlMq, impronta: impronta, fmt: fmt, puntiLato: puntiLato, arcoAmpiezza: arcoAmpiezza, puntoArco: puntoArco
 };
 })();
 

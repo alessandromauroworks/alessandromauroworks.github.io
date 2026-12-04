@@ -102,6 +102,20 @@
   function interpreta(testoOriginale, opz) {
     opz = opz || {};
     var base = opz.raccordoBase != null ? opz.raccordoBase : 3;
+    /* «… per Bridges» / «cliente Barilla Melfi» in fondo alla frase: è il cliente, serve per la cartella dove salvare (04/12/2026) */
+    var clienteTrovato = null;
+    (function () {
+      var NO = /^(lato|lati|parte|foro|fori|pezzo|pezzi|ogni|il|la|lo|i|gli|le|un|una|uno|piegare|piega|pieghe|saldare|saldatura|laser|taglio|tagliare|misura|favore|oggi|domani|dopodomani|stasera|lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica|lunghezza|larghezza|altezza|largo|lungo|alto|sotto|sopra|metà|meta|tutto|tutti|piastra|piastre|flangia|flange|disco|dischi|staffa|staffe|esempio|ora|adesso|piacere|sempre|mm|cm|kg)$/i;
+      var m = /(?:^|[\s,;])(?:per(?:\s+il\s+cliente)?|cliente)\s+([A-Za-zÀ-ÿ][\wÀ-ÿ'’.&-]*(?:\s+[A-Za-zÀ-ÿ][\wÀ-ÿ'’.&-]*){0,3})\s*[.!]?\s*$/.exec(String(testoOriginale || ''));
+      if (!m) return;
+      var parole = m[1].split(/\s+/);
+      var NUM = /^(zero|un[oa]?|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici|tredici|quattordici|quindici|sedici|diciassette|diciotto|diciannove|\w*venti?|\w*trenta|\w*quaranta|\w*cinquanta|\w*sessanta|\w*settanta|\w*ottanta|\w*novanta|\w*cento|mille|\w*mila|virgola|mezzo)$/i;
+      var VOC = /^(spessore|sp|ferro|inox|acciaio|alluminio|zincato|zincata|bugnata|bugnato|mandorlato|mandorlata|corten|lamiera|diametro|raggio|asola|asole|quadro|quadri|centro|bordo|angolo|angoli|metri|millimetri)$/i;
+      /* «200 per 150», «duecento per duecento»: dopo «per» c'è un numero, quindi sono misure (controllo sotto) */
+      if (NO.test(parole[0]) || parole.some(function (w) { return /\d/.test(w) || NUM.test(w) || VOC.test(w); })) return;
+      clienteTrovato = parole.map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
+      testoOriginale = String(testoOriginale).slice(0, m.index) + ' ';
+    })();
     var t = pulisci(testoOriginale), ipotesi = [], nonCapito = [], extra = [], tipoTrovato = null;
     var T = t;
     function togli(re, fn) { var m = re.exec(T); if (!m) return null; T = T.slice(0, m.index) + ' ' + T.slice(m.index + m[0].length); if (fn) fn(m); return m; }
@@ -318,6 +332,7 @@
     var numRimasti = singoli.map(function (x) { return PEZ.F(x); }), paroleRimaste = resto.filter(function (w) { return !/^\d/.test(w); });
     if (paroleRimaste.length) nonCapito.push('«' + paroleRimaste.join(' ') + '»');
     if (numRimasti.length) nonCapito.push('numeri senza un significato chiaro: ' + numRimasti.join(', '));
+    if (clienteTrovato) spec.cliente = clienteTrovato;
     var out = { ok: true, spec: spec, nonCapito: nonCapito.map(function (x) { return 'Non ho capito: ' + x; }), ipotesi: ipotesi, testoPulito: t.trim() };
     return out;
   }
