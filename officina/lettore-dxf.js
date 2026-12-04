@@ -1096,6 +1096,46 @@ function pianoMisto(lista, opz) {
   });
   return { ok: true, spazio: sp, foglio: F, fogli: fogli, n: pezzi.length };
 }
+/* lamiera consigliata (04/12/2026, richiesta di Alessandro): lo spezzone più piccolo in cui ci stanno TUTTI i pezzi,
+   con lo spazio tra i pezzi e dal bordo. lista = [{L, H, n}]. Risultato: lato corto × lato lungo, arrotondati in su ai 5 mm. */
+function lamieraMinima(lista, opz) {
+  opz = opz || {};
+  var sp = opz.spazio == null ? 10 : Math.max(10, opz.spazio), su5 = function (x) { return Math.ceil(x / 5 - 1e-9) * 5; };
+  lista = (lista || []).filter(function (r) { return r && r.L > 0 && r.H > 0 && r.n > 0; });
+  if (!lista.length) return { ok: false };
+  var meglio = null;
+  /* la misura consigliata vale solo se, rifatta la disposizione su quel foglio, ci sta davvero tutto in UN foglio */
+  function entra(A, B) { var P = lista.length === 1 ? pianoPezzi(lista[0].L, lista[0].H, lista[0].n, { spazio: sp, foglio: [B, A] }) : pianoMisto(lista, { spazio: sp, foglio: [B, A] }); return P.ok && P.fogli.length === 1; }
+  function prova(a, b) { var A = su5(Math.min(a, b)), B = su5(Math.max(a, b)); if (!entra(A, B)) return; if (!meglio || A * B < meglio.a * meglio.b - 1e-6 || (Math.abs(A * B - meglio.a * meglio.b) < 1e-6 && B < meglio.b)) meglio = { a: A, b: B }; }
+  if (lista.length === 1) {
+    /* pezzi uguali: tutte le griglie possibili, dritti e girati */
+    var r = lista[0], n = r.n;
+    [[r.L, r.H], [r.H, r.L]].forEach(function (d) {
+      for (var c = 1; c <= n; c++) { var rig = Math.ceil(n / c); prova(sp + c * (d[0] + sp), sp + rig * (d[1] + sp)); }
+    });
+  } else {
+    /* pezzi diversi: si provano tante larghezze e si misura quanto spazio occupano davvero */
+    var maxL = 0, somma = sp;
+    lista.forEach(function (q) { maxL = Math.max(maxL, Math.max(q.L, q.H)); somma += q.n * (Math.max(q.L, q.H) + sp); });
+    var da = maxL + 2 * sp, cand = {};
+    for (var k = 0; k <= 80; k++) cand[Math.round(da + (somma - da) * k / 80)] = 1;
+    Object.keys(cand).forEach(function (X) {
+      X = +X; var P = pianoMisto(lista, { spazio: sp, foglio: [X, 1e7] });
+      if (!P.ok || P.fogli.length !== 1) return;
+      var mx = 0, my = 0; P.fogli[0].forEach(function (o) { mx = Math.max(mx, o.x + o.l); my = Math.max(my, o.y + o.h); });
+      prova(mx + sp, my + sp);
+    });
+  }
+  if (!meglio) return { ok: false };
+  /* il foglio standard più piccolo in cui ci sta tutto in UN foglio */
+  var std = (opz.standard || [[2000, 1000], [2500, 1250], [3000, 1500]]).slice().sort(function (x, y) { return x[0] * x[1] - y[0] * y[1]; });
+  var foglioStd = null;
+  for (var i = 0; i < std.length && !foglioStd; i++) {
+    var F = std[i], P2 = lista.length === 1 ? pianoPezzi(lista[0].L, lista[0].H, lista[0].n, { spazio: sp, foglio: F }) : pianoMisto(lista, { spazio: sp, foglio: F });
+    if (P2.ok && P2.fogli.length === 1) foglioStd = F;
+  }
+  return { ok: true, corto: meglio.a, lungo: meglio.b, spazio: sp, foglioStd: foglioStd };
+}
 function dxfRettangoliFoglio(piano, i, R) {
   var w = new ScrittoreDxf(), posti = piano.fogli[i] || [], mx = [0, 0];
   posti.forEach(function (o) {
@@ -2720,7 +2760,7 @@ function verificaDxf(testo, atteso, tol) {
 }
 
 return {
-  decodifica: decodifica, analizza: analizza, controlli: controlli, dxfLaser: dxfLaser, dxfQuotato: dxfQuotato, pianoPezzi: pianoPezzi, dxfLaserFoglio: dxfLaserFoglio, verificaDxfPiu: verificaDxfPiu, pianoMisto: pianoMisto, dxfRettangoliFoglio: dxfRettangoliFoglio, verificaDxfMisto: verificaDxfMisto,
+  decodifica: decodifica, analizza: analizza, controlli: controlli, dxfLaser: dxfLaser, dxfQuotato: dxfQuotato, pianoPezzi: pianoPezzi, dxfLaserFoglio: dxfLaserFoglio, verificaDxfPiu: verificaDxfPiu, pianoMisto: pianoMisto, lamieraMinima: lamieraMinima, dxfRettangoliFoglio: dxfRettangoliFoglio, verificaDxfMisto: verificaDxfMisto,
   quote: quote, solido: solido, step: step, iges: iges, ScrittoreDxf: ScrittoreDxf, volumePrisma: volumePrisma, puntiBordi: puntiBordi, bordiTaglio: bordiTaglio,
   letturaTesti: letturaTesti, leggiDati: leggiDati, leggi: leggi, analizzaLettura: analizzaLettura, fattoreSuggerito: fattoreSuggerito, LIMITE_PRIM: LIMITE_PRIM, lettMat: lettMat, lettSp: lettSp, lettPz: lettPz, pezzoVeloce: pezzoVeloce, verificaDxf: verificaDxf, attesoDaAnalisi: attesoDaAnalisi, sviluppo: svSviluppo, svMaglia: svMaglia, svVolume: svVolume, svStriscia: svStriscia, svNormali: svNormali, SV_MODELLI: SV_MODELLI, SV_DENSITA: SV_DENSITA, fmt: fmt, puntiLato: puntiLato, arcoAmpiezza: arcoAmpiezza, puntoArco: puntoArco
 };

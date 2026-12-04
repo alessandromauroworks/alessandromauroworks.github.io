@@ -804,6 +804,10 @@ main.wrap{padding-bottom:calc(74px + 12px + 24px + env(safe-area-inset-bottom,0p
 .pv-card{container-type:inline-size}
 .urg-chips .btn{min-height:52px;font-size:17px}
 .pv-campo.urgenza{margin-bottom:16px}
+.pv-seg-offset{display:inline-flex;gap:6px;flex-wrap:wrap}.pv-seg-offset .btn[aria-pressed="true"]{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.pl-consiglio{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px;background:var(--field)}
+.pl-consiglio-t{margin:0 0 4px;font-size:16px}.pl-consiglio-s{margin:0;color:var(--muted);font-size:15px}
+.pl-consiglio-bt{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.pl-consiglio-bt .btn{min-height:44px}
 .urg-chips .urg-subito[aria-pressed="true"]{background:#D64545;border-color:#D64545;color:#fff}
 .urg-chips .urg-domani[aria-pressed="true"]{background:#E07B00;border-color:#E07B00;color:#fff}
 .urg-chips .urg-settimana[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
@@ -1000,6 +1004,7 @@ main.wrap{padding-bottom:calc(74px + 12px + 24px + env(safe-area-inset-bottom,0p
 .pl-att,.pl-aiuto,.pl-avviso{margin:6px 0 0;font-size:15px;color:var(--muted);line-height:1.3}
 .pl-avviso{color:var(--text);font-weight:600}
 .pl.tel{position:sticky;top:calc(env(safe-area-inset-top,0px) + 60px);z-index:20;margin:0;box-shadow:0 6px 14px rgba(0,0,0,.18)}
+.pl.tel.scorre{position:relative;top:auto;z-index:auto;box-shadow:none}
 .pl.tel .dis-svg{height:210px}
 .pl.tel .pl-azioni{margin-top:8px;gap:8px}
 .pl.tel .pl-azioni .btn{min-height:50px;padding:4px 8px}
@@ -7147,7 +7152,7 @@ var K_RACCORDO = 'officina_raccordo_base';
 function raccordoBase() { var x = lsGet(K_RACCORDO); x = x == null ? NaN : parseFloat(String(x).replace(',', '.')); return isFinite(x) && x >= 0 ? x : 3; }
 function pvRaggioIniz() { return pvTesto(raccordoBase()); }
 function pvDatiVuoti(m) {
-  if (m === 'piastra') return { L: '', H: '', raggio: pvRaggioIniz(), disp: 'ang', fori: [], quadri: [], asole: [], ang: { d: '', o: '', ox: '', oy: '', diversi: false }, cen: { d: '' } };
+  if (m === 'piastra') return { L: '', H: '', raggio: pvRaggioIniz(), disp: 'ang', fori: [], quadri: [], asole: [], ang: { d: '', o: '', ox: '', oy: '', diversi: true }, cen: { d: '' } };
   if (m === 'asole') return { L: '', H: '', raggio: pvRaggioIniz(), dispA: '2', as: { lung: '', larg: '', o: '', ori: 'o' }, asole: [] };
   if (m === 'flangia') return { De: '', Di: '', N: '', Dc: '', Df: '', centro: 'si', rot: '0', gradi: '', g2: 'no', N2: '', Dc2: '', Df2: '', rot2: '0', gradi2: '', liberi: [], quadri: [] };
   if (m === 'striscia') return { L: '', H: '', raggio: pvRaggioIniz() };
@@ -7856,7 +7861,7 @@ function pvDaComando(spec) {
 var K_PV_FORI_ULTIMI = 'officina_pv_fori_ultimi', K_PV_ASOLE_ULTIME = 'officina_pv_asole_ultime';
 var PV_DISP_FORI = [['ang', '4 agli angoli'], ['angcen', '4 angoli + centro'], ['cen', 'Solo al centro'], ['nessuno', 'Nessun foro'], ['liberi', 'Dove voglio io']];
 var PV_DISP_ASOLE = [['2', '2 ai lati'], ['4', '4 agli angoli'], ['1', '1 al centro'], ['liberi', 'Dove voglio io']];
-function pvDispFori(d) { if (!d.disp) d.disp = (d.fori || []).some(function (r) { return r.d || r.x || r.y; }) ? 'liberi' : 'ang'; if (!d.ang) d.ang = { d: '', o: '', ox: '', oy: '', diversi: false }; if (!d.cen) d.cen = { d: '' }; return d.disp; }
+function pvDispFori(d) { if (!d.disp) d.disp = (d.fori || []).some(function (r) { return r.d || r.x || r.y; }) ? 'liberi' : 'ang'; if (!d.ang) d.ang = { d: '', o: '', ox: '', oy: '', diversi: true }; if (!d.cen) d.cen = { d: '' }; return d.disp; }
 function pvDispAsole(d) { if (!d.dispA) d.dispA = (d.asole || []).some(function (r) { return r.lung || r.larg || r.x || r.y; }) ? 'liberi' : '2'; if (!d.as) d.as = { lung: '', larg: '', o: '', ori: 'o' }; return d.dispA; }
 /* calcola le righe dei fori (o delle asole) dalla disposizione scelta. Ritorna { righe, errori } in numeri */
 function pvAutoFori(m, d) {
@@ -7933,7 +7938,10 @@ function pvForiRapidi(d) {
       ? [pvCampo('ang.ox', 'Offset X', 'mm', 'Dal bordo sinistro e destro al centro del foro.', { d: d }), pvCampo('ang.oy', 'Offset Y', 'mm', 'Dal bordo in basso e in alto al centro del foro.', { d: d })]
       : [pvCampo('ang.o', 'Offset dal bordo', 'mm', 'Uguale su X e su Y: dal bordo al centro di ogni foro.', { d: d })])));
     kids.push(h('div', { class: 'pv-rapidi-az' }, [
-      h('button', { class: 'btn piccolo', testid: 'pv-offset-diversi', 'aria-pressed': a.diversi ? 'true' : 'false', text: a.diversi ? 'Offset uguale su X e Y' : 'Offset diversi su X e Y', onclick: function () { a.diversi = !a.diversi; if (a.diversi) { a.ox = a.ox || a.o; a.oy = a.oy || a.o; } else { a.o = a.o || a.ox; } pvS().err = {}; pvDisegna(); plSoon(); } }),
+      h('div', { class: 'pv-seg-offset', role: 'group', 'aria-label': 'Offset dal bordo' }, [
+        h('button', { class: 'btn piccolo', testid: 'pv-offset-xy', 'aria-pressed': a.diversi ? 'true' : 'false', text: 'Offset X e Y', onclick: function () { if (a.diversi) return; a.diversi = true; a.ox = a.ox || a.o; a.oy = a.oy || a.o; pvS().err = {}; pvDisegna(); plSoon(); } }),
+        h('button', { class: 'btn piccolo', testid: 'pv-offset-uguale', 'aria-pressed': a.diversi ? 'false' : 'true', text: 'Uguale su X e Y', onclick: function () { if (!a.diversi) return; a.diversi = false; a.o = a.o || (a.ox && a.ox === a.oy ? a.ox : a.ox || a.oy); pvS().err = {}; pvDisegna(); plSoon(); } })
+      ]),
       ult && ult.d && (ult.o || ult.ox) ? h('button', { class: 'btn piccolo', testid: 'pv-fori-ultimi', text: 'Usa gli ultimi: Ø' + ult.d + ', offset ' + (ult.diversi ? ult.ox + ' / ' + ult.oy : ult.o), onclick: function () { a.d = ult.d; a.o = ult.o || ''; a.ox = ult.ox || ''; a.oy = ult.oy || ''; a.diversi = !!ult.diversi; pvS().err = {}; pvDisegna(); plSoon(); } }) : null
     ]));
   }
@@ -8462,6 +8470,22 @@ function laserImp() {
 }
 /* la lamiera si sceglie lì dove si vedono i pezzi: i 3 formati standard (scritti lato corto × lato lungo, come in officina)
    oppure «Altra misura» per gli spezzoni. La scelta resta per la prossima volta (la stessa che c'è nelle Impostazioni). */
+/* lamiera consigliata (04/12/2026): quanto serve davvero, per scegliere lo spezzone giusto in officina.
+   Qualsiasi foglio si scelga (standard, personalizzato o questo), i pezzi si ridispongono da soli con lo spazio giusto. */
+function plConsiglioLamiera(lista, dopo) {
+  var imp = laserImp(), C; try { C = DIS.lamieraMinima(lista, { spazio: imp.spazio, standard: LASER_FOGLI }); } catch (e) { C = null; }
+  if (!C || !C.ok) return null;
+  var F = imp.foglio, eLoStesso = function (a, b) { return Math.min(F[0], F[1]) === a && Math.max(F[0], F[1]) === b; };
+  function metti(lu, co) { plSceltaLamiera.bozza = {}; plSceltaLamiera.aperta = false; lsSet(K_LASER_FOGLIO, lu + 'x' + co); dopo(); }
+  var bt = [];
+  if (!eLoStesso(C.corto, C.lungo)) bt.push(h('button', { class: 'btn piccolo', testid: 'lam-usa-consiglio', onclick: function () { metti(C.lungo, C.corto); } }, ['Usa ' + C.corto + ' × ' + C.lungo]));
+  if (C.foglioStd && !eLoStesso(C.foglioStd[1], C.foglioStd[0])) bt.push(h('button', { class: 'btn piccolo', testid: 'lam-usa-std', onclick: function () { metti(C.foglioStd[0], C.foglioStd[1]); } }, ['Usa ' + C.foglioStd[1] + ' × ' + C.foglioStd[0]]));
+  return h('div', { class: 'pl-consiglio', testid: 'lam-consiglio', 'data-corto': String(C.corto), 'data-lungo': String(C.lungo) }, [
+    h('p', { class: 'pl-consiglio-t' }, [h('strong', { text: 'Ti basta uno spezzone di almeno ' + C.corto + ' × ' + C.lungo + ' mm' }), ' (con ' + disFmt(C.spazio) + ' mm tra i pezzi e dal bordo).']),
+    h('p', { class: 'pl-consiglio-s', text: C.foglioStd ? 'Il foglio standard più piccolo che basta: ' + C.foglioStd[1] + ' × ' + C.foglioStd[0] + '.' : 'Nessun foglio standard basta da solo: servono più fogli.' }),
+    bt.length ? h('div', { class: 'pl-consiglio-bt' }, bt) : null
+  ]);
+}
 function plSceltaLamiera(dopo) {
   var L = laserImp(), att = L.foglio[0] + 'x' + L.foglio[1], std = LASER_FOGLI.some(function (f) { return f[0] + 'x' + f[1] === att; });
   var altra = !std || plSceltaLamiera.aperta;
@@ -8514,12 +8538,14 @@ function plFoglioSvg(P, i) {
   return svg;
 }
 function plBloccoPiu(U) {
-  var n = plQta(); if (n < 2) return null;
+  var n = plQta();
+  if (n < 2) { if (!U || !U.A || U.misto || U.provvFori) return null; var b1 = U.A.box; return h('div', { class: 'pl-piu', testid: 'pv-piu-uno' }, [plConsiglioLamiera([{ L: b1[2] - b1[0], H: b1[3] - b1[1], n: 1 }], plAggiornaAzioni)]); }
   var P = plPiano(U);
   if (!P) return null;
   if (!P.ok) return h('div', { class: 'pl-piu', testid: 'pv-piu' }, [plSceltaLamiera(plAggiornaAzioni), h('p', { class: 'pl-avviso', role: 'status', testid: 'pv-piu-no', text: P.motivo + ' Scegli una lamiera più grande, o lo scarico come pezzo singolo.' })]);
   var tot = P.fogli.length;
   return h('div', { class: 'pl-piu', testid: 'pv-piu' }, [
+    plConsiglioLamiera([{ L: U.A.box[2] - U.A.box[0], H: U.A.box[3] - U.A.box[1], n: n }], plAggiornaAzioni),
     plSceltaLamiera(plAggiornaAzioni),
     h('p', { class: 'pl-piu-t', text: n + ' pezzi già disposti sulla lamiera ' + P.foglio[1] + ' × ' + P.foglio[0] + ', ' + disFmt(P.spazio) + ' mm tra un pezzo e l\'altro e dal bordo' + (P.giro ? ' (girati di 90° per stare meglio)' : '') + '.' + (tot > 1 ? ' Servono ' + tot + ' fogli: un file per foglio.' : '') }),
     h('div', { class: 'pl-piu-fogli' }, P.fogli.map(function (f, i) {
@@ -8557,6 +8583,7 @@ function plAzioniMisto(U) {
   var P = U.misto.piano, tot = P.fogli.length;
   return h('div', { class: 'pl-azioni-box', testid: 'pv-live-azioni' }, [
     h('div', { class: 'pl-piu', testid: 'pv-piu' }, [
+      plConsiglioLamiera(U.misto.lista || [], function () { plSoon(); }),
       plSceltaLamiera(function () { plSoon(); }),
       h('p', { class: 'pl-piu-t', text: P.n + (P.n === 1 ? ' pezzo' : ' pezzi') + ' sulla lamiera ' + P.foglio[1] + ' × ' + P.foglio[0] + ', ' + disFmt(P.spazio) + ' mm tra un pezzo e l\'altro e dal bordo.' + (tot > 1 ? ' Servono ' + tot + ' fogli: un file per foglio.' : '') }),
       h('div', { class: 'pl-piu-fogli' }, P.fogli.map(function (f, i) {
@@ -8825,7 +8852,14 @@ function plBlocco() {
   kids = kids.concat(corpo);
   if (vale) kids.push(plAzioni(U));
   if (avviso) kids.push(h('p', { class: 'pl-avviso', role: 'status', testid: 'pv-live-avviso', text: avviso }));
-  return h('section', { class: 'pl' + (tel ? ' tel' : ''), testid: 'pv-live', 'aria-label': 'Anteprima in diretta del pezzo' }, kids);
+  var sez = h('section', { class: 'pl' + (tel ? ' tel' : ''), testid: 'pv-live', 'aria-label': 'Anteprima in diretta del pezzo' }, kids);
+  /* telefono (04/12/2026): l'anteprima resta ferma in alto solo finché è bassa; se cresce (lamiera, fogli, consiglio)
+     scorre con la pagina, così non copre i bottoni della disposizione e i campi sotto */
+  if (tel && window.ResizeObserver) {
+    var ro = new ResizeObserver(function () { if (!sez.isConnected) { ro.disconnect(); return; } sez.classList.toggle('scorre', sez.offsetHeight > window.innerHeight * 0.45); });
+    ro.observe(sez);
+  }
+  return sez;
 }
 
 /* ============ Pezzo veloce dal telefono: foto + misure → salvato per il computer ============
