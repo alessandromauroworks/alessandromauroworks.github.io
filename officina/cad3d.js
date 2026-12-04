@@ -371,7 +371,7 @@
 
   /* ============ Stato ============ */
   var ESEMPIO = { nome: 'Vassoio inox', materiale: 'Inox', sp: '2', misure: 'int', L: '980', W: '560', H: '30', spigoli: 'si', rS: '3', lamiera: '620 × 1040', pezzi: '3', rInt: '', K: '', toll: '' };
-  var C = { fam: 'vassoio', dati: {}, scheda: 'modella', lato: 'misure', vista: '3d', quote: true, gen: null, v: null, stage: null, root: null, archivio: null, archivioAssente: false, nota: '', autore: 'Antonio', salvataggio: '' };
+  var C = { fam: 'vassoio', dati: {}, scheda: 'modella', lato: 'misure', vista: 'sviluppo', quote: true, gen: null, v: null, stage: null, root: null, archivio: null, archivioAssente: false, nota: '', autore: 'Antonio', salvataggio: '' };
   function datiFam(fid) { if (!C.dati[fid]) C.dati[fid] = fid === 'piastra' ? datiPiastraIniziali() : {}; return C.dati[fid]; }
   function caricaEsempio() { C.fam = 'vassoio'; C.dati.vassoio = JSON.parse(JSON.stringify(ESEMPIO)); C.gen = null; C.salvataggio = ''; C.fileMsg = ''; }
   caricaEsempio();
@@ -403,7 +403,7 @@
     C.gen = { fam: f, c: c, R: R, S: out.S, A: out.A || null, RM: out.R || null, pieghe: out.pieghe || [], bb: bb, atteso: att, cf: cf, firma: firma(C.fam, datiFam(C.fam)), quote: assegnaQuote(f.quote(c), bb), sviluppo: R.sviluppo, vol: volumeSolido(out.S) };
     C.gen.raggio = Math.max(1, Math.hypot(bb.dim[0], bb.dim[1], bb.dim[2]) / 2);
     if (vivo) { costruisci3D(primo); aggiornaLato(true); return; }
-    C.vista = '3d';
+    /* dopo «Genera» resta la vista scelta (di base il 2D, poi il 3D con un tocco) */
     costruisci3D(true);
     ridisegna();
   }
@@ -870,7 +870,7 @@
     var f = FAM[C.fam]; if (!f) return null;
     var tre = C.vista !== 'sviluppo';
     return h('div', { class: 'c3-barra', testid: 'cad-barra' }, [
-      h('div', { class: 'c3-gr' }, [h('span', { class: 'c3-et', text: 'Vista:' }), seg('vista', 'Cosa vedere', [['3d', '3D'], ['sviluppo', '2D piano (laser)']], C.vista, function (x) { C.vista = x; ridisegna(); }, 'cad-mostra-')]),
+      h('div', { class: 'c3-gr' }, [h('span', { class: 'c3-et', text: 'Vista:' }), seg('vista', 'Cosa vedere', [['sviluppo', '2D piano (laser)'], ['3d', '3D']], C.vista, function (x) { C.vista = x; ridisegna(); }, 'cad-mostra-')]),
       tre ? h('div', { class: 'c3-gr' }, [h('span', { class: 'c3-et', text: 'Quote:' }), seg('quote', 'Quote sul 3D', [['si', 'Sì'], ['no', 'No']], C.quote ? 'si' : 'no', function (x) { mostraQuote(x === 'si'); }, 'cad-quote-')]) : null,
       tre ? h('div', { class: 'c3-gr c3-viste', role: 'group', 'aria-label': 'Viste del pezzo' }, NOMI_VISTE.map(function (v) { return h('button', { class: 'c3-seg-b c3-v', testid: 'cad-vista-' + v[0], 'data-cad-vista': v[0], 'aria-pressed': C.ultimaVista === v[0] ? 'true' : 'false', text: v[1], onclick: function () { vaiVista(v[0]); } }); })) : null,
       tre ? h('div', { class: 'c3-gr' }, [
@@ -974,7 +974,7 @@
       R.note.length ? h('div', { class: 'c3-note', testid: 'cad-note' }, [h('p', { class: 'c3-gt', text: 'Note di lavorazione' })].concat(R.note.map(function (n) { return h('p', { class: 'c3-nota', text: n }); }))) : null,
       R.sviluppo ? h('p', { class: 'c3-svil-r', testid: 'cad-sviluppo-calc' }, [h('span', { text: 'Sviluppo calcolato: ' }), h('strong', { text: testo2(R.sviluppo) + ' mm' }), R.c.v.lamiera ? h('span', { text: ' · sul foglio ' + testo2(R.c.v.lamiera) }) : null]) : null,
       cosaManca(R),
-      h('button', { class: 'btn primary blocco c3-genera', testid: 'cad-genera', disabled: !R.genera, onclick: function () { genera(); } }, 'Genera il pezzo 3D'),
+      h('button', { class: 'btn primary blocco c3-genera', testid: 'cad-genera', disabled: !R.genera, onclick: function () { genera(); } }, 'Genera il pezzo (2D e 3D)'),
       !R.genera ? h('p', { class: 'c3-aiuto', testid: 'cad-genera-perche', text: R.manca.length ? 'Genera si accende quando ci sono tutti i dati obbligatori.' : 'Genera si accende quando i valori impossibili sono sistemati.' }) : null,
       G && G.S && aggiornato() ? controlloIngombro(G) : (G && G.errore ? h('p', { class: 'c3-ko', text: G.errore }) : null),
       h('p', { class: 'c3-disclaimer', testid: 'cad-disclaimer', text: 'Il revisore certifica che i dati sono completi e coerenti tra loro, non l\'intenzione del cliente: se sul foglio c\'è un numero sbagliato, resta sbagliato.' })
@@ -1013,17 +1013,33 @@
       massa && c.v.pezzi > 1 ? riga('Peso totale', 'circa ' + F(massa * c.v.pezzi, 2) + ' kg') : null
     ]);
   }
-  /* ---- scheda «File per il laser»: solo vassoio (le altre famiglie hanno lo sviluppo in Disegno rapido) ---- */
+  /* ---- scheda «File»: per OGNI pezzo il file 2D (DXF per il laser) e il file 3D (STEP) (04/12/2026, richiesta di Alessandro) ---- */
+  function scaricaDxf2D() {
+    var R = revCorrente(), G = C.gen; if (R.esito !== 'completo' || !G) return;
+    if (C.fam === 'vassoio') { scaricaDxf(); return; }
+    var DIS = window.DIS, nome = nomeFile(R.c, '_LASER.dxf');
+    try { var ok = D.disScarica(nome, DIS.dxfLaser(G.A), 'application/dxf', DIS.attesoDaAnalisi(G.A)); C.fileMsg = ok ? 'Scaricato ' + nome + ': il 2D per il laser, ricontrollato.' : 'Non lo scarico: il file non è uguale al disegno.'; C.fileErr = !ok; }
+    catch (e) { C.fileMsg = 'Non sono riuscito a preparare il file 2D. Riprova.'; C.fileErr = true; }
+    C.tieniMsg = true; aggiornaLato(); C.tieniMsg = false;
+  }
+  function scaricaStep() {
+    var R = revCorrente(), G = C.gen; if (R.esito !== 'completo' || !G || !G.S) return;
+    var DIS = window.DIS, base = nomeFile(R.c, ''), nome = base + '_3D.step';
+    try { D.disScarica(nome, DIS.step(G.S.corpi, base + '_3D'), 'application/step'); C.fileMsg = 'Scaricato ' + nome + ': il pezzo in 3D, si apre in SolidWorks, AutoCAD, Inventor.'; C.fileErr = false; }
+    catch (e) { C.fileMsg = 'Non sono riuscito a preparare il file 3D. Riprova.'; C.fileErr = true; }
+    C.tieniMsg = true; aggiornaLato(); C.tieniMsg = false;
+  }
   function schedaFile() {
-    if (C.fam !== 'vassoio') return null;
-    var R = revCorrente(), pronto = R.esito === 'completo';
-    return h('section', { class: 'dk-card c3-card c3-file', testid: 'cad-file', 'aria-label': 'File per il laser' }, [
-      h('h2', { class: 'c3-h2', text: 'File per il laser' }),
-      h('button', { class: 'btn c3-btn c3-file-bt', testid: 'cad-scarica-dxf', disabled: !pronto, onclick: scaricaDxf }, [svgIco('M12 4v10M8 10l4 4 4-4M5 19h14', 22), 'Scarica DXF sviluppo']),
-      !pronto ? h('p', { class: 'c3-aiuto', testid: 'cad-file-perche', text: 'Si accende quando il revisore dice «Completo»: prima si sistemano i dati che mancano o non tornano.' }) : null,
+    var R = revCorrente(), G = C.gen, pronto = R.esito === 'completo' && G && !G.errore;
+    var ha2D = pronto && (C.fam === 'vassoio' || !!(G && G.A)), ha3D = pronto && !!(G && G.S && G.S.corpi);
+    return h('section', { class: 'dk-card c3-card c3-file', testid: 'cad-file', 'aria-label': 'File del pezzo' }, [
+      h('h2', { class: 'c3-h2', text: 'File del pezzo' }),
+      h('button', { class: 'btn c3-btn c3-file-bt', testid: 'cad-scarica-dxf', disabled: !ha2D, onclick: scaricaDxf2D }, [svgIco('M12 4v10M8 10l4 4 4-4M5 19h14', 22), 'Scarica 2D per il laser (DXF)']),
+      h('button', { class: 'btn c3-btn c3-file-bt', testid: 'cad-scarica-step', disabled: !ha3D, onclick: scaricaStep }, [svgIco('M12 4v10M8 10l4 4 4-4M5 19h14', 22), 'Scarica 3D (STEP)']),
+      !pronto ? h('p', { class: 'c3-aiuto', testid: 'cad-file-perche', text: 'Si accendono quando il revisore dice «Completo»: prima si sistemano i dati che mancano o non tornano.' }) : (!ha2D ? h('p', { class: 'c3-aiuto', testid: 'cad-file-no2d', text: 'Il 2D di questo pezzo si fa in «Disegno rapido».' }) : null),
       C.fileMsg ? h('p', { class: C.fileErr ? 'c3-ko' : 'c3-rev-ok', testid: 'cad-file-esito', role: 'status', text: C.fileMsg }) : null,
-      h('p', { class: 'c3-aiuto', text: 'Lo sviluppo piano in millimetri: contorno con i 4 ritagli degli angoli sul layer TAGLIO (linee), le 4 pieghe sul layer PIEGA. Origine nell\'angolo in basso a sinistra.' }),
-      h('p', { class: 'c3-aiuto', testid: 'cad-file-step', text: 'STEP del vassoio: non c\'è. Il solido del pannello ha gli angoli tondi solo indicativi (nel pezzo vero sono ritagliati a squadra, saldati e molati) e non è fatto per il CAD: per il laser serve il DXF.' })
+      h('p', { class: 'c3-aiuto', text: 'DXF: il pezzo piatto in millimetri per il laser (taglio e pieghe), ricontrollato prima di uscire. STEP: il pezzo in 3D per vederlo o modificarlo nel CAD.' }),
+      C.fam === 'vassoio' ? h('p', { class: 'c3-aiuto', testid: 'cad-file-step', text: 'Lo STEP del vassoio non c\'è ancora: qui il vassoio è disegnato per vederlo, non come solido per il CAD. Per tagliare usa il DXF.' }) : null
     ]);
   }
   function schedaNonCoperta() {
@@ -1034,7 +1050,7 @@
       h('p', { class: 'c3-gt', text: 'Famiglie che sa fare' }),
       h('ul', { class: 'c3-motivi' }, FAMIGLIE.map(function (f) { return h('li', { text: f.nome + ' — ' + f.riga }); })),
       h('p', { class: 'c3-aiuto', text: 'Per questa forma usa SolidWorks. Se ti serve spesso, dillo ad Alessandro col pulsante «Non mi è chiaro»: si aggiunge come famiglia nuova.' }),
-      h('button', { class: 'btn primary blocco c3-genera', testid: 'cad-genera', disabled: true }, 'Genera il pezzo 3D')
+      h('button', { class: 'btn primary blocco c3-genera', testid: 'cad-genera', disabled: true }, 'Genera il pezzo (2D e 3D)')
     ]);
   }
 
