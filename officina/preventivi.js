@@ -127,6 +127,15 @@ function interoNN(v) { var n = M.num(v); return n != null && n > 0 ? Math.floor(
 /* Peso di un pezzo (kg): volume in mm³ / 1.000.000 = dm³, per la densità in kg/dm³.
    Esempio: inox 2 mm, 1000 × 500 mm = 1.000.000 mm³ = 1 dm³ → 7,9 kg. */
 M.pesoKg = function (volMm3, densita) { return volMm3 / 1e6 * densita; };
+/* Peso di una riga con la STESSA formula del pannello (04/12/2026): kg/m² del materiale (zinco della zincata, rilievo di
+   bugnata e mandorlata) × area, poi la correzione scritta in Impostazioni. Senza il motore dei disegni: volume × densità. */
+M.pesoRiga = function (volMm3, sp, mat) {
+  var g = typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : {});
+  var kg = M.pesoKg(volMm3, mat.densita);
+  if (sp > 0 && g.DIS && g.DIS.pesoAlMq) { var mq = g.DIS.pesoAlMq(mat.nome, sp, mat.densita); if (mq > 0) kg = volMm3 / sp / 1e6 * mq; }
+  var corr = typeof g.pesoCorrezione === 'function' ? Number(g.pesoCorrezione()) || 0 : 0;
+  return kg * (1 + corr / 100);
+};
 
 /* Una riga pezzo. Tutto "per un pezzo", poi × quantità. */
 M.calcolaRiga = function (r, imp) {
@@ -145,7 +154,7 @@ M.calcolaRiga = function (r, imp) {
   if (!mat) o.manca.push('scegli il materiale');
   else if (!(mat.densita > 0)) o.manca.push('manca la densità di ' + mat.nome + ': scrivila in Impostazioni');
   if (vol && mat && mat.densita > 0) {
-    o.pesoKg = M.pesoKg(vol, mat.densita);
+    o.pesoKg = M.pesoRiga(vol, sp, mat);
     var sfrido = M.num(imp.sfrido) || 0;
     o.pesoConSfridoKg = o.pesoKg * (1 + sfrido / 100);
     var pr = M.num(mat.eurkg);
@@ -236,6 +245,9 @@ M.calcola = function (d, imp) {
   var sum = function (a, k) { var t = 0; a.forEach(function (x) { t += x[k]; }); return t; };
   out.costoRighe = sum(out.righe, 'tot_c'); out.costoFasi = sum(out.fasi, 'cost_c'); out.costoExtra = sum(out.extra, 'cost_c');
   out.costo = out.costoRighe + out.costoFasi + out.costoExtra;
+  /* peso di tutto il lavoro: ogni pezzo × la sua quantità (null se manca il peso di un pezzo) */
+  out.pesoTotKg = out.righe.length && out.righe.every(function (c) { return c.pesoKg != null; }) ? out.righe.reduce(function (t, c) { return t + c.pesoKg * c.qta; }, 0) : null;
+  out.pesoTotSfridoKg = out.pesoTotKg == null ? null : out.righe.reduce(function (t, c) { return t + (c.pesoConSfridoKg != null ? c.pesoConSfridoKg : c.pesoKg) * c.qta; }, 0);
   out.vuoto = !(d.righe || []).length && !(d.fasi || []).length && !(d.extra || []).length;
   /* difficoltà */
   var df = trova(imp.difficolta, d.difficolta), coef = df ? M.num(df.coef) : null;
@@ -1049,6 +1061,12 @@ function disEditor() {
   /* pezzi */
   k.push(card('Pezzi', 'Ogni pezzo: peso, materiale, laser, sfondamenti e pieghe. Per portare un pezzo dal disegno apri «Disegni» e premi «Metti nel preventivo».', [
     h('div', { testid: 'prev-righe' }, d.righe.map(function (r, i) { return cardRiga(r, i); })),
+    dinamico(function () {
+      var c = P.calc; if (!c || !c.righe || !c.righe.length) return [];
+      var n = c.righe.reduce(function (t, x) { return t + x.qta; }, 0);
+      return [h('p', { class: 'pv-peso-tot', testid: 'prev-peso-totale', 'data-kg': c.pesoTotKg == null ? '' : String(Math.round(c.pesoTotKg * 1000) / 1000), style: 'font-weight:700',
+        text: c.pesoTotKg == null ? 'Peso di tutto il lavoro: manca il peso di qualche pezzo (vedi sotto ogni pezzo).' : 'Peso di tutto il lavoro: ' + M.fmt(c.pesoTotKg, 2) + ' kg (' + n + (n === 1 ? ' pezzo' : ' pezzi') + ')' + (c.pesoTotSfridoKg && Math.abs(c.pesoTotSfridoKg - c.pesoTotKg) > 1e-9 ? ' · con sfrido ' + M.fmt(c.pesoTotSfridoKg, 2) + ' kg' : '') })];
+    }),
     btn('+ Pezzo a mano', function () { d.righe.push(rigaDaDati({ nome: 'Pezzo ' + (d.righe.length + 1), origine: 'manuale', fori: 0, pieghe: 0 })); agg(); conserva(ridisegna); }, '', 'prev-nuovo-pezzo')
   ], 'prev-pezzi'));
 

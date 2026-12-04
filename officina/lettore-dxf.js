@@ -2263,6 +2263,23 @@ function pezzoVeloce(modello, v) {
 var SV_MODELLI = { cono: 1, cilindro: 1, quadrotondo: 1, tramoggia: 1 };
 var SV_DENSITA = { Ferro: 7.85, Inox: 7.9, Alluminio: 2.7, Zincato: 7.85, Bugnata: 7.85, Mandorlato: 7.85, Corten: 7.85 };
 var SV_FOGLI = [[3000, 1500], [2000, 1000]];
+/* Peso al m² (kg) di una lamiera, UNICA formula per pannello, CAD, sviluppi e preventivi (04/12/2026).
+   Liscia: spessore × densità. Zincata: + 0,275 kg/m² di zinco (Z275, due facce, EN 10346).
+   Bugnata: tabella UNI 4630 (2 mm 16,97 · 3 mm 26,05 · 4 mm 33,95 · 5 mm 41,75 · 6 mm 49,6 · 8 mm 65,3), fuori tabella liscia + 2,5 (≥ 3 mm) o + 1,27.
+   Mandorlata (striata) in acciaio: tabella commerciale (3 mm 28,6 · 4 mm 36,5 · 5 mm 44,3 · 6 mm 52,1), fuori tabella liscia + 5,05 (≥ 3 mm) o in proporzione.
+   Si riconosce anche dal nome («Acciaio zincato», «lamiera bugnata»…), così vale per i materiali scritti nelle Impostazioni. */
+var PESO_BUGNATA = { 2: 16.97, 3: 26.05, 4: 33.95, 5: 41.75, 6: 49.6, 8: 65.3 };
+var PESO_MANDORLATA = { 3: 28.6, 4: 36.5, 5: 44.3, 6: 52.1 };
+function pesoAlMq(materiale, sp, densita) {
+  var nome = String(materiale || ''), d = densita > 0 ? densita : SV_DENSITA[nome];
+  if (!(sp > 0) || !(d > 0)) return null;
+  var liscia = sp * d, t = nome.toLowerCase(), chiave = String(Math.round(sp * 100) / 100);
+  var allum = d < 4;   /* le tabelle bugnata e mandorlata sono dell'acciaio */
+  if (!allum && /bugnat/.test(t)) return PESO_BUGNATA[chiave] != null ? PESO_BUGNATA[chiave] : liscia + (sp >= 3 ? 2.5 : 1.27);
+  if (!allum && /mandorl|striat/.test(t)) return PESO_MANDORLATA[chiave] != null ? PESO_MANDORLATA[chiave] : (sp >= 3 ? liscia + 5.05 : liscia * 28.6 / 23.55);
+  if (/zinc/.test(t)) return liscia + 0.275;
+  return liscia;
+}
 var SV_GIRO = 144;   /* punti sul giro intero per il 3D di cono e cilindro (si divide per 1, 2, 3, 4, 6, 8) */
 
 function svSub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
@@ -2784,7 +2801,7 @@ function verificaDxf(testo, atteso, tol) {
 return {
   decodifica: decodifica, analizza: analizza, controlli: controlli, dxfLaser: dxfLaser, dxfQuotato: dxfQuotato, pianoPezzi: pianoPezzi, dxfLaserFoglio: dxfLaserFoglio, verificaDxfPiu: verificaDxfPiu, pianoMisto: pianoMisto, lamieraMinima: lamieraMinima, areaNetta: areaNetta, areaEsatta: areaEsatta, dxfRettangoliFoglio: dxfRettangoliFoglio, verificaDxfMisto: verificaDxfMisto,
   quote: quote, solido: solido, step: step, iges: iges, ScrittoreDxf: ScrittoreDxf, volumePrisma: volumePrisma, puntiBordi: puntiBordi, bordiTaglio: bordiTaglio,
-  letturaTesti: letturaTesti, leggiDati: leggiDati, leggi: leggi, analizzaLettura: analizzaLettura, fattoreSuggerito: fattoreSuggerito, LIMITE_PRIM: LIMITE_PRIM, lettMat: lettMat, lettSp: lettSp, lettPz: lettPz, pezzoVeloce: pezzoVeloce, verificaDxf: verificaDxf, attesoDaAnalisi: attesoDaAnalisi, sviluppo: svSviluppo, svMaglia: svMaglia, svVolume: svVolume, svStriscia: svStriscia, svNormali: svNormali, SV_MODELLI: SV_MODELLI, SV_DENSITA: SV_DENSITA, fmt: fmt, puntiLato: puntiLato, arcoAmpiezza: arcoAmpiezza, puntoArco: puntoArco
+  letturaTesti: letturaTesti, leggiDati: leggiDati, leggi: leggi, analizzaLettura: analizzaLettura, fattoreSuggerito: fattoreSuggerito, LIMITE_PRIM: LIMITE_PRIM, lettMat: lettMat, lettSp: lettSp, lettPz: lettPz, pezzoVeloce: pezzoVeloce, verificaDxf: verificaDxf, attesoDaAnalisi: attesoDaAnalisi, sviluppo: svSviluppo, svMaglia: svMaglia, svVolume: svVolume, svStriscia: svStriscia, svNormali: svNormali, SV_MODELLI: SV_MODELLI, SV_DENSITA: SV_DENSITA, pesoAlMq: pesoAlMq, fmt: fmt, puntiLato: puntiLato, arcoAmpiezza: arcoAmpiezza, puntoArco: puntoArco
 };
 })();
 

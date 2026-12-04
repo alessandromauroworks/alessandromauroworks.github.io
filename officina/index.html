@@ -926,6 +926,9 @@ main.wrap{padding-bottom:calc(74px + 12px + 24px + env(safe-area-inset-bottom,0p
 .pl .dis-svg{display:block;width:100%;height:230px}
 .pl-ing{margin:4px 0 8px;font-size:17px}
 .pl-peso{margin:-4px 0 8px;font-size:16px}
+.pl-peso-lam{margin:4px 0 10px}
+.pl-peso-tipi{margin:-4px 0 10px;padding-left:20px;font-size:15px;color:var(--muted,#6b6b73)}
+.pl-peso-tipi li{margin:2px 0}
 .dis-vivo{display:block;max-height:none}
 /* il disegno vivo ha già la sua altezza giusta in pixel: niente altezze fisse che lo rimpiccioliscono */
 :root .pl .dis-svg.dis-vivo.dis-vivo,:root .pvt .dis-svg.dis-vivo.dis-vivo,:root .dis-svg.dis-vivo.dis-vivo{height:auto !important}
@@ -1938,11 +1941,11 @@ var MATERIALI_BASE = ['Ferro', 'Inox', 'Alluminio', 'Zincato', 'Bugnata', 'Mando
 var K_PESO_CORR = 'officina_peso_correzione';
 function pesoCorrezione() { var n = pvNumero(lsGet(K_PESO_CORR) || ''); return n != null && isFinite(n) && Math.abs(n) <= 20 ? n : 0; }
 function pesoTeoricoKg(areaMm2, sp, materiale) {
-  var dens = (DIS.SV_DENSITA || {})[materiale]; if (!(areaMm2 > 0) || !(sp > 0) || !dens) return null;
-  var kg = areaMm2 * sp * dens / 1e6;
-  if (materiale === 'Zincato') kg += areaMm2 / 1e6 * 0.275;
-  return kg * (1 + pesoCorrezione() / 100);
+  if (!(areaMm2 > 0)) return null;
+  var mq = DIS.pesoAlMq ? DIS.pesoAlMq(materiale, sp) : null; if (!(mq > 0)) return null;
+  return areaMm2 / 1e6 * mq * (1 + pesoCorrezione() / 100);
 }
+window.pesoTeoricoKg = pesoTeoricoKg; window.pesoCorrezione = pesoCorrezione;
 function fmtKg(kg) { return kg == null ? '' : (kg < 10 ? disFmt(Math.round(kg * 1000) / 1000) : disFmt(Math.round(kg * 100) / 100)) + ' kg'; }
 var K_TEMA = 'officina_tema';
 var K_VECCHI = ['officina_pin_hash', 'officina_pin_salt', 'officina_pin_errori'];
@@ -7757,9 +7760,9 @@ function pvCampiSv(m, d) {
 }
 /* superficie, peso, foglio e tabelle di uno sviluppo (anteprima e Disegni) */
 function svInfo(sv, materiale) {
-  var dens = DIS.SV_DENSITA[materiale], dd = dens || 7.85, kg = sv.area * sv.sp * dd / 1e6;
+  var dens = DIS.SV_DENSITA[materiale], kg = pesoTeoricoKg(sv.area, sv.sp, dens ? materiale : 'Ferro');   /* stessa formula del pezzo piano (04/12/2026) */
   var kids = [
-    h('p', { class: 'sv-num', testid: 'sv-superficie' }, [h('span', { class: 'muted', text: 'Superficie lamiera ' }), h('strong', { text: DIS.fmt(sv.area / 1e6, 3) + ' m²' }), h('span', { class: 'muted', text: ' · Peso ' }), h('strong', { testid: 'sv-peso', text: DIS.fmt(kg, 2) + ' kg' }), h('span', { class: 'muted', text: dens ? ' (' + materiale + ', ' + DIS.fmt(dens, 2) + ' kg/dm³)' : ' (ferro 7,85 kg/dm³: scegli il materiale per un peso diverso)' })]),
+    h('p', { class: 'sv-num', testid: 'sv-superficie' }, [h('span', { class: 'muted', text: 'Superficie lamiera ' }), h('strong', { text: DIS.fmt(sv.area / 1e6, 3) + ' m²' }), h('span', { class: 'muted', text: ' · Peso ' }), h('strong', { testid: 'sv-peso', text: fmtKg(kg || 0) }), h('span', { class: 'muted', text: dens ? ' (' + materiale + ', ' + DIS.fmt(DIS.pesoAlMq(materiale, sv.sp), 2) + ' kg/m²)' : ' (come ferro: scegli il materiale per il peso giusto)' })]),
     h('p', { class: 'sv-num', testid: 'sv-foglio' }, [h('span', { class: 'muted', text: sv.parti > 1 ? sv.parti + ' parti, la più grande ' : 'Sviluppo ' }), h('strong', { text: sv.misureParti.reduce(function (a, x) { return x[0] * x[1] > a[0] * a[1] ? x : a; }, [0, 0]).map(function (x) { return DIS.fmt(x, 1); }).join(' × ') + ' mm' }), h('span', { class: sv.foglio ? 'muted' : 'sv-no', text: sv.foglio ? ' · entra nel foglio ' + sv.foglio : ' · non entra nel foglio 3000 × 1500' })])
   ];
   sv.tabelle.forEach(function (t, i) {
@@ -8554,6 +8557,21 @@ function plFoglioSvg(P, i) {
   P.fogli[i].forEach(function (o) { svg.append(el('rect', { class: 'pf-pz', x: (1 + o[0] * s).toFixed(2), y: (1 + (F[1] - o[1] - P.h) * s).toFixed(2), width: Math.max(1, P.l * s).toFixed(2), height: Math.max(1, P.h * s).toFixed(2) })); });
   return svg;
 }
+/* peso della lamiera che serve e dello sfrido (04/12/2026): fogli interi × kg/m², meno il peso dei pezzi */
+function plAreaPezzi(U) {
+  if (U.misto && U.misto.lista) { var RR = U.misto.raggio || 0, a = 0; U.misto.lista.forEach(function (r) { var q = Math.min(RR, r.L / 2, r.H / 2); a += (r.L * r.H - (4 - Math.PI) * q * q) * r.n; }); return a; }
+  return DIS.areaNetta(U.A) * Math.max(1, plQta());
+}
+function plPesoLamiera(U, P) {
+  if (!U || !P || !P.fogli || !P.fogli.length || !U.materiale || U.provvSp || U.provvFori) return null;
+  var nf = P.fogli.length, kgFoglio = pesoTeoricoKg(P.foglio[0] * P.foglio[1], U.sp, U.materiale), kgPz = pesoTeoricoKg(plAreaPezzi(U), U.sp, U.materiale);
+  if (kgFoglio == null || kgPz == null) return null;
+  var kgLam = kgFoglio * nf, sfr = Math.max(0, kgLam - kgPz), resa = kgLam > 0 ? Math.round(kgPz / kgLam * 100) : 0;
+  return h('p', { class: 'pl-peso pl-peso-lam', testid: 'pv-live-peso-lamiera', 'data-kg-lamiera': String(Math.round(kgLam * 1000) / 1000), 'data-kg-sfrido': String(Math.round(sfr * 1000) / 1000), 'data-resa': String(resa) }, [
+    h('span', { class: 'muted', text: 'Lamiera ' }), h('strong', { text: (nf === 1 ? '1 foglio' : nf + ' fogli') + ' ' + P.foglio[1] + ' × ' + P.foglio[0] + ' = ' + fmtKg(kgLam) }),
+    h('span', { class: 'muted', text: ' · pezzi ' + fmtKg(kgPz) + ' · sfrido ' + fmtKg(sfr) + ' (resa ' + resa + '%)' + (nf > 1 ? '. L\'ultimo foglio è usato in parte: lo spezzone che avanza non è perso.' : '') })
+  ]);
+}
 function plBloccoPiu(U) {
   var n = plQta();
   if (n < 2) { if (!U || !U.A || U.misto || U.provvFori) return null; var b1 = U.A.box; return h('div', { class: 'pl-piu', testid: 'pv-piu-uno' }, [plConsiglioLamiera([{ L: b1[2] - b1[0], H: b1[3] - b1[1], n: 1 }], plAggiornaAzioni)]); }
@@ -8565,6 +8583,7 @@ function plBloccoPiu(U) {
     plConsiglioLamiera([{ L: U.A.box[2] - U.A.box[0], H: U.A.box[3] - U.A.box[1], n: n }], plAggiornaAzioni),
     plSceltaLamiera(plAggiornaAzioni),
     h('p', { class: 'pl-piu-t', text: n + ' pezzi già disposti sulla lamiera ' + P.foglio[1] + ' × ' + P.foglio[0] + ', ' + disFmt(P.spazio) + ' mm tra un pezzo e l\'altro e dal bordo' + (P.giro ? ' (girati di 90° per stare meglio)' : '') + '.' + (tot > 1 ? ' Servono ' + tot + ' fogli: un file per foglio.' : '') }),
+    plPesoLamiera(U, P),
     h('div', { class: 'pl-piu-fogli' }, P.fogli.map(function (f, i) {
       return h('div', { class: 'pl-piu-foglio' }, [plFoglioSvg(P, i), h('div', { class: 'pl-azioni' }, [h('button', { class: 'btn primary dis-grande', testid: 'pv-live-dxf-foglio-' + (i + 1), onclick: function () { plScaricaFoglio(i); } }, [icona('taglio', 22), tot > 1 ? 'DXF foglio ' + (i + 1) + ' (' + f.length + ' pezzi)' : 'Scarica DXF con ' + f.length + ' pezzi']),
         disHaCartelle() && !pvTel() ? h('button', { class: 'btn dis-grande', testid: 'pv-cartella-foglio-' + (i + 1), onclick: function () { plScaricaFoglio(i, 'cartella'); } }, [icona('cartella', 22), 'Salva in cartella']) : null])]);
@@ -8603,6 +8622,7 @@ function plAzioniMisto(U) {
       plConsiglioLamiera(U.misto.lista || [], function () { plSoon(); }),
       plSceltaLamiera(function () { plSoon(); }),
       h('p', { class: 'pl-piu-t', text: P.n + (P.n === 1 ? ' pezzo' : ' pezzi') + ' sulla lamiera ' + P.foglio[1] + ' × ' + P.foglio[0] + ', ' + disFmt(P.spazio) + ' mm tra un pezzo e l\'altro e dal bordo.' + (tot > 1 ? ' Servono ' + tot + ' fogli: un file per foglio.' : '') }),
+      plPesoLamiera(U, P),
       h('div', { class: 'pl-piu-fogli' }, P.fogli.map(function (f, i) {
         return h('div', { class: 'pl-azioni' }, [h('button', { class: 'btn primary dis-grande', testid: 'pv-live-dxf-foglio-' + (i + 1), onclick: function () { plScaricaMisto(i); } }, [icona('taglio', 22), tot > 1 ? 'DXF foglio ' + (i + 1) + ' (' + f.length + ' pezzi)' : 'Scarica DXF con ' + f.length + ' pezzi']),
           disHaCartelle() && !pvTel() ? h('button', { class: 'btn dis-grande', testid: 'pv-cartella-foglio-' + (i + 1), onclick: function () { plScaricaMisto(i, 'cartella'); } }, [icona('cartella', 22), 'Salva in cartella']) : null]);
@@ -8796,6 +8816,7 @@ function plSvgMisto(U) {
     box.append(svg);
   });
   box.append(h('ul', { class: 'pl-note', testid: 'pv-live-note' }, disNoteVivo({ sp: U.sp, materiale: U.materiale, extra: U.extra }, false).map(function (x) { return h('li', { text: x }); })));
+  var pz = plPeso(U); if (pz) box.append(pz);   /* peso per tipo e totale anche sul foglio misto (04/12/2026) */
   return box;
 }
 function plHaLiberi() { var d = pvDati(); return ((d.liberi || []).length + (d.quadri || []).length) > 0; }
@@ -8832,14 +8853,20 @@ function plPeso(U) {
   var n = Math.max(1, plQta()), mat = U.materiale, uno = null, tot = null;
   if (U.provvSp) return h('p', { class: 'pl-peso muted', testid: 'pv-live-peso', text: 'Peso: scegli lo spessore.' });
   if (!mat) return h('p', { class: 'pl-peso muted', testid: 'pv-live-peso', text: 'Peso: scegli il materiale.' });
+  var tipi = null;
   if (U.misto && U.misto.lista) {
-    var RR = U.misto.raggio || 0, a = 0; U.misto.lista.forEach(function (r) { a += (r.L * r.H - (4 - Math.PI) * RR * RR) * r.n; });
-    tot = pesoTeoricoKg(a, U.sp, mat);
+    var RR = U.misto.raggio || 0;
+    tipi = U.misto.lista.map(function (r) { var q = Math.min(RR, r.L / 2, r.H / 2); return { r: r, kg: pesoTeoricoKg(r.L * r.H - (4 - Math.PI) * q * q, U.sp, mat) }; });
+    tot = pesoTeoricoKg(plAreaPezzi(U), U.sp, mat);
   } else { uno = pesoTeoricoKg(DIS.areaNetta(U.A), U.sp, mat); tot = uno == null ? null : uno * n; }
   if (tot == null) return null;
   var c = pesoCorrezione(), avv = U.provvFori ? ' (senza i fori: mancano Ø e offset)' : '';
   var tx = uno != null && n > 1 ? fmtKg(uno) + ' a pezzo · ' + fmtKg(tot) + ' in tutto (' + n + ' pezzi)' : fmtKg(tot) + (U.misto ? ' in tutto' : '');
-  return h('p', { class: 'pl-peso', testid: 'pv-live-peso', 'data-kg': String(Math.round((uno != null ? uno : tot) * 1e6) / 1e6) }, [h('span', { class: 'muted', text: 'Peso ' }), h('strong', { text: tx }), h('span', { class: 'muted', text: ' — teorico, fori tolti' + (c ? ', correzione ' + (c > 0 ? '+' : '') + disFmt(c) + '%' : '') + (/^(Bugnata|Mandorlato)$/.test(mat) ? '; il rilievo della lamiera non è contato' : '') + avv })]);
+  var riga = h('p', { class: 'pl-peso', testid: 'pv-live-peso', 'data-kg': String(Math.round((uno != null ? uno : tot) * 1e6) / 1e6), 'data-kg-tot': String(Math.round(tot * 1e6) / 1e6) }, [h('span', { class: 'muted', text: 'Peso ' }), h('strong', { text: tx }), h('span', { class: 'muted', text: ' — teorico, fori tolti' + (c ? ', correzione ' + (c > 0 ? '+' : '') + disFmt(c) + '%' : '') + (/^(Bugnata|Mandorlato)$/.test(mat) ? '; con il rilievo della lamiera (tabelle commerciali)' : '') + avv })]);
+  if (!tipi || tipi.length < 2) return riga;
+  return h('div', { class: 'pl-peso-box' }, [riga, h('ul', { class: 'pl-peso-tipi', testid: 'pv-live-peso-tipi' }, tipi.map(function (t) {
+    return h('li', { 'data-kg': String(Math.round(t.kg * 1e6) / 1e6), text: t.r.n + ' × ' + disFmt(t.r.L) + ' × ' + disFmt(t.r.H) + ': ' + fmtKg(t.kg) + (t.r.n > 1 ? ' l\'uno, ' + fmtKg(t.kg * t.r.n) + ' in tutto' : '') });
+  }))]);
 }
 function plBlocco() {
   var tel = pvTel(), U = PL.ultimo, pv = pvS();
