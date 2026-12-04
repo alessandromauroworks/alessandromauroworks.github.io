@@ -6027,6 +6027,7 @@ function disPasso(n, titolo, kids, id) {
 }
 
 function disDisegna() {
+  if (pvInCad()) { var y = window.scrollY; DS.cadHost.replaceChildren(disPassoPv()); window.scrollTo(0, y); return; }   /* il pannello sta nel CAD: ridisegno lì */
   if (!DS.root) return;
   var y = window.scrollY;
   var pass = [fdBlocco(), disPasso1()];
@@ -7527,7 +7528,7 @@ function pvRighe(lista, col, titolo, aiuto, vuota, aggiungi, nomeRiga) {
 function disPassoPv() {
   var pv = pvS(), m = pv.modello, d = m ? pvDati() : null;
   var tel = pvTel();
-  var kids = [h('p', { class: 'dis-sotto', text: tel ? 'Scegli il pezzo e scrivi le misure come sono sul tuo schizzo. Poi premi «Vedi il disegno»: controllo le misure e ti mostro il disegno con le quote.' : 'Scegli il pezzo, scrivi le misure come sono sul tuo schizzo e premi «Genera». Ti preparo l\'anteprima con le quote, il 3D e i file per il laser. Niente esce dal computer.' })];
+  var kids = [S.view === 'cad3d' ? h('p', { class: 'dis-sotto', testid: 'pv-in-cad', text: 'Scegli il pezzo e scrivi le misure come sono sul tuo schizzo. Il disegno 2D e il 3D cambiano mentre scrivi; dall\'anteprima scarichi il DXF per il laser, lo STEP e fai il preventivo. Niente esce dal computer.' }) : h('p', { class: 'dis-sotto', text: tel ? 'Scegli il pezzo e scrivi le misure come sono sul tuo schizzo. Poi premi «Vedi il disegno»: controllo le misure e ti mostro il disegno con le quote.' : 'Scegli il pezzo, scrivi le misure come sono sul tuo schizzo e premi «Genera». Ti preparo l\'anteprima con le quote, il 3D e i file per il laser. Niente esce dal computer.' })];
   if (!m && pv.fotoLocale) kids.push(pvtFotoLato(pv));
   var bottoneModello = function (x) {
     return h('button', { class: 'pv-modello', testid: 'pv-modello-' + x.id, 'aria-pressed': m === x.id ? 'true' : 'false', onclick: function () { pvScegliModello(x.id); pvDisegna(); } }, [pvIcona(x.id), h('span', { class: 'pv-m-nome', text: x.nome }), h('span', { class: 'pv-m-riga', text: x.riga })]);
@@ -7655,7 +7656,7 @@ function disPassoPv() {
   if (m) kids.push(h('div', { class: 'pv-cm', testid: 'pv-cm' }, pvCmFigli(revPv)));
   /* pulsanti e messaggi */
   kids.push(h('div', { class: 'dis-scarica pv-azioni' }, [
-    h('button', { class: 'btn primary dis-grande', testid: 'pv-genera', disabled: (!m || revPv.nMancanti) ? true : null, 'aria-describedby': 'pv-cm-box', onclick: function () { pvGenera(); } }, [icona('taglio', 24), tel ? 'Vedi il disegno' : 'Genera']),
+    (S.view === 'cad3d') ? null : h('button', { class: 'btn primary dis-grande', testid: 'pv-genera', disabled: (!m || revPv.nMancanti) ? true : null, 'aria-describedby': 'pv-cm-box', onclick: function () { pvGenera(); } }, [icona('taglio', 24), tel ? 'Vedi il disegno' : 'Genera']),
     h('button', { class: 'btn dis-grande', testid: 'pv-esempio', onclick: pvEsempio, text: 'Esempio' }),
     (!tel && pv.daTel && pv.fatto && !pv.daTelFatto) ? h('button', { class: 'btn dis-grande', testid: 'pv-segna-fatto', text: 'Segna come fatto', onclick: function () { var r = S.pezziTel.filter(function (x) { return x.id === pv.daTel; })[0]; if (r) pvtSegna(r, true); } }) : null
   ]));
@@ -7668,7 +7669,7 @@ function disPassoPv() {
     h('div', { class: 'pv-testa' }, [
       h('h2', { class: 'dis-titolo', id: 'dis-tpv' }, [h('span', { class: 'dis-num', 'aria-hidden': 'true' }, icona('disegno', 20)), h('span', { text: 'Pezzo veloce: piastre, asole, fori, flange e sviluppi' })]),
       h('button', { class: 'btn dis-grande', testid: 'pv-dimmi-2', text: 'Dimmi il pezzo', onclick: dimmiPezzo }),
-      tel ? null : h('button', { class: 'btn dis-grande', testid: 'pv-chiudi', 'aria-expanded': 'true', text: 'Chiudi', onclick: function () { pvImposta(false); } })
+      (tel || S.view === 'cad3d') ? null : h('button', { class: 'btn dis-grande', testid: 'pv-chiudi', 'aria-expanded': 'true', text: 'Chiudi', onclick: function () { pvImposta(false); } })
     ]),
     kids
   ]);
@@ -8401,7 +8402,7 @@ function plFantasmi(m, d) {
 }
 function plCalcola() {
   PL.t = null;
-  if (S.view !== 'disegni' && S.view !== 'pvtel') return;
+  if (S.view !== 'disegni' && S.view !== 'pvtel' && !pvInCad()) return;
   var pv = pvS(); if (!pv.modello) return;
   PL.rif = pv; PL.mod = pv.modello;
   var R; try { R = pvMotore(pv.modello, pvPerMotore()); pvFiletto(R); } catch (e) { return; }
@@ -8897,7 +8898,16 @@ function plBlocco() {
    più il percorso della foto nel bucket privato. Nessun file DXF nel database. Il pannello non legge la foto. */
 var PT = { foto: null, lavoroId: '', da: 'oggi', salvato: null, root: null, errFoto: '', occupato: false };
 S.pezziTel = []; S.pezziTelJson = '';
-function pvDisegna() { if (S.view === 'pvtel') disegnaPvTel(); else disDisegna(); plSoon(); }
+function pvDisegna() {
+  /* dentro il CAD 2D e 3D (scheda «Tutti i pezzi», 04/12/2026) il pannello si ridisegna lì, non nella pagina Disegni */
+  if (S.view === 'cad3d' && DS.cadHost && DS.cadHost.isConnected) { var y = window.scrollY; DS.cadHost.replaceChildren(disPassoPv()); window.scrollTo(0, y); plSoon(); return; }
+  if (S.view === 'pvtel') disegnaPvTel(); else disDisegna(); plSoon();
+}
+function cadMontaRapidi(host) {
+  var pv = pvS(); pv.aperto = true; DS.cadHost = host;
+  host.replaceChildren(disPassoPv()); disCaricaThree(); plSoon();
+}
+function pvInCad() { return S.view === 'cad3d' && DS.cadHost && DS.cadHost.isConnected; }
 function pvTel() { return S.view === 'pvtel'; }
 
 function apriPvTel(o) {
@@ -11678,7 +11688,7 @@ async function cadApriFile(file) {
   }
   showError('Questo file non lo so aprire: scegli un DXF o una foto.');
 }
-if (window.CAD3D) CAD3D.init({ h: h, go: go, dimmi: dimmiPezzo, apriFile: cadApriFile, getSb: function () { return sb; }, showSaved: showSaved, showError: showError, temaEffettivo: temaEffettivo,
+if (window.CAD3D) CAD3D.init({ h: h, go: go, dimmi: dimmiPezzo, apriFile: cadApriFile, montaRapidi: cadMontaRapidi, getSb: function () { return sb; }, showSaved: showSaved, showError: showError, temaEffettivo: temaEffettivo,
   getT: function () { return DS.T; }, threeErr: function () { return DS.threeErr; }, caricaThree: disCaricaThree,
   v3Crea: v3Crea, v3Subito: v3Subito, v3Disegna: v3Disegna, v3Svuota: v3Svuota, v3Materiali: v3Materiali, v3Adatta: v3Adatta, v3Misura: v3Misura,
   gruppoDaSolido: disGruppoDaSolido, disSvg: disSvg, solidoDaModello: cadSolido, disScarica: disScarica });

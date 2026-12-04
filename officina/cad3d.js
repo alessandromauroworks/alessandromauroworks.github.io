@@ -773,18 +773,26 @@
   function ridisegna() { if (C.root && C.root.isConnected) riempi(C.root); }
   function riempi(root) {
     var y = window.scrollY, attivo = document.activeElement && root.contains(document.activeElement) ? document.activeElement.getAttribute('data-testid') : null;
-    root.replaceChildren(testa(), C.scheda === 'revisione' ? vistaRevisione() : C.scheda === 'archivio' ? vistaArchivio() : corpo());
+    root.replaceChildren(testa(), C.scheda === 'revisione' ? vistaRevisione() : C.scheda === 'archivio' ? vistaArchivio() : C.scheda === 'rapidi' ? vistaRapidi() : corpo());
     if (attivo) { var el = root.querySelector('[data-testid="' + attivo + '"]'); if (el && el.focus) el.focus(); }
     if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
     if (C.v && C.v.ren) { D.v3Misura(C.v); D.v3Subito(C.v); }
   }
+  /* «Tutti i pezzi» (04/12/2026): lo stesso disegno rapido (piastre con fori, asole e quadri, dischi, flange, staffe, strisce,
+     fazzoletti, griglie, rettangoli, coni, tubi, tramogge) dentro il CAD, con 2D e 3D in diretta. Un solo motore, niente doppioni. */
+  function vistaRapidi() {
+    var host = h('div', { class: 'c3-rapidi', testid: 'cad-rapidi' });
+    if (D.montaRapidi) setTimeout(function () { if (host.isConnected) D.montaRapidi(host); }, 0);
+    else host.append(h('p', { class: 'c3-aiuto', text: 'Il disegno rapido non è disponibile.' }));
+    return host;
+  }
   function testa() {
-    var schede = [['modella', 'Modellazione'], ['revisione', 'Revisione'], ['archivio', 'Archivio']];
+    var schede = [['modella', 'Modellazione'], ['rapidi', 'Tutti i pezzi'], ['revisione', 'Revisione'], ['archivio', 'Archivio']];
     return h('div', { class: 'c3-testa' }, [
       h('div', { class: 'c3-schede', role: 'tablist', 'aria-label': 'Sezioni del CAD' }, schede.map(function (s) {
         return h('button', { class: 'c3-scheda', role: 'tab', testid: 'cad-scheda-' + s[0], 'aria-selected': C.scheda === s[0] ? 'true' : 'false', text: s[1], onclick: function () { C.scheda = s[0]; if (s[0] === 'archivio') caricaArchivio(); ridisegna(); } });
       })),
-      h('div', { class: 'c3-azioni' }, [
+      C.scheda === 'rapidi' ? null : h('div', { class: 'c3-azioni' }, [
         h('button', { class: 'btn c3-btn', testid: 'cad-esempio', onclick: function () { caricaEsempio(); C.scheda = 'modella'; genera(); ridisegna(); } }, [svgIco('M4 5h16v14H4zM8 9h8M8 13h5', 22), 'Esempio: Vassoio inox']),
         h('button', { class: 'btn c3-btn', testid: 'cad-nuovo', onclick: function () { if (FAM[C.fam]) C.dati[C.fam] = C.fam === 'piastra' ? datiPiastraIniziali() : {}; C.gen = null; C.salvataggio = ''; C.fileMsg = ''; ridisegna(); } }, [svgIco('M12 5v14M5 12h14', 22), 'Nuovo pezzo'])
       ])
@@ -1052,6 +1060,7 @@
     return h('section', { class: 'dk-card c3-card c3-rev', testid: 'cad-non-coperta' }, [
       h('div', { class: 'c3-rev-t' }, [h('h2', { text: 'Revisore del disegno' }), h('span', { class: 'c3-esito ko', testid: 'cad-esito', 'data-esito': 'non_coperta', text: 'Non coperta' })]),
       h('p', { class: 'c3-nonc-t', text: 'Questa forma non è ancora coperta.' }),
+      h('button', { class: 'btn primary c3-btn', testid: 'cad-vai-rapidi', onclick: function () { C.scheda = 'rapidi'; ridisegna(); } }, 'Vedi tutti i pezzi (asole, strisce, fazzoletti, griglie, rettangoli…)'),
       h('p', { text: 'Il pannello costruisce il 3D solo dalle famiglie che conosce, con le quote: non inventa una forma che non sa fare.' }),
       h('p', { class: 'c3-gt', text: 'Famiglie che sa fare' }),
       h('ul', { class: 'c3-motivi' }, FAMIGLIE.map(function (f) { return h('li', { text: f.nome + ' — ' + f.riga }); })),
