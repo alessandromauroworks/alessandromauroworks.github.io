@@ -1602,6 +1602,46 @@ body.foglio-aperto .nonchiaro-bt,html.tastiera .nonchiaro-bt{display:none}
 .c3-fam{display:flex;flex-wrap:wrap;gap:2px;padding:2px 2px 8px;border-bottom:1px solid var(--sep);scrollbar-width:thin}
 .c3-fam-b{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:60px;padding:6px 6px;border:0;border-radius:10px;background:transparent;color:var(--text);font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
 .c3-fam-b:hover{background:var(--primary-soft)}
+/* Disegno 2D tipo AutoCAD (cad2d.js, 04/12/2026) */
+.c2-griglia-pag{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
+.c2-area{padding:10px;display:flex;flex-direction:column;gap:8px}
+.c2-barra{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.c2-st{display:flex;align-items:center;gap:6px;min-height:44px;padding:6px 10px;border:0;border-radius:10px;background:transparent;color:var(--text);font:600 14px var(--font);cursor:pointer}
+.c2-st:hover{background:var(--primary-soft)}
+.c2-st[aria-pressed="true"]{background:var(--primary-soft);box-shadow:inset 0 0 0 1.5px var(--primary)}
+.c2-ico path{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.c2-sep{width:1px;align-self:stretch;background:var(--sep);margin:0 4px}
+.c2-b{min-height:44px;font-size:14px;padding:6px 12px}
+.c2-aiuti{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.c2-aiuti .c2-b.btn{min-height:36px;font-size:14px;padding:4px 12px}
+.c2-aiuti .c2-b[aria-pressed="true"]{background:var(--primary-soft);box-shadow:inset 0 0 0 1.5px var(--primary)}
+.c2-aiuti .c2-passo{width:auto;min-width:96px;min-height:36px;font-size:14px;padding:4px 30px 4px 10px}
+.c2-conta{margin-left:auto;color:var(--muted);font-size:14px}
+.c2-svg{width:100%;height:clamp(300px,calc(100vh - 430px),720px);border-radius:12px;background:var(--field);border:1px solid var(--sep);touch-action:none;cursor:crosshair;display:block}
+.c2-svg:focus{outline:2px solid var(--primary);outline-offset:2px}
+.c2-griglia{stroke:var(--sep);stroke-width:1;opacity:.55;fill:none}
+.c2-assi{stroke:var(--muted);stroke-width:1;opacity:.5;fill:none}
+.c2-ent{fill:none;stroke:var(--text);stroke-width:1.8;vector-effect:non-scaling-stroke}
+.c2-ent.sel{stroke:var(--quota,#1f6feb);stroke-width:2.6}
+.c2-prova{fill:none;stroke:var(--quota,#1f6feb);stroke-width:1.4;stroke-dasharray:6 4}
+.c2-punto{fill:var(--quota,#1f6feb)}
+.c2-buco{fill:none;stroke:#d70015;stroke-width:2.4}
+.c2-aggancio{fill:none;stroke:#1a7f37;stroke-width:2}
+.c2-aggancio-t,.c2-dinamico,.c2-misura{font:600 13px var(--font);fill:var(--text);paint-order:stroke;stroke:var(--field);stroke-width:4px}
+.c2-aggancio-t{fill:#1a7f37}
+.c2-misura{fill:var(--quota,#1f6feb)}
+.c2-riga{display:flex;align-items:center;gap:8px}
+.c2-cmd-l{font-weight:700;font-size:14px}
+.c2-cmd{flex:1;min-height:44px;font:15px ui-monospace,Menlo,Consolas,monospace}
+.c2-msg{margin:0;font-size:15px;color:var(--muted)}
+.c2-msg.err{color:#d70015;font-weight:600}
+.c2-lato{padding:14px;display:flex;flex-direction:column;gap:10px}
+.c2-campo{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.c2-stato{border-radius:10px;padding:10px 12px;background:rgba(215,0,21,.07);font-size:15px}
+.c2-stato.ok{background:rgba(26,127,55,.09)}
+.c2-stato p{margin:2px 0}
+.c2-nota{font-size:14px;color:var(--muted);margin:0}
+@media (max-width:1100px){.c2-griglia-pag{grid-template-columns:1fr}}
 .c3-rapidi-barra{padding:6px 10px 4px;margin:0}
 .c3-rapidi-t{margin:6px 4px 0;font-size:14px;font-weight:600;color:var(--muted)}
 .c3-fam-rapidi{border-bottom:0;padding-bottom:4px;flex-wrap:wrap}
@@ -1917,6 +1957,7 @@ select.sc-nativo,input.sc-nativo{position:absolute !important;width:1px !importa
 <script src="comando.js"></script><!-- COMANDO RAPIDO: «Dimmi il pezzo» -->
 <script src="lettura.js"></script><!-- LEGGI IL DISEGNO: foto → pezzi da confermare (Edge Function officina-leggi-disegno) -->
 <script src="preventivi.js"></script><!-- PREVENTIVI: motore di calcolo e pagina «Preventivi» -->
+<script src="cad2d.js"></script><!-- Disegno 2D tipo AutoCAD dentro il CAD (04/12/2026) -->
 <script src="cad3d.js"></script><!-- CAD 3D: «Dal foglio al 3D» (famiglie, revisore, visualizzatore, archivio) -->
 <script>
 (function () {
@@ -11726,6 +11767,7 @@ async function cadApriFile(file) {
   }
   showError('Questo file non lo so aprire: scegli un DXF o una foto.');
 }
+if (window.CAD2D) CAD2D.init({ DIS: DIS, scarica: disScarica, apriFile: cadApriFile, peso: pesoTeoricoKg, showSaved: showSaved, showError: showError });
 if (window.CAD3D) CAD3D.init({ h: h, go: go, dimmi: dimmiPezzo, apriFile: cadApriFile, montaRapidi: cadMontaRapidi, modelliRapidi: function () { return PV_MODELLI.filter(function (x) { return !x.nascosto; }); }, iconaRapido: function (id) { return pvIcona(id); }, getSb: function () { return sb; }, showSaved: showSaved, showError: showError, temaEffettivo: temaEffettivo,
   getT: function () { return DS.T; }, threeErr: function () { return DS.threeErr; }, caricaThree: disCaricaThree,
   v3Crea: v3Crea, v3Subito: v3Subito, v3Disegna: v3Disegna, v3Svuota: v3Svuota, v3Materiali: v3Materiali, v3Adatta: v3Adatta, v3Misura: v3Misura,

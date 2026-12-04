@@ -6,13 +6,13 @@
    REGOLA DI SICUREZZA: niente di Supabase, nessuna foto, nessun file dei clienti e nessuna richiesta con Authorization
    passa mai dalla cache: tutto il resto va dritto alla rete.
    A ogni rilascio cambia VERSIONE: il nome della cache cambia e le cache vecchie si cancellano in «activate». */
-var VERSIONE = '2026-12-04.09';
+var VERSIONE = '2026-12-04.10';
 var PREFISSO = 'officina-involucro-';
 var CACHE = PREFISSO + VERSIONE;
 var BASE = self.registration.scope;
 var INDEX = new URL('./index.html', BASE).href;
 /* le due librerie ora sono copie locali (cartella librerie/): stanno nell'involucro come tutto il resto, niente più internet */
-var INVOLUCRO = [INDEX, new URL('./lettore-dxf.js', BASE).href, new URL('./controlli.js', BASE).href, new URL('./pezzi.js', BASE).href, new URL('./comando.js', BASE).href, new URL('./lettura.js', BASE).href, new URL('./preventivi.js', BASE).href, new URL('./cad3d.js', BASE).href, new URL('./manifest.webmanifest', BASE).href, new URL('./icone/officina-192.png', BASE).href, new URL('./icone/officina-512.png', BASE).href, new URL('./img/home-laser.png', BASE).href,
+var INVOLUCRO = [INDEX, new URL('./lettore-dxf.js', BASE).href, new URL('./controlli.js', BASE).href, new URL('./pezzi.js', BASE).href, new URL('./comando.js', BASE).href, new URL('./lettura.js', BASE).href, new URL('./preventivi.js', BASE).href, new URL('./cad3d.js', BASE).href, new URL('./cad2d.js', BASE).href, new URL('./manifest.webmanifest', BASE).href, new URL('./icone/officina-192.png', BASE).href, new URL('./icone/officina-512.png', BASE).href, new URL('./img/home-laser.png', BASE).href,
   new URL('./librerie/supabase-js-2.45.4.umd.js', BASE).href, new URL('./librerie/three-0.160.0.module.min.js', BASE).href];
 var DB = 'officina-condiviso', STORE = 'condivisi';
 

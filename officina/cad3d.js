@@ -773,13 +773,20 @@
   function ridisegna() { if (C.root && C.root.isConnected) riempi(C.root); }
   function riempi(root) {
     var y = window.scrollY, attivo = document.activeElement && root.contains(document.activeElement) ? document.activeElement.getAttribute('data-testid') : null;
-    root.replaceChildren(testa(), C.scheda === 'revisione' ? vistaRevisione() : C.scheda === 'archivio' ? vistaArchivio() : C.scheda === 'rapidi' ? vistaRapidi() : corpo());
+    root.replaceChildren(testa(), C.scheda === 'revisione' ? vistaRevisione() : C.scheda === 'archivio' ? vistaArchivio() : C.scheda === 'rapidi' ? vistaRapidi() : C.scheda === 'disegno2d' ? vista2D() : corpo());
     if (attivo) { var el = root.querySelector('[data-testid="' + attivo + '"]'); if (el && el.focus) el.focus(); }
     if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
     if (C.v && C.v.ren) { D.v3Misura(C.v); D.v3Subito(C.v); }
   }
   /* «Tutti i pezzi» (04/12/2026): lo stesso disegno rapido (piastre con fori, asole e quadri, dischi, flange, staffe, strisce,
      fazzoletti, griglie, rettangoli, coni, tubi, tramogge) dentro il CAD, con 2D e 3D in diretta. Un solo motore, niente doppioni. */
+  /* Disegno 2D tipo AutoCAD (cad2d.js, 04/12/2026) */
+  function vista2D() {
+    var host = h('div', { class: 'c3-2d', testid: 'cad-2d' });
+    if (window.CAD2D) setTimeout(function () { if (host.isConnected) window.CAD2D.monta(host); }, 0);
+    else host.append(h('p', { class: 'c3-aiuto', text: 'Il disegno 2D non si è caricato: ricarica la pagina.' }));
+    return host;
+  }
   function vistaRapidi() {
     var host = h('div', { class: 'c3-rapidi', testid: 'cad-rapidi' });
     if (D.montaRapidi) setTimeout(function () { if (host.isConnected) { D.montaRapidi(host, C.rapido || null); C.rapido = null; } }, 0);
@@ -787,12 +794,12 @@
     return host;
   }
   function testa() {
-    var schede = [['modella', 'Modellazione'], ['rapidi', 'Tutti i pezzi'], ['revisione', 'Revisione'], ['archivio', 'Archivio']];
+    var schede = [['modella', 'Modellazione'], ['rapidi', 'Tutti i pezzi'], ['disegno2d', 'Disegno 2D'], ['revisione', 'Revisione'], ['archivio', 'Archivio']];
     return h('div', { class: 'c3-testa' }, [
       h('div', { class: 'c3-schede', role: 'tablist', 'aria-label': 'Sezioni del CAD' }, schede.map(function (s) {
         return h('button', { class: 'c3-scheda', role: 'tab', testid: 'cad-scheda-' + s[0], 'aria-selected': C.scheda === s[0] ? 'true' : 'false', text: s[1], onclick: function () { C.scheda = s[0]; if (s[0] === 'archivio') caricaArchivio(); ridisegna(); } });
       })),
-      C.scheda === 'rapidi' ? null : h('div', { class: 'c3-azioni' }, [
+      (C.scheda === 'rapidi' || C.scheda === 'disegno2d') ? null : h('div', { class: 'c3-azioni' }, [
         h('button', { class: 'btn c3-btn', testid: 'cad-esempio', onclick: function () { caricaEsempio(); C.scheda = 'modella'; genera(); ridisegna(); } }, [svgIco('M4 5h16v14H4zM8 9h8M8 13h5', 22), 'Esempio: Vassoio inox']),
         h('button', { class: 'btn c3-btn', testid: 'cad-nuovo', onclick: function () { if (FAM[C.fam]) C.dati[C.fam] = C.fam === 'piastra' ? datiPiastraIniziali() : {}; C.gen = null; C.salvataggio = ''; C.fileMsg = ''; ridisegna(); } }, [svgIco('M12 5v14M5 12h14', 22), 'Nuovo pezzo'])
       ])
