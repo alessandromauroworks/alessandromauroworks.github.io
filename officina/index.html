@@ -5118,7 +5118,7 @@ function viewArrivi() {
   if (!desk) out.push(h('h1', { text: 'Arrivi' }));
   out.push(h('p', { class: 'muted', style: 'margin:0 0 12px', text: 'Telefonate, note e quello che condividi da WhatsApp. Da qui crei un lavoro o lo aggiungi a uno che c\'è già.' }));
   out.push(h('div', { class: 'dk-rapidi', role: 'group', 'aria-label': 'Arrivi' }, [
-    h('button', { class: 'btn primary', text: '📞 Nota veloce', testid: 'arrivi-nota-veloce', onclick: function () { go('nota'); } }),
+    MQ.matches ? null : h('button', { class: 'btn primary', text: '📞 Nota veloce', testid: 'arrivi-nota-veloce', onclick: function () { go('nota'); } }),   /* sul PC c'è già nella barra a sinistra (04/12/2026) */
     h('button', { class: 'btn', text: 'Tutti', testid: 'arrivi-filtro-tutti', 'aria-pressed': S.filtroArrivi === 'tutti' ? 'true' : 'false', onclick: function () { S.filtroArrivi = 'tutti'; render(); } }),
     h('button', { class: 'btn', text: 'Da vedere (' + nn + ')', testid: 'arrivi-filtro-nuovi', 'aria-pressed': S.filtroArrivi === 'nuovi' ? 'true' : 'false', onclick: function () { S.filtroArrivi = 'nuovi'; render(); } }),
     nn ? h('button', { class: 'btn', text: 'Segna tutti come visti', testid: 'arrivi-tutti-visti', onclick: segnaTuttiVisti }) : null,
