@@ -456,6 +456,9 @@ var CSS = [
   '.pv-ok{background:var(--ok-bg);color:var(--ok);border-radius:12px;padding:10px 12px;font-weight:600;margin:0 0 10px}',
   '.pv-calcolo{background:var(--primary-soft);border-radius:12px;padding:10px 12px;margin:6px 0 0;font-size:16px}',
   '.pv-calcolo p{margin:0 0 3px}',
+  '.pv-riga-lista.sel{justify-content:flex-start}.pv-riga-lista.sel.on{border-color:var(--danger,#c0392b);box-shadow:inset 0 0 0 1px var(--danger,#c0392b)}' +
+  '.pv-spunta{flex:0 0 28px;width:28px;height:28px;border-radius:8px;border:2px solid var(--line,#c9ced8);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}' +
+  '.pv-riga-lista.sel.on .pv-spunta{background:var(--danger,#c0392b);border-color:var(--danger,#c0392b);color:#fff}.pv-elim-lista{margin:0 0 10px;padding-left:20px}.pv-selbar{flex-wrap:wrap}' +
   '.pv-riga-lista{display:flex;gap:10px;align-items:center;justify-content:space-between;width:100%;text-align:left;min-height:64px;padding:10px 14px;margin:0 0 8px;border:1px solid var(--line);border-radius:14px;background:var(--field);color:var(--text);cursor:pointer;font-size:17px}',
   '.pv-riga-lista b{font-size:18px}',
   '.pv-badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:15px;font-weight:700;background:var(--primary-soft);color:var(--primary-text)}',
@@ -751,7 +754,16 @@ function disLista() {
       })))
     ]));
   }
-  k.push(h('div', { class: 'pv-azioni', style: 'margin:0 0 14px' }, [btn('+ Nuovo preventivo', function () { nuovoPrev(); }, 'primary', 'prev-nuovo')]));
+  /* 04/12/2026: togliere comodamente i preventivi vecchi o di prova, più di uno alla volta */
+  if (P.sel) {
+    var nSel = P.sel.size;
+    k.push(h('div', { class: 'pv-azioni pv-selbar', style: 'margin:0 0 14px', testid: 'prev-selbar' }, [
+      btn(nSel ? 'Elimina i selezionati (' + nSel + ')' : 'Tocca i preventivi da eliminare', function () { if (nSel) eliminaSelezionati(); }, 'danger', 'prev-elimina-sel'),
+      btn('Seleziona tutti quelli in lista', function () { visibili().forEach(function (x) { P.sel.add(x.id); }); ridisegna(); }, '', 'prev-sel-tutti'),
+      btn('Annulla', function () { P.sel = null; ridisegna(); }, '', 'prev-sel-annulla')
+    ]));
+  } else k.push(h('div', { class: 'pv-azioni', style: 'margin:0 0 14px' }, [btn('+ Nuovo preventivo', function () { nuovoPrev(); }, 'primary', 'prev-nuovo'),
+    (P.lista || []).length ? btn('Seleziona per eliminare', function () { P.sel = new Set(); ridisegna(); }, '', 'prev-seleziona') : null]));
   if (P.listaErr) k.push(h('p', { class: 'pv-manca', text: P.listaErr }));
   var lista = P.lista || [];
   var filtri = [['tutti', 'Tutti']].concat(STATI);
@@ -761,11 +773,7 @@ function disLista() {
   var ricerca = h('input', { type: 'search', maxlength: '80', placeholder: 'Cerca per cliente, oggetto o numero', 'aria-label': 'Cerca un preventivo', value: P.cerca, testid: 'prev-cerca' });
   var boxLista = h('div', { testid: 'prev-elenco' });
   function disegnaElenco() {
-    var q = P.cerca.trim().toLowerCase();
-    var v = (P.lista || []).filter(function (x) {
-      if (P.filtro !== 'tutti' && x.stato !== P.filtro) return false;
-      return !q || (String(x.cliente_nome || '') + ' ' + String(x.titolo || '') + ' ' + x.numero).toLowerCase().indexOf(q) !== -1;
-    });
+    var v = visibili();
     boxLista.replaceChildren.apply(boxLista, v.length ? v.map(rigaElenco) : [h('p', { class: 'pv-aiuto', text: P.lista === null ? 'Un attimo…' : (lista.length ? 'Nessun preventivo con questo filtro.' : 'Non hai ancora nessun preventivo. Premi «+ Nuovo preventivo».') })]);
   }
   ricerca.addEventListener('input', function () { P.cerca = ricerca.value; disegnaElenco(); });
@@ -775,7 +783,40 @@ function disLista() {
   k.push(storicoCard());
   return k;
 }
+function visibili() {
+  var q = String(P.cerca || '').trim().toLowerCase();
+  return (P.lista || []).filter(function (x) {
+    if (P.filtro !== 'tutti' && x.stato !== P.filtro) return false;
+    return !q || (String(x.cliente_nome || '') + ' ' + String(x.titolo || '') + ' ' + x.numero).toLowerCase().indexOf(q) !== -1;
+  });
+}
+async function eliminaSelezionati() {
+  var ids = Array.from(P.sel || []), scelti = (P.lista || []).filter(function (x) { return ids.indexOf(x.id) !== -1; });
+  if (!scelti.length) return;
+  var nomi = scelti.slice(0, 8).map(function (x) { return x.numero + (x.cliente_nome ? ' · ' + x.cliente_nome : ''); });
+  if (scelti.length > 8) nomi.push('… e altri ' + (scelti.length - 8));
+  var acc = scelti.filter(function (x) { return x.stato === 'accettato'; }).length;
+  var si = await C.conferma({ titolo: scelti.length === 1 ? 'Eliminare 1 preventivo?' : 'Eliminare ' + scelti.length + ' preventivi?',
+    corpo: h('div', null, [h('ul', { class: 'pv-elim-lista', testid: 'prev-elimina-elenco' }, nomi.map(function (t) { return h('li', { text: t }); })),
+      acc ? h('p', { class: 'pv-manca', testid: 'prev-elimina-accettati', text: acc === 1 ? 'Attenzione: 1 di questi è accettato. Il lavoro già creato resta.' : 'Attenzione: ' + acc + ' di questi sono accettati. I lavori già creati restano.' }) : null,
+      h('p', { text: 'Si cancellano per sempre, insieme ai loro consuntivi.' })]),
+    no: 'No, torna indietro', si: scelti.length === 1 ? 'Sì, elimina' : 'Sì, elimina tutti e ' + scelti.length, attenzione: true });
+  if (!si) return;
+  try {
+    var r = await sb().from('officina_preventivi').delete().in('id', scelti.map(function (x) { return x.id; }));
+    if (r.error) throw r.error;
+    P.sel = null; P.lista = null;
+    C.showSaved(scelti.length === 1 ? 'Preventivo eliminato' : scelti.length + ' preventivi eliminati'); ridisegna(); window.scrollTo(0, 0);
+  } catch (e) { C.showError('Non riesco a eliminarli. ' + C.errText(e)); }
+}
 function rigaElenco(x) {
+  if (P.sel) {
+    var dentro = P.sel.has(x.id);
+    return h('button', { class: 'pv-riga-lista sel' + (dentro ? ' on' : ''), testid: 'prev-riga-' + x.numero, role: 'checkbox', 'aria-checked': dentro ? 'true' : 'false', onclick: function () { if (P.sel.has(x.id)) P.sel.delete(x.id); else P.sel.add(x.id); ridisegna(); } }, [
+      h('span', { class: 'pv-spunta', 'aria-hidden': 'true', text: dentro ? '✓' : '' }),
+      h('span', { style: 'flex:1' }, [h('b', { text: x.numero }), ' · ' + (x.cliente_nome || 'Senza cliente'), h('br'), h('span', { class: 'pv-sub', text: (x.titolo || 'Senza oggetto') + ' · ' + M.dataIt(x.data) + ' · ' + nomeStato(x.stato) })])
+    ]);
+  }
   var con = x.con_iva === 'true', imp = con ? x.totale_cent : x.imponibile_cent;
   var cl = x.stato === 'accettato' ? ' acc' : x.stato === 'rifiutato' ? ' rif' : '';
   return h('button', { class: 'pv-riga-lista', testid: 'prev-riga-' + x.numero, onclick: function () { apriPrev(x.id); } }, [

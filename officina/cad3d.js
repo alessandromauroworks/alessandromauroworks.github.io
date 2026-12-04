@@ -896,7 +896,13 @@
         if ((k.id === 'rA' || k.id === 'rS') && d.spigoli !== 'si') return;
         gruppi.push(campo(f, k, d, !!mancaId[k.id]));
       });
-      corpoS = h('div', { class: 'c3-campi', testid: 'cad-misure' }, [h('p', { class: 'c3-fam-t' }, [svgIco(f.ico, 24), h('strong', { text: f.nome })]), h('p', { class: 'c3-aiuto c3-fam-r', text: f.riga })].concat(gruppi));
+      /* 04/12/2026: svuotare i campi con un tocco (le misure di esempio, o un pezzo finito, per ripartire da zero) */
+      var eEsempio = f.id === 'vassoio' && JSON.stringify(d) === JSON.stringify(ESEMPIO);
+      var svuota = function () { C.dati[f.id] = f.id === 'piastra' ? datiPiastraIniziali() : {}; C.gen = null; C.salvataggio = ''; C.fileMsg = ''; ridisegna(); D.showSaved && D.showSaved('Campi svuotati: scrivi le tue misure'); };
+      var barraSv = eEsempio
+        ? h('div', { class: 'c3-esempio', testid: 'cad-esempio-nota' }, [h('p', { text: 'Sono le misure di esempio.' }), h('button', { class: 'btn c3-btn', testid: 'cad-svuota', onclick: svuota }, 'Svuota e scrivi le tue')])
+        : h('div', { class: 'c3-svuota-riga' }, [h('button', { class: 'btn piccolo', testid: 'cad-svuota', onclick: svuota }, 'Svuota i campi')]);
+      corpoS = h('div', { class: 'c3-campi', testid: 'cad-misure' }, [h('p', { class: 'c3-fam-t' }, [svgIco(f.ico, 24), h('strong', { text: f.nome })]), h('p', { class: 'c3-aiuto c3-fam-r', text: f.riga }), barraSv].concat(gruppi));
     }
     return h('section', { class: 'dk-card c3-card', 'aria-label': 'Misure e struttura' }, [
       h('div', { class: 'c3-tabs2', role: 'tablist' }, [['misure', 'Misure che servono'], ['struttura', 'Struttura']].map(function (t) {
