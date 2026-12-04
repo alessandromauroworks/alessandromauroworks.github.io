@@ -1006,7 +1006,7 @@
   }
   function schedaProprieta() {
     var f = FAM[C.fam], R = revCorrente(), c = R.c, G = aggiornato() ? C.gen : null, massa = null;
-    if (G) { try { var mm3 = f.massa(G.c); var dens = (DIS.SV_DENSITA || {})[G.c.v.materiale]; if (mm3 > 0 && dens) massa = mm3 * dens / 1e6; } catch (e) {} }
+    if (G) { try { var mm3 = G.A && DIS.areaNetta ? DIS.areaNetta(G.A) * G.c.s : 0; if (!(mm3 > 0)) mm3 = f.massa(G.c);   /* area esatta del pezzo piano, fori tolti (04/12/2026) */ var dens = (DIS.SV_DENSITA || {})[G.c.v.materiale]; if (mm3 > 0 && typeof window.pesoTeoricoKg === 'function' && G.c.s > 0) massa = window.pesoTeoricoKg(mm3 / G.c.s, G.c.s, G.c.v.materiale); else if (mm3 > 0 && dens) massa = mm3 * dens / 1e6; } catch (e) {} }
     function riga(et, val, tid) { return h('div', { class: 'c3-pr' }, [h('span', { text: et }), h('strong', { testid: tid || null, text: val })]); }
     return h('section', { class: 'dk-card c3-card', testid: 'cad-proprieta', 'aria-label': 'Proprietà' }, [
       h('h2', { class: 'c3-h2' }, [svgIco('M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM12 12l8-4.5M12 12v9M12 12L4 7.5', 24), 'Proprietà']),

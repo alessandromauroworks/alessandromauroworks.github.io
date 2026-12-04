@@ -623,6 +623,28 @@ function inverti(bs) {
     return { t: 'C', c: e.c, r: e.r, cw: !e.cw };
   });
 }
+/* area ESATTA di un contorno fatto di linee e archi (teorema di Green: niente approssimazione dei bordi curvi).
+   Serve per il peso (04/12/2026). Se per qualsiasi motivo non torna con l'area a segmenti, si usa quella. */
+function areaEsatta(bs) {
+  var a2 = 0;
+  bs.forEach(function (e) {
+    if (e.t === 'L') { a2 += e.a[0] * e.b[1] - e.b[0] * e.a[1]; return; }
+    if (e.t === 'C') { a2 += (e.cw ? -2 : 2) * Math.PI * e.r * e.r; return; }
+    var t0 = Math.atan2(e.p0[1] - e.c[1], e.p0[0] - e.c[0]), t1 = Math.atan2(e.p1[1] - e.c[1], e.p1[0] - e.c[0]);
+    var sw = t1 - t0; if (e.ccw) { while (sw <= 1e-12) sw += 2 * Math.PI; } else { while (sw >= -1e-12) sw -= 2 * Math.PI; }
+    var t1b = t0 + sw, r = e.r;
+    a2 += e.c[0] * r * (Math.sin(t1b) - Math.sin(t0)) - e.c[1] * r * (Math.cos(t1b) - Math.cos(t0)) + r * r * sw;
+  });
+  return Math.abs(a2 / 2);
+}
+/* area netta del disegno piano (mm²): contorni esterni meno fori, asole e fori sagomati */
+function areaNetta(A) {
+  if (!A || !A.pezzi) return 0;
+  return A.pezzi.reduce(function (s, p) {
+    var uno = function (c) { var ap = Math.abs(c.area), ae; try { ae = areaEsatta(c.bs); } catch (e) { ae = NaN; } return isFinite(ae) && ap > 0 && Math.abs(ae - ap) / ap < 0.02 ? ae : ap; };
+    return s + uno(p.esterno) - p.fori.reduce(function (t, f) { return t + uno(f); }, 0);
+  }, 0);
+}
 function puntiBordi(bs, passo) {
   var out = [];
   bs.forEach(function (e) {
@@ -2760,7 +2782,7 @@ function verificaDxf(testo, atteso, tol) {
 }
 
 return {
-  decodifica: decodifica, analizza: analizza, controlli: controlli, dxfLaser: dxfLaser, dxfQuotato: dxfQuotato, pianoPezzi: pianoPezzi, dxfLaserFoglio: dxfLaserFoglio, verificaDxfPiu: verificaDxfPiu, pianoMisto: pianoMisto, lamieraMinima: lamieraMinima, dxfRettangoliFoglio: dxfRettangoliFoglio, verificaDxfMisto: verificaDxfMisto,
+  decodifica: decodifica, analizza: analizza, controlli: controlli, dxfLaser: dxfLaser, dxfQuotato: dxfQuotato, pianoPezzi: pianoPezzi, dxfLaserFoglio: dxfLaserFoglio, verificaDxfPiu: verificaDxfPiu, pianoMisto: pianoMisto, lamieraMinima: lamieraMinima, areaNetta: areaNetta, areaEsatta: areaEsatta, dxfRettangoliFoglio: dxfRettangoliFoglio, verificaDxfMisto: verificaDxfMisto,
   quote: quote, solido: solido, step: step, iges: iges, ScrittoreDxf: ScrittoreDxf, volumePrisma: volumePrisma, puntiBordi: puntiBordi, bordiTaglio: bordiTaglio,
   letturaTesti: letturaTesti, leggiDati: leggiDati, leggi: leggi, analizzaLettura: analizzaLettura, fattoreSuggerito: fattoreSuggerito, LIMITE_PRIM: LIMITE_PRIM, lettMat: lettMat, lettSp: lettSp, lettPz: lettPz, pezzoVeloce: pezzoVeloce, verificaDxf: verificaDxf, attesoDaAnalisi: attesoDaAnalisi, sviluppo: svSviluppo, svMaglia: svMaglia, svVolume: svVolume, svStriscia: svStriscia, svNormali: svNormali, SV_MODELLI: SV_MODELLI, SV_DENSITA: SV_DENSITA, fmt: fmt, puntiLato: puntiLato, arcoAmpiezza: arcoAmpiezza, puntoArco: puntoArco
 };

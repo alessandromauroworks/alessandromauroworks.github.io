@@ -382,6 +382,8 @@ M.datiDaAnalisi = function (A, o) {
     if (p.esterno && p.esterno.pol) { per += perimetro(p.esterno.pol); area += areaPol(p.esterno.pol); }
     (p.fori || []).forEach(function (f) { if (f.pol) { per += perimetro(f.pol); area -= areaPol(f.pol); fori++; } });
   });
+  /* area esatta (bordi curvi compresi) per il peso, se c'è il motore dei disegni */
+  try { if (window.DIS && window.DIS.areaNetta) { var an = window.DIS.areaNetta(A); if (an > 0) area = an; } } catch (e) {}
   return {
     origine: o.origine || 'dxf', nome: o.nome || 'Pezzo', L: A.L ? Math.round(A.L * 100) / 100 : null, H: A.H ? Math.round(A.H * 100) / 100 : null,
     areaNetta: area > 0 ? Math.round(area * 10) / 10 : null, metri: per > 0 ? Math.round(per) / 1000 : null,

@@ -925,6 +925,7 @@ main.wrap{padding-bottom:calc(74px + 12px + 24px + env(safe-area-inset-bottom,0p
 .pl-mancano.ha{color:var(--text);font-weight:700}
 .pl .dis-svg{display:block;width:100%;height:230px}
 .pl-ing{margin:4px 0 8px;font-size:17px}
+.pl-peso{margin:-4px 0 8px;font-size:16px}
 .dis-vivo{display:block;max-height:none}
 /* il disegno vivo ha già la sua altezza giusta in pixel: niente altezze fisse che lo rimpiccioliscono */
 :root .pl .dis-svg.dis-vivo.dis-vivo,:root .pvt .dis-svg.dis-vivo.dis-vivo,:root .dis-svg.dis-vivo.dis-vivo{height:auto !important}
@@ -1932,6 +1933,17 @@ var FASI_DEFAULT = ['disegno', 'taglio'];
 function testoFine(l) { return haFase(l, 'consegna') ? 'Consegnato' : 'Finito'; }
 /* materiali dell'officina (03/12/2026): principali, poi le lamiere decorate che si tagliano di rado. Il Corten non c'è. */
 var MATERIALI_BASE = ['Ferro', 'Inox', 'Alluminio', 'Zincato', 'Bugnata', 'Mandorlato'];
+/* peso teorico (04/12/2026): area netta ESATTA del pezzo piano (contorno meno fori, asole e fori quadri) × spessore × densità.
+   Zincato: + lo zinco (Z275, 275 g/m² sulle due facce). Correzione in Impostazioni: si regola una volta pesando un pezzo vero. */
+var K_PESO_CORR = 'officina_peso_correzione';
+function pesoCorrezione() { var n = pvNumero(lsGet(K_PESO_CORR) || ''); return n != null && isFinite(n) && Math.abs(n) <= 20 ? n : 0; }
+function pesoTeoricoKg(areaMm2, sp, materiale) {
+  var dens = (DIS.SV_DENSITA || {})[materiale]; if (!(areaMm2 > 0) || !(sp > 0) || !dens) return null;
+  var kg = areaMm2 * sp * dens / 1e6;
+  if (materiale === 'Zincato') kg += areaMm2 / 1e6 * 0.275;
+  return kg * (1 + pesoCorrezione() / 100);
+}
+function fmtKg(kg) { return kg == null ? '' : (kg < 10 ? disFmt(Math.round(kg * 1000) / 1000) : disFmt(Math.round(kg * 100) / 100)) + ' kg'; }
 var K_TEMA = 'officina_tema';
 var K_VECCHI = ['officina_pin_hash', 'officina_pin_salt', 'officina_pin_errori'];
 var BUCKET = 'officina-foto';
@@ -3544,6 +3556,8 @@ function viewImpostazioni() {
     onchange: function (ev) { var x = parseFloat(String(ev.target.value).replace(',', '.')); if (!isFinite(x) || x < 0 || x > 200) { showError('Scrivi un numero da 0 a 200 (0 = angoli vivi).'); ev.target.value = String(raccordoBase()).replace('.', ','); return; } lsSet(K_RACCORDO, String(x)); showSaved('Raccordo di base: R' + String(x).replace('.', ',') + (x === 0 ? ' (angoli vivi)' : '') + '.'); } });
   var spazio = h('input', { type: 'text', id: 'imp-spazio', inputmode: 'decimal', autocomplete: 'off', class: 'pv-in corto', testid: 'imp-spazio', 'aria-label': 'Spazio tra i pezzi sul laser in millimetri', value: String(L.spazio).replace('.', ','),
     onchange: function (ev) { var x = parseFloat(String(ev.target.value).replace(',', '.')); if (!isFinite(x) || x < 10 || x > 100) { showError('Scrivi un numero da 10 a 100: sotto i 10 mm il laser rischia di tagliare un pezzo attaccato all\'altro.'); ev.target.value = String(laserImp().spazio).replace('.', ','); return; } lsSet(K_LASER_SPAZIO, String(x)); showSaved('Spazio tra i pezzi: ' + String(x).replace('.', ',') + ' mm.'); } });
+  var corr = h('input', { type: 'text', id: 'imp-peso-corr', inputmode: 'decimal', autocomplete: 'off', class: 'pv-in corto', testid: 'imp-peso-corr', 'aria-label': 'Correzione del peso in percento', value: String(pesoCorrezione()).replace('.', ','),
+    onchange: function (ev) { var t = String(ev.target.value).trim(), x = t === '' ? 0 : parseFloat(t.replace(',', '.')); if (!isFinite(x) || Math.abs(x) > 20) { showError('Scrivi un numero da -20 a +20 (per cento). 0 = nessuna correzione.'); ev.target.value = String(pesoCorrezione()).replace('.', ','); return; } lsSet(K_PESO_CORR, String(x)); showSaved(x ? 'Peso corretto del ' + (x > 0 ? '+' : '') + String(x).replace('.', ',') + '%' : 'Peso senza correzione'); } });
   var foglio = h('select', { id: 'imp-foglio', class: 'pv-in', testid: 'imp-foglio', onchange: function (ev) { lsSet(K_LASER_FOGLIO, ev.target.value); showSaved('Lamiera: ' + ev.target.value.split('x').reverse().join(' × ') + ' mm.'); } },
     LASER_FOGLI.concat(LASER_FOGLI.some(function (f) { return f[0] === L.foglio[0] && f[1] === L.foglio[1]; }) ? [] : [L.foglio]).map(function (f) { var v = f[0] + 'x' + f[1], o = h('option', { value: v, text: f[1] + ' × ' + f[0] }); if (f[0] === L.foglio[0] && f[1] === L.foglio[1]) o.selected = true; return o; }));
   return h('div', { class: 'impostazioni' }, [
@@ -3559,6 +3573,7 @@ function viewImpostazioni() {
       impCampo('Raccordo degli angoli delle piastre (mm)', '0 = angoli vivi', racc),
       impCampo('Spazio tra i pezzi sul laser (mm)', 'Minimo 10, su X e su Y, anche dal bordo', spazio),
       impCampo('Lamiera per i pezzi multipli (mm)', 'Dove si dispongono i pezzi quando ne metti più di uno', foglio),
+      impCampo('Correzione del peso (%)', 'Pesa un pezzo vero e confrontalo: se la bilancia dice il 2% in più scrivi 2. Di base 0.', corr),
       impSwitch('Avviso delle scadenze', 'Una notifica al giorno: lavori che scadono oggi o domani', notificheAccese(), 'imp-notifiche', cambiaNotifiche),
       impSwitch('Quote sul 3D', 'Le misure scritte sopra il pezzo in 3D', plQuoteOn(), 'imp-quote3d', function () { plMostraQuote(PL.v, !plQuoteOn()); render(); })
     ]),
@@ -7613,7 +7628,7 @@ function disPassoPv() {
     var libero = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', class: 'pv-in corto', testid: 'pv-sp-libero', 'aria-label': 'Altro spessore in millimetri', placeholder: 'Altro', value: pv.spStr || (pv.sp != null && SPESSORI.indexOf(pv.sp) === -1 ? pvTesto(pv.sp) : ''),
       oninput: function (ev) { pv.spStr = ev.target.value; var x = pvNumero(ev.target.value); pv.sp = x == null ? null : x; var g = ev.target.closest('.pv-campo'); if (g) { g.querySelectorAll('.dis-chip').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); }); } pvPulisciErr(ev.target, 'sp'); } });
     var mats = MATERIALI_BASE.slice(); if (pv.materiale && mats.indexOf(pv.materiale) === -1) mats.unshift(pv.materiale);
-    var sel = h('select', { class: 'dis-sel pv-sel', testid: 'pv-materiale', 'aria-label': 'Materiale', onchange: function (ev) { pv.materiale = ev.target.value; } },
+    var sel = h('select', { class: 'dis-sel pv-sel', testid: 'pv-materiale', 'aria-label': 'Materiale', onchange: function (ev) { pv.materiale = ev.target.value; plSoon(); } },
       [h('option', { value: '', text: 'Scegli il materiale' })].concat(mats.map(function (x) { var o = h('option', { value: x, text: x }); if (x === pv.materiale) o.selected = true; return o; })));
     var erSp = pv.err.sp, erNome = pv.err.nome;
     campi.push(h('div', { class: 'pv-comuni' }, [
@@ -8726,7 +8741,7 @@ async function plScarica3d() {
 }
 function plSvgVecchio(U) { var note = []; var sv = disSvg({ A: U.A, sp: U.sp, materiale: U.materiale, extra: U.extra, pieghe: U.pieghe, testid: 'pv-live-svg', grande: true, noteFuori: note }); return h('div', { class: 'pl-2d', testid: 'pv-live-2d' }, [
   sv, note.length ? h('ul', { class: 'pl-note', testid: 'pv-live-note' }, note.map(function (x) { return h('li', { text: x }); })) : null,
-  h('p', { class: 'dis-ingombro pl-ing', testid: 'pv-live-ingombro' }, [h('span', { class: 'muted', text: 'Ingombro ' }), h('strong', { text: (U.sv ? U.sv.ingombro : [U.A.L, U.A.H]).map(disFmt).join(' × ') + ' mm' })])
+  h('p', { class: 'dis-ingombro pl-ing', testid: 'pv-live-ingombro' }, [h('span', { class: 'muted', text: 'Ingombro ' }), h('strong', { text: (U.sv ? U.sv.ingombro : [U.A.L, U.A.H]).map(disFmt).join(' × ') + ' mm' })]), plPeso(U)
 ]); }
 /* un foro (o un'asola) trascinato sul disegno: si passa a «Dove voglio io» (se serve) e si cambiano X e Y di quella riga */
 function plSpostaForo(da, a) {
@@ -8808,8 +8823,22 @@ function plSvg(U) {
   return h('div', { class: 'pl-2d', testid: 'pv-live-2d' }, [
     box,
     note.length ? h('ul', { class: 'pl-note', testid: 'pv-live-note' }, note.map(function (x) { return h('li', { text: x }); })) : null,
-    h('p', { class: 'dis-ingombro pl-ing', testid: 'pv-live-ingombro' }, [h('span', { class: 'muted', text: 'Ingombro ' }), h('strong', { text: (U.sv ? U.sv.ingombro : [U.A.L, U.A.H]).map(disFmt).join(' × ') + ' mm' })])
+    h('p', { class: 'dis-ingombro pl-ing', testid: 'pv-live-ingombro' }, [h('span', { class: 'muted', text: 'Ingombro ' }), h('strong', { text: (U.sv ? U.sv.ingombro : [U.A.L, U.A.H]).map(disFmt).join(' × ') + ' mm' })]), plPeso(U)
   ]);
+}
+function plPeso(U) {
+  if (!U || !U.A) return null;
+  var n = Math.max(1, plQta()), mat = U.materiale, uno = null, tot = null;
+  if (U.provvSp) return h('p', { class: 'pl-peso muted', testid: 'pv-live-peso', text: 'Peso: scegli lo spessore.' });
+  if (!mat) return h('p', { class: 'pl-peso muted', testid: 'pv-live-peso', text: 'Peso: scegli il materiale.' });
+  if (U.misto && U.misto.lista) {
+    var RR = U.misto.raggio || 0, a = 0; U.misto.lista.forEach(function (r) { a += (r.L * r.H - (4 - Math.PI) * RR * RR) * r.n; });
+    tot = pesoTeoricoKg(a, U.sp, mat);
+  } else { uno = pesoTeoricoKg(DIS.areaNetta(U.A), U.sp, mat); tot = uno == null ? null : uno * n; }
+  if (tot == null) return null;
+  var c = pesoCorrezione(), avv = U.provvFori ? ' (senza i fori: mancano Ø e offset)' : '';
+  var tx = uno != null && n > 1 ? fmtKg(uno) + ' a pezzo · ' + fmtKg(tot) + ' in tutto (' + n + ' pezzi)' : fmtKg(tot) + (U.misto ? ' in tutto' : '');
+  return h('p', { class: 'pl-peso', testid: 'pv-live-peso', 'data-kg': String(Math.round((uno != null ? uno : tot) * 1e6) / 1e6) }, [h('span', { class: 'muted', text: 'Peso ' }), h('strong', { text: tx }), h('span', { class: 'muted', text: ' — teorico, fori tolti' + (c ? ', correzione ' + (c > 0 ? '+' : '') + disFmt(c) + '%' : '') + (/^(Bugnata|Mandorlato)$/.test(mat) ? '; il rilievo della lamiera non è contato' : '') + avv })]);
 }
 function plBlocco() {
   var tel = pvTel(), U = PL.ultimo, pv = pvS();
