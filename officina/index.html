@@ -11670,8 +11670,22 @@ function viewGuida() {
 var K_ACCESSO = 'officina_accesso_giorno', K_ATTIVITA = 'officina_ultima_attivita';
 var BL_PAUSA = 2 * 3600 * 1000, BL_AVVISO = 60 * 1000;
 var BL = { ultima: Date.now(), scritta: 0, avviso: null, occupato: false };
-function segnaAccesso() { lsSet(K_ACCESSO, isoOggi()); blAttivita(true); }
+function segnaAccesso() { lsSet(K_ACCESSO, isoOggi()); blAttivita(true); finestraSegna(); }
 function accessoDiOggi() { return lsGet(K_ACCESSO) === isoOggi(); }
+/* ---- Il codice si chiede ogni volta che si riapre la finestra (richiesta di Antonio, 04/12/2026) ----
+   Il segno «finestra aperta» sta in sessionStorage: sparisce quando si chiude la scheda, la finestra o l'app.
+   In più un «battito» ogni 5 secondi in localStorage: se Chrome riapre le schede vecchie dopo un riavvio
+   (e si ricorda anche sessionStorage), il battito è vecchio e il codice si chiede lo stesso.
+   Ricaricare la pagina mentre la si usa NON chiede il codice (segno presente e battito recente). */
+var K_FINESTRA = 'officina_finestra_aperta', K_BATTITO = 'officina_battito', FIN_BATTITO_MAX = 60 * 1000;
+function finestraSegna() { try { sessionStorage.setItem(K_FINESTRA, '1'); } catch (e) {} finestraBattito(); }
+function finestraBattito() { lsSet(K_BATTITO, String(Date.now())); }
+function finestraValida() {
+  var segno = false; try { segno = sessionStorage.getItem(K_FINESTRA) === '1'; } catch (e) {}
+  var b = Number(lsGet(K_BATTITO)); return segno && isFinite(b) && Date.now() - b < FIN_BATTITO_MAX;
+}
+setInterval(function () { if (S.screen === 'app') finestraBattito(); }, 5000);
+window.addEventListener('pagehide', function () { if (S.screen === 'app') finestraBattito(); });
 function blAttivita(forza) {
   var ora = Date.now(); BL.ultima = ora;
   if (forza || ora - BL.scritta > 5000) { BL.scritta = ora; lsSet(K_ATTIVITA, String(ora)); }
@@ -11692,7 +11706,9 @@ async function bloccaPannello(msg) {
   S.dopoCodice = ['pvtel', 'disegni', 'cartelle'].indexOf(S.view) !== -1 ? S.view : null;   /* il Pezzo veloce già scritto resta in memoria */
   S.loginMsg = msg || '';
   if (BL.avviso) { BL.avviso.remove(); BL.avviso = null; }
+  try { sessionStorage.removeItem(K_FINESTRA); } catch (e) {}
   try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+  try { Object.keys(localStorage).forEach(function (k) { if (/^sb-udubhzamghhlkxgepmmc-auth-token/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
   BL.occupato = false;
 }
 function blControlla(rientro) {
@@ -11785,7 +11801,11 @@ async function avvio() {
       if (/retryable|fetch|network|failed|timeout|abort/i.test(m) || !navigator.onLine) senzaRete = true;
     }
   } catch (e) { senzaRete = !navigator.onLine || /fetch|network|failed|timeout|abort/i.test(String(e && e.message)); }
-  if (sessione && !accessoDiOggi()) { try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {} sessione = null; S.loginMsg = ''; }
+  if (sessione && (!accessoDiOggi() || !finestraValida())) {
+    try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+    try { Object.keys(localStorage).forEach(function (k) { if (/^sb-udubhzamghhlkxgepmmc-auth-token/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
+    sessione = null; S.loginMsg = '';
+  }
   if (sessione) { blAttivita(true); entraApp(); return; }
   if (senzaRete) { S.screen = 'fatal'; render(); return; }
   S.screen = 'login'; render();
