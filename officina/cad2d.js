@@ -271,7 +271,7 @@
     if (!R.ok) { S.err = R.righe[R.righe.length - 1] || 'Il disegno non è pronto.'; disegna(); return false; }
     var nome = nomeFile() + '_LASER.dxf';
     var fatto = D.scarica ? D.scarica(nome, R.testo, 'application/dxf', D.DIS.attesoDaAnalisi(R.A)) : false;
-    S.msg = fatto !== false ? 'Scaricato ' + nome + ': controllato, pronto per il laser.' : 'Non l\'ho scaricato: il controllo non torna.';
+    S.msg = fatto !== false ? 'DXF controllato, pronto per il laser: ' + nome + '. Se si apre la finestra, scegli la cartella del cliente e premi Salva.' : 'Non l\'ho scaricato: il controllo non torna.';
     if (fatto !== false && D.showSaved) D.showSaved('DXF controllato: ' + nome);
     disegna(); return fatto !== false;
   }

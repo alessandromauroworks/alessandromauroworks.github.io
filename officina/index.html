@@ -3623,6 +3623,8 @@ function viewImpostazioni() {
       impCampo('Raccordo degli angoli delle piastre (mm)', '0 = angoli vivi', racc),
       impCampo('Spazio tra i pezzi sul laser (mm)', 'Minimo 10, su X e su Y, anche dal bordo', spazio),
       impCampo('Lamiera per i pezzi multipli (mm)', 'Dove si dispongono i pezzi quando ne metti più di uno', foglio),
+      typeof window.showSaveFilePicker === 'function' ? impCampo('Dove salvo DXF e STEP', 'Cartella Laser: si apre la finestra di Windows già lì e scegli la cartella del cliente', h('select', { id: 'imp-dove-file', class: 'pv-in', testid: 'imp-dove-file', onchange: function (ev) { lsSet(K_DOVE_FILE, ev.target.value); showSaved(ev.target.value === 'download' ? 'I file vanno nei Download' : 'I file si salvano nella cartella Laser'); } },
+        [['laser', 'Nella cartella Laser (consigliato)'], ['download', 'Nei Download, come prima']].map(function (o) { return h('option', { value: o[0], text: o[1], selected: (lsGet(K_DOVE_FILE) === 'download' ? 'download' : 'laser') === o[0] ? true : null }); }))) : null,
       impCampo('Correzione del peso (%)', 'Pesa un pezzo vero e confrontalo: se la bilancia dice il 2% in più scrivi 2. Di base 0.', corr),
       impSwitch('Avviso delle scadenze', 'Una notifica al giorno: lavori che scadono oggi o domani', notificheAccese(), 'imp-notifiche', cambiaNotifiche),
       impSwitch('Quote sul 3D', 'Le misure scritte sopra il pezzo in 3D', plQuoteOn(), 'imp-quote3d', function () { plMostraQuote(PL.v, !plQuoteOn()); render(); })
@@ -3733,6 +3735,7 @@ S.ord = { k: 'scad', d: 1 }; S.soloRitardo = false; S.rifLav = null;
 ICONE.dash = 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';
 ICONE.piega = 'M5 19l5-14 4 7 5-3';
 ICONE.clienti = 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 20c0-3.5 3.6-6 8-6s8 2.5 8 6';
+setTimeout(function () { if (disHaCartelle()) laserDirPrecarica(); }, 600);   /* la cartella Laser per la finestra «Salva» */
 try { MQ.addEventListener('change', function () { render(); }); } catch (e) { try { MQ.addListener(function () { render(); }); } catch (e2) {} }
 
 function apriLavori(o) {
@@ -6605,9 +6608,56 @@ function dxfPortone(testo, nome, atteso) {
   dxfAggiornaBox();
   return V.ok;
 }
+/* ---- Salvare DXF/STEP direttamente nella cartella del laser (04/12/2026, richiesta dopo il primo pezzo tagliato) ----
+   Sul PC, «Scarica» apre la finestra «Salva» di Windows GIÀ nella cartella Laser collegata in «Cartelle»: si sceglie la
+   cartella del cliente e si preme Salva. Se il pannello non conosce ancora la cartella Laser, la finestra ricorda da sola
+   l'ultima cartella usata (id 'officina-laser'). Regole di sempre: il disegno si controlla PRIMA; MAI sovrascrivere un
+   file che c'è già (si propone _v2); dopo si rilegge il file dal disco. In Impostazioni si può tornare ai Download. */
+var K_DOVE_FILE = 'officina_dove_file', LASER_DIR = null;
+function salvaConFinestra(nome) { return typeof window.showSaveFilePicker === 'function' && MQ.matches && lsGet(K_DOVE_FILE) !== 'download' && /\.(dxf|step|stp|stl)$/i.test(nome || ''); }
+function laserDirNota() {
+  try { var L = CA.fonti.filter(function (f) { return f.handle && /laser/i.test(f.et || ''); }), f = L[0] || CA.fonti.filter(function (x) { return x.handle; })[0]; if (f) return f.handle; } catch (e) {}
+  return LASER_DIR;
+}
+async function laserDirPrecarica() {
+  try { var meta = JSON.parse(lsGet(K_CA_FONTI) || '[]'), m = meta.filter(function (x) { return x && /laser/i.test(x.et || ''); })[0] || meta[0]; if (m && /^[abc]$/.test(m.id)) { var hd = await caLeggi('handle-' + m.id); if (hd) LASER_DIR = hd; } } catch (e) {}
+}
+function nomeVersione(nome, v) { var i = nome.lastIndexOf('.'); return (i > 0 ? nome.slice(0, i) : nome).replace(/_v\d+$/, '') + '_v' + v + (i > 0 ? nome.slice(i) : ''); }
+async function salvaConFinestraWindows(nome, blob, vicino, v) {
+  var i = nome.lastIndexOf('.'), ext = (i > 0 ? nome.slice(i) : '.dxf').toLowerCase();
+  var mime = ext === '.dxf' ? 'application/dxf' : ext === '.stl' ? 'model/stl' : 'application/step', acc = {}; acc[mime] = ext === '.step' || ext === '.stp' ? ['.step', '.stp'] : [ext];
+  var opz = { suggestedName: nome, types: [{ description: ext === '.dxf' ? 'Disegno per il laser (DXF)' : 'Modello 3D', accept: acc }], excludeAcceptAllOption: false };
+  var dir = vicino || laserDirNota(); if (dir) opz.startIn = dir; else opz.id = 'officina-laser';
+  var fh;
+  try { fh = await window.showSaveFilePicker(opz); }
+  catch (e) {
+    if (e && e.name === 'AbortError') { showSaved('Non salvato: hai chiuso la finestra.'); return false; }
+    scaricaNelBrowser(nome, blob); return true;   /* finestra non disponibile: va nei Download come prima */
+  }
+  try {
+    var prima = await fh.getFile();
+    if (prima.size > 0) {   /* c'è già un file con quel nome: non lo tocco */
+      var nv = nomeVersione(fh.name, (v || 1) + 1);
+      var ok = await conferma({ titolo: '«' + fh.name + '» c\'è già', corpo: h('p', { text: 'Non lo sostituisco: il file vecchio resta com\'è. Vuoi salvarlo come «' + nv + '» nella stessa cartella?' }), no: 'No', si: 'Sì, salva come ' + nv });
+      if (ok) return salvaConFinestraWindows(nv, blob, fh, (v || 1) + 1);
+      showSaved('Non salvato: il file che c\'era è rimasto com\'era.'); return false;
+    }
+    var w = await fh.createWritable(); await w.write(blob); await w.close();
+    var dopo = await fh.getFile();
+    if (dopo.size !== blob.size || (typeof blob.text === 'function' && (await dopo.text()) !== (await blob.text()))) { showError('Il file salvato non è uguale a quello controllato: non usarlo, riprova.'); return false; }
+    showSaved('Salvato «' + fh.name + '» nella cartella scelta ✓ (riletto dal disco)');
+    return true;
+  } catch (e) { showError('Non sono riuscito a salvare il file. Riprova.'); return false; }
+}
+function scaricaNelBrowser(nome, blob) {
+  var url = URL.createObjectURL(blob), a = h('a', { href: url, download: nome, class: 'dis-nascosto' });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+}
 function disScarica(nome, contenuto, tipo, atteso) {
   if (tipo === 'application/dxf' && typeof contenuto === 'string' && !dxfPortone(contenuto, nome, atteso)) return false;
   var blob = contenuto instanceof Blob ? contenuto : new Blob([contenuto], { type: tipo || 'application/octet-stream' });
+  if (salvaConFinestra(nome)) { salvaConFinestraWindows(nome, blob); return true; }   /* subito, nel clic: la finestra di Windows lo richiede */
   var url = URL.createObjectURL(blob);
   var a = h('a', { href: url, download: nome, class: 'dis-nascosto' });
   document.body.append(a); a.click(); a.remove();
@@ -8700,8 +8750,8 @@ function plAzioni(U) {
   return h('div', { class: 'pl-azioni-box', testid: 'pv-live-azioni' }, [
     plBloccoPiu(U),
     h('div', { class: 'pl-azioni' }, [
-      h('button', { class: 'btn ' + (conPiu ? '' : 'primary ') + 'dis-grande', testid: 'pv-live-dxf', onclick: function () { plScaricaLaser(); } }, [icona('taglio', 24), conPiu ? 'DXF di un pezzo solo' : 'Scarica DXF per il laser']),
-      !conPiu && disHaCartelle() && !pvTel() ? h('button', { class: 'btn dis-grande', testid: 'pv-live-cartella', onclick: function () { plScaricaLaser('cartella'); } }, [icona('cartella', 24), 'Salva nella cartella del cliente']) : null,
+      h('button', { class: 'btn ' + (conPiu ? '' : 'primary ') + 'dis-grande', testid: 'pv-live-dxf', onclick: function () { plScaricaLaser(); } }, [icona('taglio', 24), conPiu ? 'DXF di un pezzo solo' : salvaConFinestra('x.dxf') ? 'Salva DXF per il laser' : 'Scarica DXF per il laser']),
+      !conPiu && disHaCartelle() && !pvTel() ? h('button', { class: 'btn dis-grande', testid: 'pv-live-cartella', onclick: function () { plScaricaLaser('cartella'); } }, [icona('cartella', 24), 'Scegli il cliente dall\'elenco']) : null,
       h('button', { class: 'btn dis-grande', testid: 'pv-live-3d-scarica', onclick: function () { plScarica3d(); } }, [icona('file', 24), 'Scarica il 3D']),
       window.PREV && PREV.daPezzo && !pvTel() ? h('button', { class: 'btn dis-grande', testid: 'pv-live-preventivo', onclick: function () { plMettiPreventivo(); } }, [icona('preventivi', 24), 'Metti nel preventivo']) : null
     ]),
@@ -8728,7 +8778,7 @@ function plScaricaLaser(modo) {
   var nome = plNomeBase() + '_LASER.dxf';
   var attLive = null; try { attLive = (window.PEZ && pvS().modello) ? PEZ.attesoDxf(pvSpec()) : null; } catch (e) { attLive = null; }
   var okV = disScarica(nome, DIS.dxfLaser(U.A), 'application/dxf', attLive || DIS.attesoDaAnalisi(U.A));
-  plEsito(okV ? 'Scaricato ' + nome + '. Solo i contorni di taglio, senza quote. DXF controllato: misure uguali al disegno.' : 'Non l\'ho scaricato: il file non è uguale al disegno.');
+  plEsito(okV ? (salvaConFinestra(nome) ? 'DXF controllato: misure uguali al disegno. Nella finestra scegli la cartella del cliente e premi Salva.' : 'Scaricato ' + nome + '. Solo i contorni di taglio, senza quote. DXF controllato: misure uguali al disegno.') : 'Non l\'ho scaricato: il file non è uguale al disegno.');
 }
 function pvFormato3d() {
   return new Promise(function (resolve) {
