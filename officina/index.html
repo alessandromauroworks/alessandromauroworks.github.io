@@ -848,7 +848,7 @@ main.wrap{padding-bottom:calc(74px + 12px + 24px + env(safe-area-inset-bottom,0p
 .pv-sel{max-width:360px}
 .pv-un{font-size:18px;font-weight:700;color:var(--muted)}
 .pv-aiuto{font-size:16px;color:var(--muted);margin:0;line-height:1.35}
-.pv-filetto{margin:8px 0 0;display:grid;gap:6px}.pv-riga-w .pv-filetto{flex-basis:100%}
+.pv-filetto{margin:8px 0 0;display:grid;gap:6px}.pl-viste{margin:10px 0 6px;flex-wrap:wrap}.pv-riga-w .pv-filetto{flex-basis:100%}
 .pv-err{font-size:17px;font-weight:700;color:var(--red-text);margin:0}
 .pv-coppia{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .pv-coppia.tre{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -8677,7 +8677,7 @@ function disPasso4Pv(P) {
 function v3Crea(T, opz) {
   opz = opz || {};
   var box = h('div', { class: 'v3-box' + (opz.classe ? ' ' + opz.classe : ''), testid: opz.testid || null });
-  var v = { T: T, box: box, th: -2.2, ph: 0.95, dist: 200, raggio: 100, centro: new T.Vector3(), errore: '', ren: null, mats: null, tema: '', raf: 0, aggiornamenti: 0, vivo: true };
+  var v = { T: T, box: box, th: -2.2, ph: 0.95, dist: 200, raggio: 100, centro: new T.Vector3(), errore: '', ren: null, mats: null, tema: '', raf: 0, aggiornamenti: 0, vivo: true, libero: !!opz.libero };
   try {
     var prova = document.createElement('canvas'), gl = prova.getContext('webgl2') || prova.getContext('webgl');
     if (!gl) throw new Error('senza-webgl');
@@ -8709,7 +8709,10 @@ function v3Crea(T, opz) {
     var ora = [ev.clientX, ev.clientY]; pt.set(ev.pointerId, ora);
     if (pt.size === 1) {
       var dx = ora[0] - prima[0], dy = ora[1] - prima[1]; mosso += Math.abs(dx) + Math.abs(dy);
-      v.th -= dx * 0.01; v.ph = Math.max(0.05, Math.min(3.09, v.ph - dy * 0.01));
+      v.th -= dx * 0.01;
+      /* libero (Disegno rapido, 09/12/2026): si gira anche oltre il sopra e il sotto, senza blocco; altrove resta il limite di sempre */
+      if (v.libero) { v.ph = (v.ph - dy * 0.01) % (2 * Math.PI); if (v.ph < 0) v.ph += 2 * Math.PI; }
+      else v.ph = Math.max(0.05, Math.min(3.09, v.ph - dy * 0.01));
     } else if (pt.size === 2) {
       var d = distanza(); mosso += 10;
       if (d0 > 5 && d > 5) { v.dist = dist0 * d0 / d; limita(); }
@@ -8744,6 +8747,8 @@ function v3Subito(v) {
   if (!v || !v.ren || !v.vivo) return;
   var c = v.centro;
   v.cam.position.set(c.x + v.dist * Math.sin(v.ph) * Math.cos(v.th), c.y + v.dist * Math.sin(v.ph) * Math.sin(v.th), c.z + v.dist * Math.cos(v.ph));
+  /* oltre il polo il «sopra» della camera si gira: il pezzo continua a ruotare senza scatti */
+  if (v.libero) v.cam.up.set(0, 0, Math.sin(v.ph) < 0 ? -1 : 1);
   v.cam.lookAt(c);
   v.luce.position.copy(v.cam.position).add(new v.T.Vector3(v.raggio, -v.raggio, v.raggio * 2));
   if (v.prima) { try { v.prima(v); } catch (e) {} }   /* CAD 3D: quote e cubo delle viste seguono la camera */
@@ -9032,7 +9037,7 @@ function plPrepara3D() {
     if (!DS.threeErr && !PL.caricando) { PL.caricando = true; disCaricaThree().then(function () { PL.caricando = false; plAggiorna(); }); }
     return;
   }
-  if (!PL.v) PL.v = v3Crea(DS.T, { classe: 'pl-3d-box', testid: 'pv-live-3d-box', canvas: 'pv-live-canvas', aria: 'Il pezzo in 3D, si aggiorna mentre scrivi' });
+  if (!PL.v) PL.v = v3Crea(DS.T, { classe: 'pl-3d-box', testid: 'pv-live-3d-box', canvas: 'pv-live-canvas', aria: 'Il pezzo in 3D, si aggiorna mentre scrivi', libero: true });
   var v = PL.v; if (!v.ren || v.fatto === U.n) return;
   var t0 = performance.now(), primo = !v.visto;
   v3Svuota(v);
@@ -9044,6 +9049,18 @@ function plPrepara3D() {
   if (pvTel() && v.aggiornamenti > 2 && PL.tempi.slice(-2).length === 2 && PL.tempi.slice(-2).every(function (x) { return x > 450; })) { PL.lento = true; PL.vista = '2d'; }
 }
 
+/* ---- viste del 3D del Disegno rapido (09/12/2026): stessi angoli delle viste del CAD 3D ---- */
+var PL_VISTE = [['fronte', 'Fronte', -Math.PI / 2, Math.PI / 2], ['retro', 'Retro', Math.PI / 2, Math.PI / 2], ['sinistra', 'Sinistra', Math.PI, Math.PI / 2], ['destra', 'Destra', 0, Math.PI / 2],
+  ['sopra', 'Sopra', -Math.PI / 2, 0.0008], ['sotto', 'Sotto', -Math.PI / 2, Math.PI - 0.0008], ['iso', 'Iso', -3 * Math.PI / 4, Math.acos(1 / Math.sqrt(3))]];
+function plViste() {
+  return h('div', { class: 'pl-viste dis-chips', role: 'group', 'aria-label': 'Viste del pezzo', testid: 'pv-viste-3d' }, PL_VISTE.map(function (w) {
+    return h('button', { class: 'btn piccolo dis-chip', testid: 'pv-vista-' + w[0], text: w[1], onclick: function () {
+      var v = PL.v; if (!v || !v.ren) return;
+      v.th = w[2]; v.ph = w[3]; v.dist = v.raggio * 3.2; v3Disegna(v);
+      v.box.setAttribute('data-vista', w[0]);
+    } });
+  }));
+}
 /* ---- interruttore Quote sì / Quote no (sul 3D) ---- */
 function plInterruttoreQuote() {
   var on = plQuoteOn();
@@ -9566,7 +9583,7 @@ function plBlocco() {
       var mi = U.minimi, pz = ['dal bordo ' + disFmt(mi.bordo) + ' mm']; if (mi.centro != null) pz.push('dal foro centrale ' + disFmt(mi.centro) + ' mm'); if (mi.tra != null) pz.push('tra due fori ' + disFmt(mi.tra) + ' mm'); if (mi.giri != null) pz.push('tra i due giri ' + disFmt(mi.giri) + ' mm');
       corpo.push(h('p', { class: 'pl-aiuto', testid: 'pv-live-minimi', text: 'Lamiera che resta: ' + pz.join(' · ') + '.' }));
     }
-    if (el3) { el3.append(plInterruttoreQuote()); corpo.push(el3); }
+    if (el3) { el3.append(plViste(), plInterruttoreQuote()); corpo.push(el3); }
     if (U.sv) corpo.push(svInfo(U.sv, pv.materiale));
     if (el3 && U.S && !U.S.piegato && U.pieghe.length) corpo.push(h('p', { class: 'pl-att', testid: 'pv-live-piano', text: 'Il 3D qui è piano: ' + (U.S.avvisi[0] || 'non riesco a piegarlo.') }));
     if (el3 && tel) corpo.push(h('p', { class: 'pl-aiuto', text: 'Un dito gira il pezzo, due dita lo ingrandiscono, doppio tocco lo rimette a posto.' }));
