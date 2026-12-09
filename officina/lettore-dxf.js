@@ -2009,27 +2009,40 @@ function pezzoVeloce(modello, v) {
     if (DiF >= DeF) { err('Di', 'Il foro centrale deve essere più piccolo del diametro esterno (' + F(DeF) + ').'); return out; }
     var ccF = [DeF / 2, DeF / 2], RmaxF = DeF / 2 - boF - DfF / 2, RminF = DiF > 0 ? DiF / 2 + boF + DfF / 2 : -1;
     if (RmaxF < 0) { err('bordo', 'Il bordo pieno è troppo grande: non resta posto per i fori.'); return out; }
-    var sfal = get('trama') !== 'q', dyF = sfal ? paF * Math.sqrt(3) / 2 : paF, nF = 0, troppi = false;
+    var tramaF = get('trama') === 'q' ? 'q' : get('trama') === 'c' ? 'c' : 's';
+    var sfal = tramaF === 's', dyF = sfal ? paF * Math.sqrt(3) / 2 : paF, nF = 0, troppi = false;
     var nRig = Math.ceil(RmaxF / dyF) + 1, nCol = Math.ceil(RmaxF / paF) + 2;
-    for (var jF = -nRig; jF <= nRig && !troppi; jF++) {
+    var mettiF = function (xF, yF) { nF++; if (nF > 3000) { troppi = true; return; } var pF = [ccF[0] + xF, ccF[1] + yF]; fori.push({ nome: 'Foro ' + nF, riga: 'passo', tipo: 'tondo', seg: [pF, pF], r: DfF / 2, c: pF, d: DfF, gruppo: true }); };
+    /* in cerchi (09/12/2026): serie polare, giri concentrici dal bordo verso il centro, un passo tra un giro e l'altro;
+       su ogni giro tanti fori quanti ne stanno con almeno un passo da centro a centro. Senza foro centrale, al centro va un foro se c'è posto. */
+    if (tramaF === 'c') {
+      var rUlt = null;
+      for (var rC = RmaxF; rC >= Math.max(RminF, 0) - 1e-9 && !troppi; rC -= paF) {
+        if (rC < 1e-9) break;
+        var sn = paF / (2 * rC); if (sn > 1) break;
+        var nC = Math.floor(PI / Math.asin(sn) + 1e-9); if (nC < 2) break;
+        for (var kC = 0; kC < nC && !troppi; kC++) { var aC = 2 * PI * kC / nC; mettiF(rC * Math.cos(aC), rC * Math.sin(aC)); }
+        rUlt = rC;
+      }
+      if (!troppi && !(DiF > 0) && (rUlt == null || rUlt >= paF - 1e-9)) mettiF(0, 0);
+    }
+    for (var jF = -nRig; jF <= nRig && !troppi && tramaF !== 'c'; jF++) {
       var yF = jF * dyF, offF = sfal && (jF % 2 !== 0) ? paF / 2 : 0;
       for (var iF = -nCol; iF <= nCol; iF++) {
         var xF = iF * paF + offF, rF = Math.hypot(xF, yF);
         if (rF > RmaxF + 1e-9 || rF < RminF - 1e-9) continue;
-        nF++; if (nF > 3000) { troppi = true; break; }
-        var pF = [ccF[0] + xF, ccF[1] + yF];
-        fori.push({ nome: 'Foro ' + nF, riga: 'passo', tipo: 'tondo', seg: [pF, pF], r: DfF / 2, c: pF, d: DfF, gruppo: true });
+        mettiF(xF, yF); if (troppi) break;
       }
     }
     if (troppi) { err('passo', 'Troppi fori (più di 3000): fai più grande il passo o il Ø dei fori, o più grande il bordo pieno.'); return out; }
     if (!nF) { err('bordo', 'Con queste misure non entra nessun foro: riduci il bordo pieno o il passo.'); return out; }
-    var ponteF = paF - DfF;
+    var ponteF = paF - DfF;   /* in cerchi il passo sul giro è almeno «passo» (corda), tra i giri è esatto: il ponte minimo è lo stesso */
     if (t != null && ponteF < t - 1e-9) W.push('Tra un foro e l\'altro restano ' + F(ponteF) + ' mm, meno dello spessore (' + F(t) + ' mm): la lamiera si scalda e può deformarsi.');
     if (t != null && DfF < t - 1e-9) W.push('I fori (Ø' + F(DfF) + ') sono più piccoli dello spessore (' + F(t) + ' mm): il laser rischia di non farli bene.');
     if (DiF > 0) fori.push({ nome: 'Il foro centrale', riga: 'Di', tipo: 'tondo', seg: [ccF, ccF], r: DiF / 2, c: ccF, d: DiF });
     box = [0, 0, DeF, DeF];
     cerchi.push([ccF, DeF / 2]);
-    extra.note.push(nF + ' fori Ø' + F(DfF) + ', passo ' + F(paF) + (sfal ? ' a 60° (sfalsati)' : ' a quadrato') + ', bordo pieno ' + F(boF) + ' - tra i fori restano ' + F(ponteF) + ' mm');
+    extra.note.push(nF + ' fori Ø' + F(DfF) + ', passo ' + F(paF) + (tramaF === 'c' ? ' in cerchi (serie polare)' : sfal ? ' a 60° (sfalsati)' : ' a quadrato') + ', bordo pieno ' + F(boF) + ' - tra i fori restano ' + F(ponteF) + ' mm');
     if (DiF > 0) extra.note.push('Foro centrale Ø' + F(DiF));
     out.riepilogo = 'Disco forato Ø' + F(DeF) + ' con ' + nF + ' fori Ø' + F(DfF) + (DiF > 0 ? ' e foro centrale Ø' + F(DiF) : '') + '.';
   } else if (modello === 'flangia' || modello === 'disco') {
@@ -2041,11 +2054,11 @@ function pezzoVeloce(modello, v) {
     if (!disco) {
       var N = dato('N', '', { facolt: true, zero: true, intero: true, max: 72 });
       if (N == null) N = 0;
-      var g1 = { s: '', nome: '', N: N, Dc: null, Df: null, gr: dato('gradi', '', { facolt: true }), rot: String(get('rotModo') || '0') };
+      var g1 = { s: '', nome: '', N: N, Dc: null, Df: null, gr: dato('gradi', '', { facolt: true }), rot: String(get('rotModo') || '0'), arco: dato('arco', '', { facolt: true, pos: true, max: 360 }) };
       if (N > 0) { g1.Dc = dato('Dc', 'il diametro della circonferenza dei fori', { pos: true }); g1.Df = dato('Df', 'il diametro dei fori', { pos: true }); giri.push(g1); }
       if (get('giro2') === 1) {
         var N2 = dato('N2', 'il numero dei fori del secondo giro', { pos: true, intero: true, max: 72 });
-        var g2 = { s: '2', nome: 'Secondo giro: ', N: N2, Dc: null, Df: null, gr: dato('gradi2', '', { facolt: true }), rot: String(get('rotModo2') || '0') };
+        var g2 = { s: '2', nome: 'Secondo giro: ', N: N2, Dc: null, Df: null, gr: dato('gradi2', '', { facolt: true }), rot: String(get('rotModo2') || '0'), arco: dato('arco2', '', { facolt: true, pos: true, max: 360 }) };
         g2.Dc = dato('Dc2', 'il diametro della circonferenza del secondo giro', { pos: true }); g2.Df = dato('Df2', 'il diametro dei fori del secondo giro', { pos: true });
         if (N2 != null) giri.push(g2);
       }
@@ -2077,11 +2090,15 @@ function pezzoVeloce(modello, v) {
       if ([p, q].some(function (e) { return Math.hypot(e[0] - cc[0], e[1] - cc[1]) + r.larg / 2 > De / 2 + 1e-9; })) err('asole.' + i, nome + ' esce dal pezzo: controlla lunghezza, larghezza, X e Y (misurati dal centro).');
     });
     giri.forEach(function (g) {
-      g.ang0 = g.gr != null ? g.gr : g.rot === '90' ? 90 : g.rot === 'mezzo' ? 180 / g.N : 0;
+      /* serie polare come in AutoCAD (09/12/2026): «arco» = su quanti gradi stanno i fori. Vuoto o 360 = giro intero (passo 360/N);
+         meno di 360 = il primo e l'ultimo foro ai due capi dell'arco (passo arco/(N-1)) */
+      var intero = g.arco == null || g.arco >= 360 - 1e-9;
+      g.passoAng = intero ? 360 / g.N : g.N > 1 ? g.arco / (g.N - 1) : 0;
+      g.ang0 = g.gr != null ? g.gr : g.rot === '90' ? 90 : g.rot === 'mezzo' ? g.passoAng / 2 : 0;
       g.fori = [];
       for (var k = 0; k < g.N; k++) {
-        var an = rad(g.ang0) + 2 * PI * k / g.N, p = [cc[0] + g.Dc / 2 * Math.cos(an), cc[1] + g.Dc / 2 * Math.sin(an)];
-        var fo = { nome: g.nome + 'Foro ' + (k + 1), riga: 'Dc' + g.s, tipo: 'tondo', seg: [p, p], r: g.Df / 2, c: p, d: g.Df, bullone: true, ang: norm360(g.ang0 + 360 * k / g.N), giro: g.s };
+        var an = rad(g.ang0 + g.passoAng * k), p = [cc[0] + g.Dc / 2 * Math.cos(an), cc[1] + g.Dc / 2 * Math.sin(an)];
+        var fo = { nome: g.nome + 'Foro ' + (k + 1), riga: 'Dc' + g.s, tipo: 'tondo', seg: [p, p], r: g.Df / 2, c: p, d: g.Df, bullone: true, ang: norm360(g.ang0 + g.passoAng * k), giro: g.s };
         fori.push(fo); g.fori.push(fo);
       }
       /* controlli di questo giro, con la distanza che resta in mm */
@@ -2096,7 +2113,9 @@ function pezzoVeloce(modello, v) {
         minimi.centro = Math.min(minimi.centro, dentroC);
       }
       if (g.N >= 2) {
-        var tra = 2 * rr2 * Math.sin(PI / g.N) - 2 * rf;
+        /* passo più stretto tra due fori vicini (con l'arco conta anche il buco tra l'ultimo e il primo) */
+        var angMin = intero ? 360 / g.N : Math.min(g.passoAng, 360 - g.arco > 1e-9 ? 360 - g.arco : Infinity);
+        var tra = 2 * rr2 * Math.sin(rad(Math.min(angMin, 180)) / 2) - 2 * rf;
         if (tra < -1e-9) err(cF, pre + 'I fori si sovrappongono di ' + F(-tra) + ' mm: sono troppi o troppo grandi per questa circonferenza. Metti meno fori o falli più piccoli.');
         else if (tra < 1e-6) err(cF, pre + 'I fori si toccano tra loro: non resta lamiera (0 mm). Metti meno fori o falli più piccoli.');
         else if (t != null && tra < t - 1e-9) W.push(pre + 'Tra un foro e il vicino restano solo ' + F(tra) + ' mm, meno dello spessore (' + F(t) + ' mm).');

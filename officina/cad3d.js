@@ -962,6 +962,8 @@
       if (k.tipo === 'lam') { var n = scriviLamiera(inp.value); if (n !== inp.value) { inp.value = n; d[k.id] = n; aggiornaLato(); } }
     });
     inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); if (revCorrente().genera) { if (k.tipo === 'lam') { inp.value = d[k.id] = scriviLamiera(inp.value); } genera(); } } });
+    /* opzione filetto (09/12/2026): M10 / M10x1 in un campo in mm → pulsanti «Da filettare» e «Passante» (stessa funzione del Disegno rapido) */
+    if (k.tipo === 'num' && /mm\)/.test(k.et || '') && window.FILETTO) setTimeout(function () { if (inp.isConnected && !inp.__fil) { inp.__fil = true; window.FILETTO.attacca(inp, inp, function (v) { inp.value = v; d[k.id] = v; inp.dispatchEvent(new Event('input')); aggiornaLato(); }); } }, 0);
     var extra = k.tipo === 'lam' && Array.isArray(leggiLamiera(val)) ? h('p', { class: 'c3-aiuto', testid: 'cad-lamiera-norm', text: 'Letto come ' + scriviLamiera(val) + ' (lato corto per primo).' }) : null;
     return h('div', { class: 'c3-campo' + (manca ? ' manca' : ''), testid: 'cad-campo-' + k.id }, [lab, inp, segno, extra, aiuto]);
   }

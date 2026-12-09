@@ -17,7 +17,6 @@
   function nz(x) { return ok(x); }
   function F(x, d) { if (!ok(x)) return '…'; var n = d == null ? 2 : d; var s = (Math.round(x * Math.pow(10, n)) / Math.pow(10, n)).toFixed(n).replace(/\.?0+$/, ''); return (s === '-0' ? '0' : s).replace('.', ','); }
   function elenca(a) { return a.length <= 3 ? a.join(', ') : a.slice(0, 3).join(', ') + ' e altri ' + (a.length - 3); }
-  function maiuscola(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
   /* una riga di regola: dato obbligatorio. quando(s) = vale solo se... */
   function r(id, frase, ok2, quando) { return { id: id, frase: frase, ok: ok2, quando: quando || null }; }
@@ -92,11 +91,12 @@
         (v.liberi || []).forEach(function (q, i) { if (pos(q.d) && ok(q.x) && ok(q.y)) tondo([cc[0] + q.x, cc[1] + q.y], q.d, 'Foro in più ' + (i + 1)); });
         (v.quadri || []).forEach(function (q, i) { if (pos(q.l) && pos(q.h) && ok(q.x) && ok(q.y)) out.push({ tipo: 'sagomato', c: [cc[0] + q.x, cc[1] + q.y], l: q.l, h: q.h, nome: 'Foro quadro ' + (i + 1) }); });
         (v.asole || []).forEach(function (q, i) { if (pos(q.lung) && pos(q.larg) && ok(q.x) && ok(q.y)) out.push({ tipo: 'asola', c: [cc[0] + q.x, cc[1] + q.y], lung: q.lung, larg: q.larg, ori: q.ori === 'v' ? 'v' : 'o', nome: 'Asola ' + (i + 1) }); });
-        if (f === 'flangia') [['', v.N, v.Dc, v.Df, v.gradi, v.rotModo], ['2', v.giro2 === 1 ? v.N2 : 0, v.Dc2, v.Df2, v.gradi2, v.rotModo2]].forEach(function (g) {
+        if (f === 'flangia') [['', v.N, v.Dc, v.Df, v.gradi, v.rotModo, v.arco], ['2', v.giro2 === 1 ? v.N2 : 0, v.Dc2, v.Df2, v.gradi2, v.rotModo2, v.arco2]].forEach(function (g) {
           var N = g[1], Dc = g[2], Df = g[3];
           if (!(pos(N) && pos(Dc) && pos(Df))) return;
-          var a0 = ok(g[4]) ? g[4] : g[5] === '90' ? 90 : g[5] === 'mezzo' ? 180 / N : 0;
-          for (var k = 0; k < N; k++) { var an = a0 * PI / 180 + 2 * PI * k / N; tondo([cc[0] + Dc / 2 * Math.cos(an), cc[1] + Dc / 2 * Math.sin(an)], Df, (g[0] ? 'Secondo giro: ' : '') + 'Foro ' + (k + 1)); }
+          var pa = !(pos(g[6]) && g[6] < 360) ? 360 / N : N > 1 ? g[6] / (N - 1) : 0;   /* arco: come nel motore */
+          var a0 = ok(g[4]) ? g[4] : g[5] === '90' ? 90 : g[5] === 'mezzo' ? pa / 2 : 0;
+          for (var k = 0; k < N; k++) { var an = (a0 + pa * k) * PI / 180; tondo([cc[0] + Dc / 2 * Math.cos(an), cc[1] + Dc / 2 * Math.sin(an)], Df, (g[0] ? 'Secondo giro: ' : '') + 'Foro ' + (k + 1)); }
         });
       }
     } else if (f === 'fazzoletto') { if (pos(v.d) && ok(v.x) && ok(v.y)) tondo([v.x, v.y], v.d, 'Il foro'); }
@@ -196,7 +196,7 @@
       else if (f === 'griglia') foriTxt = F(v.righe, 0) + ' × ' + F(v.colonne, 0) + ' fori Ø ' + F(v.d) + ', primo foro a ' + F(v.bx) + ' e ' + F(v.by) + ' dal bordo';
     } else if (f === 'flangia') {
       p.push('Flangia Ø ' + F(v.De) + (ok(v.Di) && v.Di > 0 ? ', foro Ø ' + F(v.Di) : ok(v.Di) ? ', cieca' : ''));
-      if (pos(v.N)) foriTxt = v.N + ' fori Ø ' + F(v.Df) + ' su circonferenza Ø ' + F(v.Dc) + ', primo foro ' + (ok(v.gradi) ? 'a ' + F(v.gradi) + '°' : v.rotModo === 'mezzo' ? 'a cavallo dell\'asse' : v.rotModo === '90' ? 'a 90°' : v.rotModo === '0' ? 'sull\'asse' : '…'); else if (ok(v.N)) foriTxt = 'senza fori';
+      if (pos(v.N)) foriTxt = v.N + ' fori Ø ' + F(v.Df) + ' su circonferenza Ø ' + F(v.Dc) + ', primo foro ' + (ok(v.gradi) ? 'a ' + F(v.gradi) + '°' : v.rotModo === 'mezzo' ? 'a cavallo dell\'asse' : v.rotModo === '90' ? 'a 90°' : v.rotModo === '0' ? 'sull\'asse' : '…') + (pos(v.arco) && v.arco < 360 ? ', su un arco di ' + F(v.arco) + '°' : ''); else if (ok(v.N)) foriTxt = 'senza fori';
     } else if (f === 'disco') p.push('Disco Ø ' + F(v.De) + (pos(v.Di) ? ', foro Ø ' + F(v.Di) : ''));
     else if (f === 'fazzoletto') { p.push('Fazzoletto ' + mis(v.A, v.B)); if (pos(v.d)) foriTxt = 'foro Ø ' + F(v.d) + ' a ' + F(v.x) + ' e ' + F(v.y); }
     else if (f === 'staffaL') p.push('Staffa a L ' + F(v.A) + ' + ' + F(v.B) + ', larga ' + F(v.W));

@@ -228,7 +228,6 @@
     var f = tipo, spec = { fam: null, sp: sp, mat: mat, qta: q, v: {}, ipotesi: ipotesi, mancaExtra: extra.slice ? extra.slice() : [] };
     spec.mancaExtra = Array.isArray(extra) ? extra.slice() : [];
     var v = spec.v;
-    function singoloDopo() { var x = singoli.shift(); return x == null ? null : x; }
     var nomeTipo = {};
     var usaTerzo = function () { if (C != null && sp == null) { sp = C; spec.sp = sp; ipotesi.push('Ho letto il terzo numero (' + PEZ.F(C) + ') come spessore.'); C = null; } };
     if (!f) {
