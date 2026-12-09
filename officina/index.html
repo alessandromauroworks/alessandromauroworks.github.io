@@ -8056,7 +8056,8 @@ function disPassoPv() {
   var sezPv = h('section', { class: 'dk-card dis-passo pv', testid: 'dis-pv', 'aria-labelledby': 'dis-tpv' }, [
     h('div', { class: 'pv-testa' }, [
       h('h2', { class: 'dis-titolo', id: 'dis-tpv' }, [h('span', { class: 'dis-num', 'aria-hidden': 'true' }, icona('disegno', 20)), h('span', { text: 'Pezzo veloce: piastre, asole, fori, flange e sviluppi' })]),
-      h('button', { class: 'btn dis-grande', testid: 'pv-dimmi-2', text: 'Dimmi il pezzo', onclick: dimmiPezzo }),
+      /* «Dimmi il pezzo» c'è già sopra (scheda «Non hai il file?») e nel CAD (barra in alto): qui solo sul telefono, dove quella scheda non c'è */
+      tel ? h('button', { class: 'btn dis-grande', testid: 'pv-dimmi-2', text: 'Dimmi il pezzo', onclick: dimmiPezzo }) : null,
       (tel || S.view === 'cad3d') ? null : h('button', { class: 'btn dis-grande', testid: 'pv-chiudi', 'aria-expanded': 'true', text: 'Chiudi', onclick: function () { pvImposta(false); } })
     ]),
     kids
