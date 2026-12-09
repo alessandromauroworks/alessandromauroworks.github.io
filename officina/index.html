@@ -7498,8 +7498,8 @@ var PV_MODELLI = [
   { id: 'piastra', nome: 'Piastra con fori', riga: 'Fori tondi, asole e fori quadri dove vuoi (anche senza fori)' },
   { id: 'asole', nome: 'Piastra con asole', riga: 'Rettangolo con asole' },
   { id: 'flangia', nome: 'Flangia tonda', riga: 'Fori in cerchio, più fori e asole dove vuoi' },
-  { id: 'striscia', nome: 'Striscia', riga: 'Rettangolo semplice' },
-  { id: 'rettangoli', nome: 'Rettangoli e quadrati', riga: 'Misure diverse, già messe sul foglio' },
+  { id: 'striscia', nome: 'Spezzone', riga: 'Rettangolo o quadrato semplice' },   /* era «Striscia» (rinominata 10/12/2026) */
+  { id: 'rettangoli', nome: 'Rettangoli e quadrati', riga: 'Misure diverse, già messe sul foglio', nascosto: true },   /* tolta dal menu (10/12/2026): basta «Spezzone»; i lavori vecchi si aprono ancora */
   { id: 'disco', nome: 'Disco', riga: 'Pieno, con foro, fori o asole dove vuoi' },
   { id: 'discoForato', nome: 'Disco forato', riga: 'Cerchio con tanti fori, anche microfori' },
   { id: 'fazzoletto', nome: 'Fazzoletto triangolare', riga: 'Triangolo con smusso e foro' },
@@ -7954,7 +7954,7 @@ function disPassoPv() {
       }
       campi.push(pvForiInPiu(d));
     } else if (m === 'striscia') {
-      campi.push(h('div', { class: 'pv-coppia' }, [pvCampo('L', 'Lunghezza L', 'mm', 'Il lato lungo.'), pvCampo('H', 'Larghezza H', 'mm', 'Il lato corto.')]));
+      campi.push(h('div', { class: 'pv-coppia' }, [pvCampo('L', 'Lunghezza L', 'mm', 'Un lato dello spezzone.'), pvCampo('H', 'Larghezza H', 'mm', 'L\'altro lato (uguale a L per un quadrato).')]));
       campi.push(pvSpigoli());
     } else if (m === 'rettangoli') {
       campi.push(pvRighe('rett', [{ k: 'L', et: 'L', aria: 'lunghezza' }, { k: 'H', et: 'H', aria: 'altezza' }, { k: 'n', et: 'Pezzi', aria: 'quanti pezzi' }], 'Rettangoli', 'Una riga per ogni misura: lunghezza, altezza e quanti pezzi. Li metto io sul foglio con ' + disFmt(laserImp().spazio) + ' mm tra uno e l\'altro.', { L: '', H: '', n: '1' }, '+ Aggiungi una misura', 'Misura'));
@@ -8187,7 +8187,7 @@ function pvCard() {
   ]);
 }
 var PV_ESEMPI = {
-  striscia: { nome: 'Striscia 300x40', sp: 4, dati: { L: '300', H: '40', raggio: '5' } },
+  striscia: { nome: 'Spezzone 300x40', sp: 4, dati: { L: '300', H: '40', raggio: '5' } },
   disco: { nome: 'Disco 120', sp: 6, dati: { De: '120', Di: '30' } },
   flangia: { nome: 'Flangia 160', sp: 8, dati: { De: '160', Di: '50', N: '6', Dc: '120', Df: '14' } },
   fazzoletto: { nome: 'Fazzoletto 120x100', sp: 8, dati: { A: '120', B: '100', S: '10', d: '14', x: '30', y: '30' } },
@@ -12112,7 +12112,7 @@ var GUIDA_NON_FA = [
   'Non legge le foto degli schizzi e dei fogli: la foto la guardi tu e scrivi le misure. Il disegno si fa con «Pezzo veloce» o da un DXF.',
   'I fogli in «Fogli» sono solo foto: il pannello le tiene al sicuro e le mostra, ma non le legge e non le trasforma in disegni da solo. Una foto di un foglio sparisce solo se premi «Elimina questo foglio».',
   'Senza rete «Lavori» e i clienti non si aprono: il pannello non tiene una copia dei tuoi dati nel telefono. Funzionano «Fogli» (le foto aspettano e poi partono), «Disegni», «Pezzo veloce» e «Cartelle».',
-  '«Pezzo veloce» fa piastre, flange, dischi, strisce, fazzoletti e gli sviluppi (cono, tubo, quadro-tondo, tramoggia): niente staffe piegate, quelle si fanno nel CAD 3D.',
+  '«Pezzo veloce» fa piastre, flange, dischi, spezzoni, fazzoletti e gli sviluppi (cono, tubo, quadro-tondo, tramoggia): niente staffe piegate, quelle si fanno nel CAD 3D.',
   'Il 3D è solo per lamiere piane con pieghe semplici: niente tubi, assiemi o pezzi saldati.',
   'Per CATIA dà il file STEP, che CATIA apre, ma non il file CATIA vero.',
   'Non manda i file al laser da solo: li salva in «Pronti per laser», poi li porti al PC del laser.',
