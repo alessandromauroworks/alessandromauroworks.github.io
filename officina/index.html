@@ -7487,8 +7487,9 @@ var PV_MODELLI = [
   { id: 'fazzoletto', nome: 'Fazzoletto triangolare', riga: 'Triangolo con smusso e foro' },
   { id: 'base', nome: 'Piastra 4 fori agli angoli', riga: 'Più veloce: 4 fori uguali, stessa distanza dai bordi (+ foro al centro)', nascosto: true },   /* tolta dal menu (03/12/2026): la fa «Piastra con fori» con i tasti «4 fori agli angoli» e «foro al centro»; resta per «Dimmi il pezzo» */
   { id: 'griglia', nome: 'Griglia di fori', riga: 'Fori in righe e colonne' },
-  { id: 'staffaL', nome: 'Staffa a L', riga: 'Una piega' },
-  { id: 'staffaU', nome: 'Staffa a U', riga: 'Due pieghe a 90°' },
+  /* staffe tolte dal menu del Disegno rapido (09/12/2026): non servono. Restano nell'elenco solo perché i lavori vecchi con una staffa si aprano ancora */
+  { id: 'staffaL', nome: 'Staffa a L', riga: 'Una piega', nascosto: true },
+  { id: 'staffaU', nome: 'Staffa a U', riga: 'Due pieghe a 90°', nascosto: true },
   /* sviluppi lamiera (#17): calandrati e tramogge, calcolati sulla fibra neutra */
   { id: 'cono', nome: 'Tronco di cono', riga: 'Anche cono intero', gruppo: 'sv' },
   { id: 'cilindro', nome: 'Tubo tagliato', riga: 'Taglio dritto o inclinato', gruppo: 'sv' },
@@ -8149,7 +8150,7 @@ function pvCard() {
       ]),
       h('div', { class: 'pv-strada', testid: 'pv-strada-misure' }, [
         h('p', { class: 'pv-strada-t', text: 'Lo compili misura per misura' }),
-        h('p', { class: 'pv-strada-s', text: 'Scegli la forma (piastra, flangia, staffa…) e riempi i campi come sul tuo schizzo.' }),
+        h('p', { class: 'pv-strada-s', text: 'Scegli la forma (piastra, flangia, disco…) e riempi i campi come sul tuo schizzo.' }),
         h('button', { class: 'btn dis-grande', testid: 'pv-apri', 'aria-expanded': pv.aperto ? 'true' : 'false', onclick: function () { pvImposta(true); } }, [icona('disegno', 24), 'Scrivi le misure'])
       ])
     ])
@@ -12034,7 +12035,7 @@ var GUIDA_NON_FA = [
   'Non legge le foto degli schizzi e dei fogli: la foto la guardi tu e scrivi le misure. Il disegno si fa con «Pezzo veloce» o da un DXF.',
   'I fogli in «Fogli» sono solo foto: il pannello le tiene al sicuro e le mostra, ma non le legge e non le trasforma in disegni da solo. Una foto di un foglio sparisce solo se premi «Elimina questo foglio».',
   'Senza rete «Lavori» e i clienti non si aprono: il pannello non tiene una copia dei tuoi dati nel telefono. Funzionano «Fogli» (le foto aspettano e poi partono), «Disegni», «Pezzo veloce» e «Cartelle».',
-  '«Pezzo veloce» ha solo 5 forme: piastra con fori, piastra con asole, flangia tonda, staffa a L e staffa a U.',
+  '«Pezzo veloce» fa piastre, flange, dischi, strisce, fazzoletti e gli sviluppi (cono, tubo, quadro-tondo, tramoggia): niente staffe piegate, quelle si fanno nel CAD 3D.',
   'Il 3D è solo per lamiere piane con pieghe semplici: niente tubi, assiemi o pezzi saldati.',
   'Per CATIA dà il file STEP, che CATIA apre, ma non il file CATIA vero.',
   'Non manda i file al laser da solo: li salva in «Pronti per laser», poi li porti al PC del laser.',

@@ -9,8 +9,11 @@
    REGOLE: nessun prezzo è scritto qui dentro (solo il valore iniziale di 3 €/minuto, modificabile). Gli €/kg, i dati dell'officina,
    la validità, i tempi di consegna e il pagamento li scrive il titolare nelle Impostazioni: se mancano il pannello lo dice.
    Il cliente vede SOLO il prezzo finale: nel foglio non finiscono minuti, €/kg, pesi, prezzi per pezzo.
-   DATI: i preventivi nuovi stanno su questo computer (localStorage), come le altre scelte del pannello. I preventivi vecchi
-   (tabella officina_preventivi del database) si possono solo guardare: qui dentro non si scrive e non si cancella niente. */
+   DATI (10/12/2026): i preventivi nuovi e le impostazioni stanno SUL DATABASE (tabelle officina_preventivi con versione = 2 e
+   officina_preventivi_impostazioni, colonna dati_v2), così si vedono dal telefono e dal computer. Il salvataggio è in due tempi:
+   prima su questo computer (localStorage: veloce e funziona anche senza rete), poi online. Se la rete manca il preventivo resta
+   «da caricare» e parte da solo appena torna: niente si perde mai. Il computer tiene sempre una copia.
+   I preventivi vecchi (versione = 1) si possono solo guardare: qui dentro non si scrive e non si cancella niente. */
 (function (radice) {
 'use strict';
 
@@ -410,8 +413,11 @@ if (typeof document === 'undefined') { radice.PREV_MOTORE = M; if (typeof module
 var C = null;
 var h = null;
 var K_IMP = 'officina_prev2_imp', K_IDX = 'officina_prev2_idx', K_P = 'officina_prev2_p_';
+var K_IMPM = 'officina_prev2_imp_meta', K_DEL = 'officina_prev2_da_cancellare';
+var MAX_PREV = 1300000, MAX_IMP = 270000;   /* limiti della tabella (1.500.000 e 300.000 byte), con un po' di margine */
 var P = { tab: 'lista', imp: null, idx: null, cur: null, root: null, salvaT: null, impT: null, statoEl: null, impStatoEl: null, dyn: [], calc: null,
-  vecchi: null, vecchiErr: '', vecchiCarica: false, vecchio: null, cerca: '', lista: [], ultimoLink: '', mantieni: false, esito: '', esitoEl: null };
+  vecchi: null, vecchiErr: '', vecchiCarica: false, vecchio: null, cerca: '', lista: [], ultimoLink: '', mantieni: false, esito: '', esitoEl: null,
+  sincBusy: false, sincDiNuovo: false, sincErr: '', sincT: null, sincPausa: 30000, sincInfoEl: null };
 var MEM = {};
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return Object.prototype.hasOwnProperty.call(MEM, k) ? MEM[k] : null; } }
 function lsSet(k, v) {
@@ -421,6 +427,17 @@ function lsSet(k, v) {
 function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { delete MEM[k]; } }
 function leggiJson(k, dflt) { try { var t = lsGet(k); return t ? JSON.parse(t) : dflt; } catch (e) { return dflt; } }
 function nid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3); }
+/* identificativo per il database (uuid): quelli nuovi nascono già così, i preventivi fatti prima di oggi con l'id corto lo ricevono al primo invio */
+function uuid() {
+  try { if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
+  var b = new Uint8Array(16);
+  try { crypto.getRandomValues(b); } catch (e) { for (var i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256); }
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  var x = Array.prototype.map.call(b, function (n) { return (n < 16 ? '0' : '') + n.toString(16); }).join('');
+  return x.slice(0, 8) + '-' + x.slice(8, 12) + '-' + x.slice(12, 16) + '-' + x.slice(16, 20) + '-' + x.slice(20);
+}
+function eUuid(s) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s || '')); }
+function numeroDa(anno, prog) { return anno + '/' + String(prog).padStart(3, '0'); }
 function oggiIso() { var n = new Date(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); }
 function numIn(v) { return v == null ? '' : String(v).replace('.', ','); }
 function sb() { return C.getSb(); }
@@ -430,22 +447,28 @@ function caricaImp() { if (!P.imp) P.imp = M.impUnisci(leggiJson(K_IMP, null)); 
 function salvaImpSubito() {
   clearTimeout(P.impT); P.impT = null;
   var ok = lsSet(K_IMP, JSON.stringify(P.imp));
-  if (P.impStatoEl) P.impStatoEl.textContent = ok ? 'Salvato ✓' : 'Non riesco a salvare: la memoria del computer è piena (togli il logo o qualche foto).';
+  if (ok) lsSet(K_IMPM, JSON.stringify({ agg: new Date().toISOString(), da: true }));
+  if (P.impStatoEl) P.impStatoEl.textContent = ok ? 'Salvato ✓' + (sbOk() ? ' · lo carico online…' : ' · solo su questo computer per ora') : 'Non riesco a salvare: la memoria del computer è piena (togli il logo o qualche foto).';
   if (!ok) C.showError('Impostazioni non salvate: la memoria del computer è piena.');
+  else sincronizza();
   return ok;
 }
 function impPianifica() { if (P.impStatoEl) P.impStatoEl.textContent = 'Salvo…'; clearTimeout(P.impT); P.impT = setTimeout(salvaImpSubito, 500); }
 function caricaIdx() {
   if (P.idx) return P.idx;
   var a = leggiJson(K_IDX, []); P.idx = Array.isArray(a) ? a : [];
+  /* le voci fatte prima di oggi non hanno «sync»: non sono mai state mandate online, quindi sono «da caricare» */
+  P.idx.forEach(function (x) { if (x.sync !== 'ok') x.sync = 'da'; });
   ordinaIdx(); return P.idx;
 }
 function ordinaIdx() {
   P.idx.sort(function (a, b) { return (b.anno || 0) - (a.anno || 0) || (b.prog || 0) - (a.prog || 0); });
   P.lista = P.idx.map(function (x) { return { id: x.id, numero: x.numero, cliente_nome: x.cliente, titolo: x.oggetto, data: x.data, totale_cent: x.totale_cent }; });
 }
-function voceIdx(p, calc) {
-  return { id: p.id, numero: p.numero, anno: p.anno, prog: p.prog, data: p.data, cliente: p.cliente || '', oggetto: p.oggetto || '', totale_cent: calc && calc.ok ? calc.totC : null };
+/* sync: 'da' = salvato qui ma non ancora online · 'ok' = online uguale a qui. agg = quando è stato cambiato l'ultima volta. */
+function voceIdx(p, calc, sync) {
+  return { id: p.id, numero: p.numero, anno: p.anno, prog: p.prog, data: p.data, cliente: p.cliente || '', oggetto: p.oggetto || '', totale_cent: calc && calc.ok ? calc.totC : null,
+    sync: sync || 'da', agg: p.aggiornato || '' };
 }
 function salvaPrevSubito() {
   var p = P.cur; if (!p) return true;
@@ -455,21 +478,30 @@ function salvaPrevSubito() {
   var ok = lsSet(K_P + p.id, JSON.stringify(p));
   if (ok) {
     caricaIdx();
-    var v = voceIdx(p, calc), i = P.idx.map(function (x) { return x.id; }).indexOf(p.id);
+    var v = voceIdx(p, calc, 'da'), i = P.idx.map(function (x) { return x.id; }).indexOf(p.id);
     if (i === -1) P.idx.push(v); else P.idx[i] = v;
     ordinaIdx(); ok = lsSet(K_IDX, JSON.stringify(P.idx));
   }
-  if (P.statoEl) P.statoEl.textContent = ok ? 'Salvato ✓' : 'NON salvato: la memoria del computer è piena. Togli qualche foto o cancella preventivi vecchi.';
+  if (P.statoEl) P.statoEl.textContent = ok ? testoStato() : 'NON salvato: la memoria del computer è piena. Togli qualche foto o cancella preventivi vecchi.';
   if (!ok) C.showError('Preventivo non salvato: la memoria del computer è piena.');
+  else sincronizza();
   return ok;
 }
 function pianifica() { if (P.statoEl) P.statoEl.textContent = 'Salvo…'; clearTimeout(P.salvaT); P.salvaT = setTimeout(salvaPrevSubito, 500); }
-function leggiPrev(id) {
-  var p = leggiJson(K_P + id, null);
+function sistemaPrev(p) {
   if (!p || typeof p !== 'object') return null;
   if (!Array.isArray(p.righe)) p.righe = [];
   p.righe.forEach(function (r) { if (!r.id) r.id = nid(); if (!Array.isArray(r.lav)) r.lav = []; r.lav.forEach(function (l) { if (!l.id) l.id = nid(); }); });
   return p;
+}
+function leggiPrev(id) { return sistemaPrev(leggiJson(K_P + id, null)); }
+/* Testo sotto il titolo del preventivo: dice sempre se è anche online (comincia sempre con «Salvato») */
+function testoStato() {
+  var e = P.cur ? P.idx.filter(function (x) { return x.id === P.cur.id; })[0] : null;
+  if (!e || e.sync === 'ok') return 'Salvato ✓' + (e ? ' · anche online' : '');
+  if (P.sincBusy) return 'Salvato ✓ · lo carico online…';
+  if (!sbOk()) return 'Salvato su questo computer ✓ · non ancora online (manca il collegamento): parte da solo appena torna';
+  return 'Salvato su questo computer ✓ · NON ancora online' + (P.sincErr ? ' (' + P.sincErr + ')' : '') + ': riprovo da solo';
 }
 function envPeso() { return null; }
 
@@ -480,12 +512,180 @@ async function caricaVecchi() {
   try {
     var s = sb(); if (!s) throw new Error('senza collegamento');
     var r = await s.from('officina_preventivi').select('id,numero,anno,progressivo,data,cliente_nome,titolo,imponibile_cent,iva_cent,totale_cent,con_iva:dati->>conIva')
-      .order('anno', { ascending: false }).order('progressivo', { ascending: false }).limit(300);
+      .eq('versione', 1).order('anno', { ascending: false }).order('progressivo', { ascending: false }).limit(300);
     if (r.error) throw r.error;
     P.vecchi = r.data || []; P.vecchiErr = '';
   } catch (e) { P.vecchiErr = 'Non riesco a leggere i preventivi fatti prima. ' + (C.errText ? C.errText(e) : ''); }
   P.vecchiCarica = false;
   if (P.root && P.tab === 'lista') ridisegna();
+}
+
+/* ---- online: preventivi nuovi e impostazioni (versione 2) ----
+   Il database è la copia «di tutti i dispositivi»; questo computer tiene sempre la sua copia. Regole:
+   · si salva prima qui, poi online; se l'invio fallisce il preventivo resta «da caricare» e si riprova da solo
+   · mai si perde niente: un preventivo che qui c'è e online no viene (ri)mandato, mai cancellato
+   · si cancella online solo con «Cancella» premuto da te, e solo righe con versione = 2 (i vecchi non si toccano mai)
+   · se lo stesso preventivo è cambiato su due dispositivi, vale l'ultimo che salva */
+function sbOk() { try { return C && C.getSb ? C.getSb() : null; } catch (e) { return null; } }
+function msgErr(e) { var t = ''; try { t = C && C.errText ? C.errText(e) : (e && e.message) || ''; } catch (x) { t = (e && e.message) || ''; } return String(t || 'errore').slice(0, 140); }
+function ioPrev(x) { return P.idx.filter(function (y) { return y.id === x; })[0]; }
+function salvaIdx() { ordinaIdx(); return lsSet(K_IDX, JSON.stringify(P.idx)); }
+
+async function maxProgDb(s, anno) {
+  var r = await s.from('officina_preventivi').select('progressivo').eq('anno', anno).order('progressivo', { ascending: false }).limit(1);
+  if (r.error) throw r.error;
+  return r.data && r.data[0] ? Number(r.data[0].progressivo) || 0 : 0;
+}
+/* i preventivi fatti prima di oggi hanno un id corto: per il database serve un uuid, lo ricevono qui (una volta sola) */
+function migraId(p) {
+  if (eUuid(p.id)) return p.id;
+  var vecchio = p.id, nuovo = uuid();
+  if (P.cur && P.cur.id === vecchio) P.cur.id = nuovo;
+  p.id = nuovo;
+  lsSet(K_P + nuovo, JSON.stringify(p)); lsDel(K_P + vecchio);
+  caricaIdx(); P.idx.forEach(function (x) { if (x.id === vecchio) x.id = nuovo; }); salvaIdx();
+  return nuovo;
+}
+function rigaDb(p, calc) {
+  var tot = calc && calc.ok ? Math.round(calc.totC) : 0;
+  return { id: p.id, anno: p.anno, progressivo: p.prog, data: /^\d{4}-\d{2}-\d{2}$/.test(String(p.data || '')) ? p.data : oggiIso(), stato: 'bozza',
+    cliente_nome: String(p.cliente || '').slice(0, 200), titolo: String(p.oggetto || '').slice(0, 200),
+    imponibile_cent: tot, iva_cent: 0, totale_cent: tot, completo: !!(calc && calc.ok), versione: 2, dati_v2: p, aggiornato_il: p.aggiornato };
+}
+/* due dispositivi hanno preso lo stesso numero: questo (mai arrivato online) ne prende il primo libero */
+async function rinumera(s, p) {
+  var db = await maxProgDb(s, p.anno), loc = 0, vecchio = p.numero;
+  P.idx.forEach(function (x) { if (x.anno === p.anno && x.id !== p.id && x.prog > loc) loc = x.prog; });
+  p.prog = Math.max(db, loc) + 1; p.numero = numeroDa(p.anno, p.prog);
+  lsSet(K_P + p.id, JSON.stringify(p));
+  var e = ioPrev(p.id); if (e) { e.prog = p.prog; e.numero = p.numero; salvaIdx(); }
+  if (P.cur && P.cur.id === p.id) {
+    P.cur.prog = p.prog; P.cur.numero = p.numero;
+    try { var t = document.querySelector('[data-testid="prev-titolo"]'); if (t) t.textContent = 'Preventivo ' + p.numero + ' · ' + M.dataIt(p.data); } catch (x) {}
+  }
+  C.showSaved('Il numero ' + vecchio + ' era già stato preso da un altro dispositivo: questo preventivo ora è il ' + p.numero);
+}
+async function inviaPrev(s, id) {
+  var p = leggiPrev(id);
+  if (!p) { var q = P.idx.filter(function (x) { return x.id !== id; }); if (q.length !== P.idx.length) { P.idx = q; salvaIdx(); } return; }   /* voce senza contenuto: niente da mandare */
+  if (!p.aggiornato) p.aggiornato = p.creato || new Date().toISOString();
+  id = migraId(p);
+  var agg0 = p.aggiornato, calc = M.calcola(p, caricaImp(), envPeso());
+  if (!(p.anno >= 2000 && p.anno <= 2999) || !(p.prog >= 1 && p.prog <= 99999)) throw new Error('numero del preventivo non valido');
+  if (JSON.stringify(p).length > MAX_PREV) { var ep = new Error('troppo pesante'); ep.pesante = true; ep.numero = p.numero; throw ep; }
+  var riga = rigaDb(p, calc);
+  var r = await s.from('officina_preventivi').upsert(riga, { onConflict: 'id' });
+  if (r.error && String(r.error.code) === '23505') { await rinumera(s, p); riga = rigaDb(p, calc); r = await s.from('officina_preventivi').upsert(riga, { onConflict: 'id' }); }
+  if (r.error) throw r.error;
+  var e = ioPrev(p.id);
+  /* le voci fatte prima di oggi non hanno «agg»: valgono come «non cambiate mentre caricavo» */
+  if (e && (e.agg || agg0) === agg0) { e.sync = 'ok'; e.agg = agg0; salvaIdx(); }
+}
+async function leggiRemoti(s) {
+  var r = await s.from('officina_preventivi').select('id,anno,progressivo,data,cliente_nome,titolo,totale_cent,completo,aggiornato_il')
+    .eq('versione', 2).order('anno', { ascending: false }).order('progressivo', { ascending: false }).limit(500);
+  if (r.error) throw r.error;
+  return r.data || [];
+}
+function unisciRemoti(righe) {
+  caricaIdx();
+  var del = leggiJson(K_DEL, []); if (!Array.isArray(del)) del = [];
+  var cambiato = false, online = {};
+  righe.forEach(function (x) {
+    online[x.id] = true;
+    if (del.indexOf(x.id) !== -1) return;   /* cancellato qui, la cancellazione online è in coda */
+    var v = { id: x.id, numero: numeroDa(x.anno, x.progressivo), anno: x.anno, prog: x.progressivo, data: x.data, cliente: x.cliente_nome || '', oggetto: x.titolo || '',
+      totale_cent: x.completo ? Number(x.totale_cent) : null, sync: 'ok', agg: x.aggiornato_il || '' };
+    var e = ioPrev(x.id);
+    if (!e) { P.idx.push(v); cambiato = true; }
+    else if (e.sync === 'ok' && Date.parse(x.aggiornato_il) > Date.parse(e.agg || 0)) { P.idx[P.idx.indexOf(e)] = v; lsDel(K_P + x.id); cambiato = true; }   /* cambiato altrove: la copia di qui è vecchia, si riscarica quando serve */
+  });
+  /* in elenco come «già online» ma online non c'è (cancellato da un altro dispositivo o mai arrivato): non si perde, si rimanda */
+  P.idx.forEach(function (e) { if (e.sync === 'ok' && !online[e.id] && lsGet(K_P + e.id) != null) { e.sync = 'da'; cambiato = true; } });
+  P.idx = P.idx.filter(function (e) { return e.sync !== 'ok' || online[e.id] || lsGet(K_P + e.id) != null; });
+  if (cambiato) salvaIdx(); else ordinaIdx();
+}
+async function sincCancellazioni(s) {
+  var del = leggiJson(K_DEL, []); if (!Array.isArray(del)) return;
+  for (var i = 0; i < del.length; i++) {
+    var r = await s.from('officina_preventivi').delete().eq('id', del[i]).eq('versione', 2);
+    if (r.error) throw r.error;
+    lsSet(K_DEL, JSON.stringify((leggiJson(K_DEL, []) || []).filter(function (x) { return x !== del[i]; })));
+  }
+}
+async function sincImp(s) {
+  var m = leggiJson(K_IMPM, null) || {}, haLocale = lsGet(K_IMP) != null;
+  var r = await s.from('officina_preventivi_impostazioni').select('dati_v2,aggiornato_il').maybeSingle();
+  if (r.error) throw r.error;
+  var rem = r.data && r.data.dati_v2 && typeof r.data.dati_v2 === 'object' && Object.keys(r.data.dati_v2).length ? r.data : null;
+  var libero = P.tab !== 'imp' && !P.impT;   /* non si cambiano le impostazioni sotto le mani di chi le sta scrivendo */
+  if (rem && libero && (!haLocale || (!m.da && m.agg && Date.parse(rem.aggiornato_il) > Date.parse(m.agg)))) {
+    P.imp = M.impUnisci(rem.dati_v2); lsSet(K_IMP, JSON.stringify(P.imp)); lsSet(K_IMPM, JSON.stringify({ agg: rem.aggiornato_il, da: false }));
+    return;
+  }
+  if (haLocale && (m.da || !rem || !m.agg)) {
+    var I = caricaImp();
+    if (JSON.stringify(I).length > MAX_IMP) { P.sincErr = 'le impostazioni sono troppo pesanti (il logo): usane uno più piccolo'; return; }
+    var ora = new Date().toISOString();
+    var w = await s.from('officina_preventivi_impostazioni').upsert({ dati_v2: I, aggiornato_il: ora }, { onConflict: 'user_id' });
+    if (w.error) throw w.error;
+    var m2 = leggiJson(K_IMPM, null) || {};
+    if (!m2.agg || m2.agg === m.agg) lsSet(K_IMPM, JSON.stringify({ agg: ora, da: false }));
+  }
+}
+async function sincPrev(s) {
+  unisciRemoti(await leggiRemoti(s));
+  var da = P.idx.filter(function (x) { return x.sync !== 'ok'; }).map(function (x) { return x.id; });
+  for (var i = 0; i < da.length; i++) {
+    try { await inviaPrev(s, da[i]); }
+    catch (e) { if (e && e.pesante) P.sincErr = 'il preventivo ' + (e.numero || '') + ' è troppo pesante (le foto): togline qualcuna'; else throw e; }
+  }
+}
+/* UNA sola sincronizzazione alla volta; se arriva un altro salvataggio mentre gira, dopo si rifà il giro */
+async function sincronizza() {
+  if (P.sincBusy) { P.sincDiNuovo = true; return; }
+  var s = sbOk();
+  if (!s) { aggiornaInfo(); return; }
+  P.sincBusy = true; P.sincErr = ''; aggiornaInfo();
+  try {
+    do { P.sincDiNuovo = false; await sincCancellazioni(s); await sincImp(s); await sincPrev(s); } while (P.sincDiNuovo);
+    P.sincPausa = 30000; clearTimeout(P.sincT); P.sincT = null;
+  } catch (e) { P.sincErr = msgErr(e); riprovaTra(); }
+  P.sincBusy = false; aggiornaInfo();
+  if (P.disegnaLista && P.tab === 'lista') { try { P.disegnaLista(); } catch (e) {} }
+}
+function riprovaTra() {
+  clearTimeout(P.sincT);
+  P.sincT = setTimeout(function () { P.sincT = null; sincronizza(); }, P.sincPausa);
+  P.sincPausa = Math.min(P.sincPausa * 2, 300000);
+}
+function daCaricare() { return (P.idx || []).filter(function (x) { return x.sync !== 'ok'; }).length; }
+function aggiornaInfo() {
+  var n = daCaricare();
+  if (P.sincInfoEl) {
+    P.sincInfoEl.hidden = !(n || P.sincErr);
+    P.sincInfoEl.textContent = !(n || P.sincErr) ? '' : P.sincBusy ? 'Carico online i preventivi…'
+      : (n ? n + (n === 1 ? ' preventivo è solo su questo computer: ' : ' preventivi sono solo su questo computer: ') : '') + (sbOk() ? 'non sono ancora online' + (P.sincErr ? ' (' + P.sincErr + ')' : '') + ', riprovo da solo.' : 'manca il collegamento, partono da soli appena torna.');
+  }
+  if (P.statoEl && P.cur && P.tab === 'prev' && !P.salvaT) P.statoEl.textContent = testoStato();
+  if (P.impStatoEl && P.tab === 'imp' && !P.impT && lsGet(K_IMP) != null) {
+    var mm = leggiJson(K_IMPM, null) || {};
+    P.impStatoEl.textContent = mm.da ? (P.sincBusy ? 'Salvato ✓ · lo carico online…' : 'Salvato su questo computer ✓ · non ancora online') : 'Salvato ✓ · anche online';
+  }
+}
+/* apre un preventivo che è solo online (fatto da un altro dispositivo): lo scarica e ne tiene una copia qui */
+async function scaricaPrev(id) {
+  var s = sbOk(); if (!s) throw new Error('manca il collegamento');
+  var r = await s.from('officina_preventivi').select('id,anno,progressivo,data,cliente_nome,titolo,dati_v2,aggiornato_il').eq('id', id).eq('versione', 2).maybeSingle();
+  if (r.error) throw r.error;
+  var x = r.data; if (!x) return null;
+  var d = x.dati_v2 && typeof x.dati_v2 === 'object' ? x.dati_v2 : {};
+  var p = Object.assign({ cliente: x.cliente_nome || '', clienteTel: '', clienteEmail: '', oggetto: x.titolo || '', righe: [], validita: null, consegna: '', pagamento: '', note: '', creato: x.aggiornato_il }, d);
+  p.id = x.id; p.anno = x.anno; p.prog = x.progressivo; p.data = x.data; p.numero = numeroDa(x.anno, x.progressivo); p.aggiornato = x.aggiornato_il;
+  sistemaPrev(p);
+  lsSet(K_P + p.id, JSON.stringify(p));
+  caricaIdx(); var e = ioPrev(p.id); if (e) { e.sync = 'ok'; e.agg = x.aggiornato_il; salvaIdx(); }
+  return p;
 }
 
 /* ---- elementi base ---- */
@@ -574,7 +774,9 @@ function view() {
   if (!P.mantieni) { P.tab = 'lista'; P.cur = null; }
   P.mantieni = false;
   var root = h('div', { class: 'pv', testid: 'preventivi' });
-  P.root = root; ridisegna(); return root;
+  P.root = root; ridisegna();
+  sincronizza();   /* ogni volta che si apre «Preventivi»: carica quelli da caricare e scarica quelli fatti da altri dispositivi */
+  return root;
 }
 function ridisegna() {
   var root = P.root; if (!root) return;
@@ -608,6 +810,7 @@ function disLista() {
   if (nm.length) k.push(h('div', { class: 'pv-avv', testid: 'prev-avv-prezzi' }, [h('p', { text: 'Prima di fare un preventivo scrivi il prezzo al chilo dei materiali (' + nm.map(function (m) { return m.nome.toLowerCase(); }).join(', ') + ').' }), btn('Vai alle Impostazioni', function () { vaiA('imp'); }, 'piccolo', 'prev-vai-imp')]));
   var cerca = h('input', { type: 'search', class: 'pv-cerca', placeholder: 'Cerca per numero, cliente o oggetto', value: P.cerca, testid: 'prev-cerca', 'aria-label': 'Cerca un preventivo', style: 'width:100%;min-height:50px;font-size:19px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--text);box-sizing:border-box;margin:0 0 10px' });
   var box = h('div', { testid: 'prev-elenco' });
+  P.sincInfoEl = h('p', { class: 'pv-avv', testid: 'prev-sinc', role: 'status', hidden: true });
   function disegna() {
     var q = P.cerca.trim().toLowerCase();
     var l = P.idx.filter(function (x) { return !q || (x.numero + ' ' + x.cliente + ' ' + x.oggetto).toLowerCase().indexOf(q) !== -1; });
@@ -616,13 +819,15 @@ function disLista() {
     else if (!l.length) box.append(h('p', { class: 'pv-aiuto', text: 'Nessun preventivo trovato.' }));
     l.forEach(function (x) {
       box.append(h('button', { class: 'pv-riga-lista', testid: 'prev-riga-' + x.numero.replace('/', '-'), onclick: function () { apriPrev(x.id); } }, [
-        h('span', null, [h('b', { text: x.numero }), ' · ' + (x.cliente || 'Senza cliente'), h('br'), h('span', { class: 'pv-sub', text: (x.oggetto || 'Senza oggetto') + ' · ' + M.dataIt(x.data) })]),
+        h('span', null, [h('b', { text: x.numero }), ' · ' + (x.cliente || 'Senza cliente'), h('br'), h('span', { class: 'pv-sub', text: (x.oggetto || 'Senza oggetto') + ' · ' + M.dataIt(x.data) + (x.sync !== 'ok' ? ' · solo su questo computer' : '') })]),
         h('span', { style: 'text-align:right;white-space:nowrap' }, [x.totale_cent != null ? h('b', { text: M.euro(x.totale_cent) }) : h('span', { class: 'pv-sub', text: 'da completare' })])]));
     });
+    aggiornaInfo();
   }
+  P.disegnaLista = disegna;
   cerca.addEventListener('input', function () { P.cerca = cerca.value; disegna(); });
   disegna();
-  k.push(cerca, box);
+  k.push(P.sincInfoEl, cerca, box);
   /* quelli di prima: solo da guardare */
   var nv = P.vecchi ? P.vecchi.length : 0;
   var det = h('details', { class: 'pv-card', testid: 'prev-vecchi' }, [h('summary', { text: 'Preventivi fatti prima' + (P.vecchi ? ' (' + nv + ')' : '') + ' · solo da guardare' })]);
@@ -674,26 +879,41 @@ async function nuovoPrev(riga) {
   var anno = new Date().getFullYear(), max = 0;
   P.idx.forEach(function (x) { if (x.anno === anno && x.prog > max) max = x.prog; });
   (P.vecchi || []).forEach(function (x) { if (x.anno === anno && x.progressivo > max) max = x.progressivo; });
+  /* il numero più alto già preso online (vecchi e nuovi, da qualsiasi dispositivo): così PC e telefono non si pestano i piedi */
+  try {
+    var s0 = sbOk();
+    if (s0) { var mdb = await Promise.race([maxProgDb(s0, anno), new Promise(function (r) { setTimeout(function () { r(null); }, 4000); })]); if (mdb != null && mdb > max) max = mdb; }
+  } catch (e) {}
   var prog = max + 1;
-  var p = { id: nid(), numero: anno + '/' + String(prog).padStart(3, '0'), anno: anno, prog: prog, data: oggiIso(), cliente: '', clienteTel: '', clienteEmail: '', oggetto: '',
+  var p = { id: uuid(), numero: numeroDa(anno, prog), anno: anno, prog: prog, data: oggiIso(), cliente: '', clienteTel: '', clienteEmail: '', oggetto: '',
     righe: [riga || rigaVuota()], validita: null, consegna: '', pagamento: '', note: '', creato: new Date().toISOString() };
   P.cur = p; P.tab = 'prev'; P.mantieni = true;
   if (!salvaPrevSubito()) { P.cur = null; P.tab = 'lista'; }
   C.go('preventivi'); ridisegna(); window.scrollTo(0, 0);
 }
-function apriPrev(id) {
+async function apriPrev(id) {
   var p = leggiPrev(id);
-  if (!p) { P.vecchi && P.vecchi.some(function (x) { return x.id === id; }) ? apriVecchio(id) : C.showError('Non trovo il preventivo.'); return; }
+  if (!p) {
+    if (P.vecchi && P.vecchi.some(function (x) { return x.id === id; })) { apriVecchio(id); return; }
+    if (ioPrev(id)) {   /* è nell'elenco ma qui non c'è il contenuto: fatto da un altro dispositivo, lo scarico */
+      try { p = await scaricaPrev(id); } catch (e) { C.showError('Non riesco ad aprire il preventivo: serve il collegamento. ' + msgErr(e)); return; }
+    }
+    if (!p) { C.showError('Non trovo il preventivo.'); return; }
+  }
   P.cur = p; P.tab = 'prev'; P.mantieni = true; P.esito = '';
   if (P.root && C.S && C.S.view === 'preventivi') { ridisegna(); window.scrollTo(0, 0); }
 }
 async function eliminaPrev() {
   var p = P.cur; if (!p) return;
-  var ok = await C.conferma({ titolo: 'Cancellare il preventivo ' + p.numero + '?', corpo: h('p', { text: 'Sparisce da questo computer e non si può riprendere.' }), no: 'No, tienilo', si: 'Sì, cancella' });
+  var ok = await C.conferma({ titolo: 'Cancellare il preventivo ' + p.numero + '?', corpo: h('p', { text: 'Sparisce da questo computer, dal telefono e da ogni altro dispositivo, e non si può riprendere.' }), no: 'No, tienilo', si: 'Sì, cancella' });
   if (!ok) return;
   clearTimeout(P.salvaT); P.salvaT = null;
-  lsDel(K_P + p.id); caricaIdx(); P.idx = P.idx.filter(function (x) { return x.id !== p.id; }); lsSet(K_IDX, JSON.stringify(P.idx)); ordinaIdx();
+  var id = p.id;
+  lsDel(K_P + id); caricaIdx(); P.idx = P.idx.filter(function (x) { return x.id !== id; }); salvaIdx();
+  /* online si cancella solo se è già stato mandato (id uuid); se la rete manca la cancellazione resta in coda e parte da sola */
+  if (eUuid(id)) { var del = leggiJson(K_DEL, []); if (!Array.isArray(del)) del = []; if (del.indexOf(id) === -1) del.push(id); lsSet(K_DEL, JSON.stringify(del)); }
   P.cur = null; P.tab = 'lista'; C.showSaved('Preventivo cancellato'); ridisegna(); window.scrollTo(0, 0);
+  sincronizza();
 }
 
 /* ---------- Preventivo ---------- */
@@ -952,7 +1172,14 @@ async function prendiVecchieImp() {
 }
 
 /* ============ Collegamento con index.html ============ */
-function init(ctx) { C = ctx; h = ctx.h; try { caricaIdx(); } catch (e) {} }
+function init(ctx) {
+  C = ctx; h = ctx.h; try { caricaIdx(); } catch (e) {}
+  /* torna la rete (o si riapre la finestra): quello che era rimasto «da caricare» parte da solo */
+  try {
+    window.addEventListener('online', function () { sincronizza(); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && daCaricare()) sincronizza(); });
+  } catch (e) {}
+}
 /* dal Disegno rapido / dal disegno: il pezzo va nel preventivo (materiale, spessore, quantità, ingombro e peso netto) */
 function rigaDaDati(d) {
   var r = rigaVuota();
