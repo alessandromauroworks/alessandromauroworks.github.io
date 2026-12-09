@@ -873,6 +873,10 @@ main.wrap{padding-bottom:calc(74px + 12px + 24px + env(safe-area-inset-bottom,0p
 .pv-scorc .pv-coppia{width:100%}
 .pv-comuni{display:flex;flex-direction:column;gap:18px;border-top:1px solid var(--sep);padding-top:18px}
 .pv-nota{margin:0}
+.pv-ugello{background:var(--card);border:1px solid var(--card-edge);border-radius:14px;padding:12px 16px;display:flex;flex-direction:column;gap:4px}
+.pv-ugello p{margin:0;font-size:18px;line-height:1.35;color:var(--text)}
+.pv-ugello .pv-ugello-t{font-size:16px;color:var(--muted)}
+.pv-ugello .pv-ugello-r{font-weight:700}
 .pv-azioni{margin-top:22px}
 .pv-ul{margin:6px 0 0;padding-left:22px;font-weight:600}
 .pv-fig{display:block;width:100%;max-width:520px;height:auto;margin:0 auto;background:var(--field);border:1px solid var(--sep);border-radius:14px}
@@ -2002,6 +2006,75 @@ var FASI_DEFAULT = ['disegno', 'taglio'];
 function testoFine(l) { return haFase(l, 'consegna') ? 'Consegnato' : 'Finito'; }
 /* materiali dell'officina (03/12/2026): principali, poi le lamiere decorate che si tagliano di rado. Il Corten non c'è. */
 var MATERIALI_BASE = ['Ferro', 'Inox', 'Alluminio', 'Zincato', 'Bugnata', 'Mandorlato'];
+/* Tabella ugelli del laser Cutlite Penta LME Tube 3015 6 kW, dettata da Alessandro il 09/12/2026. Per cambiare un ugello si cambia solo qui.
+   Ogni riga vale per lo spessore in mm «oltre da, fino a fino» (il valore al confine sta nella fascia più bassa); con inclusoDa il minimo è compreso.
+   gas: N2 = azoto, O2 = ossigeno. programma = nome del programma in Smart Composer (vuoto se non è stato dettato). */
+var UGELLI = [
+  { mat: 'ferro', gas: 'N2', programma: 'ferro N2', da: 0.5, inclusoDa: true, fino: 2, ugello: '2 standard' },
+  { mat: 'ferro', gas: 'N2', programma: 'ferro N2', da: 2, fino: 5, ugello: '3,5 booster' },
+  { mat: 'ferro', gas: 'O2', programma: 'ferro O2', da: 0, fino: 8, ugello: '1,2 doppio cono cromato' },
+  { mat: 'ferro', gas: 'O2', programma: 'ferro O2', da: 8, fino: 15, ugello: '1,4 doppio cono cromato' },
+  { mat: 'ferro', gas: 'O2', programma: 'ferro O2', da: 15, fino: 50, ugello: '1,6 doppio cono cromato' },
+  { mat: 'zincata', gas: 'N2', programma: 'ferro N2', da: 0.5, inclusoDa: true, fino: 2, ugello: '2 standard' },
+  { mat: 'zincata', gas: 'N2', programma: 'ferro N2', da: 2, fino: 5, ugello: '3,5 booster' },
+  { mat: 'bugnata', gas: 'N2', programma: 'ferro N2', da: 0.5, inclusoDa: true, fino: 2, ugello: '2 standard' },
+  { mat: 'bugnata', gas: 'N2', programma: 'ferro N2', da: 2, fino: 5, ugello: '3,5 booster' },
+  { mat: 'mandorlato', gas: 'N2', programma: 'ferro N2', da: 0.5, inclusoDa: true, fino: 2, ugello: '2 standard' },
+  { mat: 'mandorlato', gas: 'N2', programma: 'ferro N2', da: 2, fino: 5, ugello: '3,5 booster' },
+  { mat: 'inox', gas: 'N2', programma: '', da: 0, fino: 2, ugello: '2 standard' },
+  { mat: 'inox', gas: 'N2', programma: '', da: 2, fino: 15, ugello: '3,5 booster' },
+  { mat: 'inox', gas: 'N2', programma: '', da: 15, fino: 30, ugello: '5 booster' },
+  { mat: 'alluminio', gas: 'N2', programma: '', da: 0, fino: 2, ugello: '2 standard' },
+  { mat: 'alluminio', gas: 'N2', programma: '', da: 2, fino: 10, ugello: '3,5 booster' },
+  { mat: 'alluminio', gas: 'N2', programma: '', da: 10, fino: 25, ugello: '5 booster' }
+];
+function ugelloMateriale(m) {
+  var t = String(m == null ? '' : m).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  if (!t.trim()) return '';
+  if (t.indexOf('inox') !== -1) return 'inox';
+  if (t.indexOf('allumin') !== -1) return 'alluminio';
+  if (t.indexOf('bugnat') !== -1) return 'bugnata';
+  if (t.indexOf('mandorl') !== -1) return 'mandorlato';
+  if (t.indexOf('zinc') !== -1) return 'zincata';
+  if (t.indexOf('ferro') !== -1) return 'ferro';
+  return '';
+}
+/* Ritorna le scelte [{gas, codiceGas, programma, ugello}] per materiale e spessore (mm, anche scritto con la virgola), oppure [] se non c'è in tabella. */
+function ugelloConsigliato(materiale, spessore) {
+  var mat = ugelloMateriale(materiale), sp = typeof spessore === 'number' ? spessore : parseFloat(String(spessore == null ? '' : spessore).trim().replace(',', '.'));
+  if (!mat || !isFinite(sp) || !(sp > 0)) return [];
+  return UGELLI.filter(function (r) { return r.mat === mat && (r.inclusoDa ? sp >= r.da : sp > r.da) && sp <= r.fino; })
+    .map(function (r) { return { gas: r.gas === 'N2' ? 'Azoto (N2)' : 'Ossigeno (O2)', codiceGas: r.gas, programma: r.programma, ugello: r.ugello }; });
+}
+/* Testi per il pannello: righe lunghe (riquadro) e forma corta (note sotto il disegno). */
+function ugelloRighe(materiale, spessore) {
+  var sc = ugelloConsigliato(materiale, spessore);
+  if (!sc.length) return [];
+  if (sc.length === 1) { var x = sc[0]; return ['Ugello: ' + x.ugello + ' · ' + (x.codiceGas === 'N2' ? 'azoto' : 'ossigeno') + (x.programma ? ' (programma ' + x.programma + ')' : '')]; }
+  return sc.map(function (x) { return x.gas.split(' ')[0] + (x.programma ? ' (' + x.programma + ')' : '') + ': ' + x.ugello; });
+}
+function ugelloCorto(materiale, spessore) {
+  var sc = ugelloConsigliato(materiale, spessore);
+  return sc.length ? 'Ugello ' + sc.map(function (x) { return x.ugello + ' (' + x.codiceGas + ')'; }).join(' oppure ') : '';
+}
+function ugelloRiquadro() {
+  var pv = pvS(), mat = pv.materiale, sp = pv.sp, righe, chiaro = true;
+  if (!mat || sp == null || !isFinite(sp) || !(sp > 0)) { righe = ['Scegli materiale e spessore per vedere l\'ugello.']; chiaro = false; }
+  else { righe = ugelloRighe(mat, sp); if (!righe.length) { righe = ['Nessun ugello in tabella per questo spessore: controlla in Smart Composer.']; chiaro = false; } }
+  var kids = righe.map(function (t) { return h('p', { class: 'pv-ugello-r', text: t }); });
+  if (chiaro && righe.length > 1) kids.unshift(h('p', { class: 'pv-ugello-t', text: 'Ugello (questo spessore si taglia in tutti e due i modi):' }));
+  return kids;
+}
+function pvUgelloAggiorna() { var el = document.querySelector('[data-testid="pv-ugello"]'); if (el) el.replaceChildren.apply(el, ugelloRiquadro()); }
+/* «2 standard» -> «2std», «3,5 booster» -> «3.5B», «1,2 doppio cono cromato» -> «1.2DCC» (per il nome del file: punto, niente virgole né spazi) */
+function ugelloSigla(u) { return String(u).replace(',', '.').replace('doppio cono cromato', 'DCC').replace('standard', 'std').replace('booster', 'B').replace(/\s+/g, ''); }
+/* pezzo di nome file: '' se non c'è in tabella; «_ugello3.5B» con una scelta; «_ugello-N2-3.5B_O2-1.2DCC» con due */
+function ugelloNomeFile(materiale, spessore) {
+  var sc = ugelloConsigliato(materiale, spessore);
+  if (!sc.length) return '';
+  if (sc.length === 1) return '_ugello' + ugelloSigla(sc[0].ugello);
+  return '_ugello-' + sc.map(function (x) { return x.codiceGas + '-' + ugelloSigla(x.ugello); }).join('_');
+}
 /* peso teorico (04/12/2026): area netta ESATTA del pezzo piano (contorno meno fori, asole e fori quadri) × spessore × densità.
    Zincato: + lo zinco (Z275, 275 g/m² sulle due facce). Correzione in Impostazioni: si regola una volta pesando un pezzo vero. */
 var K_PESO_CORR = 'officina_peso_correzione';
@@ -6756,6 +6829,7 @@ function disNoteVivo(c, conOrd, conQ) {
   var ex = c.extra || {}, out = [];
   var n1 = [];
   if (c.sp) n1.push('Sp. ' + disFmt(c.sp) + ' mm'); if (c.materiale) n1.push(c.materiale); n1.push('Quote in mm');
+  var ug = ugelloCorto(c.materiale, c.sp); if (ug) n1.push(ug);
   out.push(n1.join(' · '));
   if (conOrd) out.push('Posizioni dei fori misurate dall\'angolo in basso a sinistra (0)');
   /* conQ = quote nuove davvero disegnate: {inter, fine} */
@@ -7910,9 +7984,9 @@ function disPassoPv() {
       return h('button', { class: 'btn piccolo dis-chip', testid: 'pv-sp-' + String(s).replace('.', '-'), 'aria-pressed': pv.sp === s ? 'true' : 'false', text: String(s).replace('.', ','), onclick: function () { pv.sp = s; pv.spStr = ''; delete pv.err.sp; pvDisegna(); } });
     });
     var libero = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', class: 'pv-in corto', testid: 'pv-sp-libero', 'aria-label': 'Altro spessore in millimetri', placeholder: 'Altro', value: pv.spStr || (pv.sp != null && SPESSORI.indexOf(pv.sp) === -1 ? pvTesto(pv.sp) : ''),
-      oninput: function (ev) { pv.spStr = ev.target.value; var x = pvNumero(ev.target.value); pv.sp = x == null ? null : x; var g = ev.target.closest('.pv-campo'); if (g) { g.querySelectorAll('.dis-chip').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); }); } pvPulisciErr(ev.target, 'sp'); } });
+      oninput: function (ev) { pv.spStr = ev.target.value; var x = pvNumero(ev.target.value); pv.sp = x == null ? null : x; pvUgelloAggiorna(); var g = ev.target.closest('.pv-campo'); if (g) { g.querySelectorAll('.dis-chip').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); }); } pvPulisciErr(ev.target, 'sp'); } });
     var mats = MATERIALI_BASE.slice(); if (pv.materiale && mats.indexOf(pv.materiale) === -1) mats.unshift(pv.materiale);
-    var sel = h('select', { class: 'dis-sel pv-sel', testid: 'pv-materiale', 'aria-label': 'Materiale', onchange: function (ev) { pv.materiale = ev.target.value; plSoon(); } },
+    var sel = h('select', { class: 'dis-sel pv-sel', testid: 'pv-materiale', 'aria-label': 'Materiale', onchange: function (ev) { pv.materiale = ev.target.value; pvUgelloAggiorna(); plSoon(); } },
       [h('option', { value: '', text: 'Scegli il materiale' })].concat(mats.map(function (x) { var o = h('option', { value: x, text: x }); if (x === pv.materiale) o.selected = true; return o; })));
     var erSp = pv.err.sp, erNome = pv.err.nome;
     campi.push(h('div', { class: 'pv-comuni' }, [
@@ -7922,6 +7996,7 @@ function disPassoPv() {
         h('p', { class: 'pv-aiuto', text: 'Scegli uno spessore, oppure scrivine un altro.' }),
         erSp ? h('p', { class: 'pv-err', role: 'alert', testid: 'pv-err-sp', text: erSp }) : null]),
       h('div', { class: 'pv-campo' }, [h('label', { class: 'pv-et', for: 'pv-materiale', text: 'Materiale' }), sel, h('p', { class: 'pv-aiuto', text: 'Va scritto nel file con quote.' })]),
+      h('div', { class: 'pv-ugello', testid: 'pv-ugello', role: 'status', 'aria-live': 'polite' }, ugelloRiquadro()),
       h('div', { class: 'pv-campo' }, [h('label', { class: 'pv-et', for: 'pv-qta', text: 'Quantità (quanti pezzi)' }),
         h('input', { type: 'text', id: 'pv-qta', inputmode: 'numeric', autocomplete: 'off', class: 'pv-in corto', testid: 'pv-qta', 'aria-label': 'Quantità: quanti pezzi', value: pv.qta == null ? '' : pv.qta, oninput: function (ev) { pv.qta = ev.target.value; plAggiornaAzioni(); } }),
         h('p', { class: 'pv-aiuto', text: 'Quanti pezzi uguali servono.' })]),
@@ -9056,7 +9131,7 @@ function plScaricaFoglio(i, modo) {
   if (plBloccaProvv(U)) return;
   var P = plPiano(U); if (!P || !P.ok || !P.fogli[i]) return;
   var n = P.fogli[i].length, tot = P.fogli.length;
-  var nome = plNomeBase() + '_LASER_' + (tot > 1 ? 'foglio' + (i + 1) + 'di' + tot + '_' : '') + n + 'pz.dxf';
+  var nome = plNomeBase() + '_LASER_' + (tot > 1 ? 'foglio' + (i + 1) + 'di' + tot + '_' : '') + n + 'pz' + ugelloNomeFile(U.materiale, U.sp) + '.dxf';
   var testo = DIS.dxfLaserFoglio(U.A, P, i), V;
   try { V = DIS.verificaDxfPiu(testo, DIS.attesoDaAnalisi(U.A), n, P, 0.01); } catch (e) { V = { ok: false, righe: [], fallite: ['Non riesco a rileggere il file appena creato.'] }; }
   DS.dxfControllo = { nome: nome, ok: V.ok, righe: V.righe, fallite: V.fallite };
@@ -9097,7 +9172,7 @@ function plAzioniMisto(U) {
 function plScaricaMisto(i, modo) {
   var U = PL.ultimo, pv = pvS(); if (!U || U.rif !== pv || !U.misto || !U.fogliDxf || !U.fogliDxf[i]) return;
   var P = U.misto.piano, n = P.fogli[i].length, tot = P.fogli.length, testo = U.fogliDxf[i], V;
-  var nome = plNomeBase() + '_LASER_' + (tot > 1 ? 'foglio' + (i + 1) + 'di' + tot + '_' : '') + n + 'pz.dxf';
+  var nome = plNomeBase() + '_LASER_' + (tot > 1 ? 'foglio' + (i + 1) + 'di' + tot + '_' : '') + n + 'pz' + ugelloNomeFile(U.materiale, U.sp) + '.dxf';
   try { V = DIS.verificaDxfMisto(testo, P, i, 0.01); } catch (e) { V = { ok: false, righe: [], fallite: ['Non riesco a rileggere il file appena creato.'] }; }
   DS.dxfControllo = { nome: nome, ok: V.ok, righe: V.righe, fallite: V.fallite };
   if (V.ok && modo === 'cartella') { dxfAggiornaBox(); salvaInCartellaLaser(nome, testo, (PL.dove && PL.dove.testo) || '', { scelta: plDoveScelta() }); return; }
@@ -9210,12 +9285,12 @@ function plScaricaLaser(modo, scelta) {
   var U = PL.ultimo, pv = pvS(); if (!U || U.rif !== pv || U.modello !== pv.modello) return;
   if (plBloccaProvv(U)) return;
   if (modo === 'cartella') {
-    var nomeC = plNomeBase() + '_LASER.dxf', testoC = DIS.dxfLaser(U.A), attC = null; try { attC = (window.PEZ && pvS().modello) ? PEZ.attesoDxf(pvSpec()) : null; } catch (e) {}
+    var nomeC = plNomeBase() + '_LASER' + ugelloNomeFile(U.materiale, U.sp) + '.dxf', testoC = DIS.dxfLaser(U.A), attC = null; try { attC = (window.PEZ && pvS().modello) ? PEZ.attesoDxf(pvSpec()) : null; } catch (e) {}
     if (!dxfPortone(testoC, nomeC, attC || DIS.attesoDaAnalisi(U.A))) { plEsito('Non lo salvo: il file non è uguale al disegno.'); return; }
     salvaInCartellaLaser(nomeC, testoC, (PL.dove && PL.dove.testo) || '', { scelta: scelta || null, meta: plMeta(U) });
     return;
   }
-  var nome = plNomeBase() + '_LASER.dxf';
+  var nome = plNomeBase() + '_LASER' + ugelloNomeFile(U.materiale, U.sp) + '.dxf';
   var attLive = null; try { attLive = (window.PEZ && pvS().modello) ? PEZ.attesoDxf(pvSpec()) : null; } catch (e) { attLive = null; }
   SALVA_META = plMeta(U);
   var okV = disScarica(nome, DIS.dxfLaser(U.A), 'application/dxf', attLive || DIS.attesoDaAnalisi(U.A));
