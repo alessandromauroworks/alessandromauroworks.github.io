@@ -6,7 +6,7 @@
    REGOLA DI SICUREZZA: niente di Supabase, nessuna foto, nessun file dei clienti e nessuna richiesta con Authorization
    passa mai dalla cache: tutto il resto va dritto alla rete.
    A ogni rilascio cambia VERSIONE: il nome della cache cambia e le cache vecchie si cancellano in «activate». */
-var VERSIONE = '2026-12-10.1';
+var VERSIONE = '2026-12-10.2';
 var PREFISSO = 'officina-involucro-';
 var CACHE = PREFISSO + VERSIONE;
 var BASE = self.registration.scope;

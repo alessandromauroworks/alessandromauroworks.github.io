@@ -5981,10 +5981,10 @@ async function fdImposta(file) {
     /* foto nuova: la foto vecchia accanto alle misure e il pezzo veloce di prima non restano */
     if (DS.pv) { pvLasciaFoto(DS.pv); if (DS.pvOrigine) { disAzzeraDisegno(); DS.pv.fatto = ''; } }
     if (DS.root) disDisegna();
-  } catch (e) { FD.errore = 'Non riesco a leggere questa foto. Riprova con un\'altra.'; }
+  } catch (e) { FD.errore = 'Non riesco a leggere questa foto. Riprova con un\'altra.'; if (DS.root && MQ.matches && !pvInCad()) disDisegna(); }
   fdAggiorna();
 }
-function fdTogli() { fdLibera(); FD.errore = ''; FD.msg = ''; FD.aperto = ''; FD.rot = 0; FD.zoom = 1; FD.tx = 0; FD.ty = 0; fdAggiorna(); }
+function fdTogli() { fdLibera(); FD.errore = ''; FD.msg = ''; FD.aperto = ''; FD.rot = 0; FD.zoom = 1; FD.tx = 0; FD.ty = 0; fdAggiorna(); if (DS.root && MQ.matches && !pvInCad()) disDisegna(); }
 /* la foto girata (se serve) e pronta da usare: nel Pezzo veloce e negli allegati va come la vedi */
 async function fdBlobPronto() {
   if (!FD.rot) return FD.blob;
@@ -6161,7 +6161,7 @@ function viewDisegni() {
     DS.root = h('div', { class: 'dis', testid: 'disegni' });
     if (disHaCartelle() && !DS.cartellaP) DS.cartellaP = disLeggiCartella().then(function (x) { if (x && !DS.cartella) { DS.cartella = x; disDisegna(); } });
     disDisegna();
-  } else if (FD.el && FD.el.parentNode !== DS.root) disDisegna();
+  } else if (FD.blob && FD.el && FD.el.parentNode !== DS.root) disDisegna();
   disCaricaThree();
   if (DS.v3 && DS.tema !== temaEffettivo()) setTimeout(disAggiorna3D, 0);
   return DS.root;
@@ -6179,7 +6179,7 @@ function disDisegna() {
   if (pvInCad()) { var y = window.scrollY; DS.cadHost.replaceChildren(disPassoPv()); window.scrollTo(0, y); return; }   /* il pannello sta nel CAD: ridisegno lì */
   if (!DS.root) return;
   var y = window.scrollY;
-  var pass = [fdBlocco(), disPasso1()];
+  var pass = (FD.blob || FD.errore) ? [fdBlocco(), disPasso1()] : [disPasso1()];   /* la scheda della foto c'è solo con una foto */
   var tl = disPassoTel(); if (tl) pass.push(tl);
   if (DS.pv && DS.pv.aperto) pass.push(disPassoPv());
   if (DS.A) { DS.numMap = disPieghe().length ? null : { 5: 4, 6: 5 }; pass.push(disPasso2(), disPasso3(), disPasso4(), disPasso5(), disPasso6()); }
@@ -6191,21 +6191,28 @@ function disDisegna() {
 
 /* ---- 1. Scegli il disegno ---- */
 function disPasso1() {
-  var input = h('input', { type: 'file', accept: '.dxf,.dwg,.pdf,.stl,.nc', class: 'dis-nascosto', testid: 'dis-file', 'aria-label': 'Scegli il file DXF (o un PDF, STL o NC da guardare)', onchange: function (ev) { var f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) disApri(f); } });
-  var zona = h('div', { class: 'dis-zona', testid: 'dis-zona' }, [
-    h('p', { class: 'dis-zona-t', text: DS.nome ? 'Trascina qui un altro disegno' : 'Trascina qui il file DXF' }),
-    h('p', { class: 'muted', text: 'oppure' }),
-    h('button', { class: 'btn primary dis-grande', testid: 'dis-scegli', onclick: function () { input.click(); } }, [icona('file', 24), DS.nome ? 'Scegli un altro disegno' : 'Scegli il disegno (.dxf)']),
+  /* Un solo ingresso (10/12/2026, prima erano due schede doppie «Foto del disegno» e «Scegli il disegno»):
+     lo stesso riquadro e lo stesso pulsante prendono DXF, PDF, STL, NC oppure una foto (anche incollata con Ctrl+V).
+     La foto va nel riquadro «Foto del disegno», che compare solo quando c'è una foto. */
+  /* conta l'estensione: Chrome chiama i DXF «image/vnd.dxf», quindi il tipo da solo non basta */
+  var smista = function (f) { if (!f) return; var n = f.name || ''; if (/\.(dxf|dwg|pdf|stl|nc|tap|gcode)$/i.test(n)) { disApri(f); return; } if (/^image\//.test(f.type || '') || /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(n)) fdImposta(f); else disApri(f); };
+  var input = h('input', { type: 'file', accept: '.dxf,.dwg,.pdf,.stl,.nc,image/*', class: 'dis-nascosto', testid: 'dis-file', 'aria-label': 'Scegli il disegno: DXF, PDF, STL, NC o una foto', onchange: function (ev) { var f = ev.target.files && ev.target.files[0]; ev.target.value = ''; smista(f); } });
+  var zona = h('div', { class: 'dis-zona', testid: 'dis-zona', tabindex: '0', 'aria-label': 'Trascina qui il disegno o incolla una foto con Ctrl+V' }, [
+    h('p', { class: 'dis-zona-t', text: DS.nome ? 'Trascina qui un altro disegno' : 'Trascina qui il disegno' }),
+    h('p', { class: 'muted', text: 'DXF, PDF, STL, NC oppure una foto' }),
+    h('button', { class: 'btn primary dis-grande', testid: 'dis-scegli', onclick: function () { input.click(); } }, [icona('file', 24), DS.nome ? 'Scegli un altro disegno' : 'Scegli dal computer']),
+    h('p', { class: 'muted', testid: 'dis-incolla-aiuto', text: 'Foto da WhatsApp Web: «Copia» sulla foto, clicca qui e premi Ctrl+V.' }),
     input
   ]);
   zona.addEventListener('dragover', function (ev) { ev.preventDefault(); zona.classList.add('sopra'); });
   zona.addEventListener('dragleave', function () { zona.classList.remove('sopra'); });
-  zona.addEventListener('drop', function (ev) { ev.preventDefault(); zona.classList.remove('sopra'); var f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0]; if (f) { if (/^image\//.test(f.type || '')) fdImposta(f); else disApri(f); } });
-  var kids = [h('p', { class: 'dis-sotto', text: 'Il disegno resta sul tuo computer: non viene mandato da nessuna parte.' }), h('p', { class: 'dis-riga', testid: 'dis-altri-tipi', text: 'Con lo stesso pulsante puoi anche guardare un PDF, uno STL o un programma NC (solo vista, non si modificano).' }), h('div', { class: 'pv-modi' }, [zona, pvCard()])];
+  zona.addEventListener('drop', function (ev) { ev.preventDefault(); zona.classList.remove('sopra'); smista(ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0]); });
+  zona.addEventListener('paste', function (ev) { var f = pvtFileDaEvento(ev); if (f) { ev.preventDefault(); smista(f); } });
+  var kids = [h('p', { class: 'dis-sotto', text: 'Il disegno resta sul tuo computer: non viene mandato da nessuna parte.' }), h('p', { class: 'dis-riga', testid: 'dis-altri-tipi', text: 'Con il DXF fai controllo, 2D e 3D. Una foto la vedi grande e la ingrandisci per leggere le quote (o la fai leggere all\'IA). PDF, STL e programmi NC si guardano soltanto.' }), h('div', { class: 'pv-modi' }, [zona, pvCard()])];
   if (DS.lavoro) kids.push(h('p', { class: 'dis-info', role: 'status', text: 'Un attimo, leggo il disegno…' }));
   if (DS.errore) kids.push(h('div', { class: 'dis-box err', role: 'alert', testid: 'dis-errore' }, [h('strong', { text: DS.errore.t }), h('span', { text: DS.errore.r })]));
   if (DS.nome && DS.A) kids.push(h('p', { class: 'dis-file-nome', testid: 'dis-nome' }, [h('span', { class: 'muted', text: 'Disegno: ' }), h('strong', { text: DS.nome })]));
-  return disPasso(1, 'Scegli il disegno', kids);
+  return disPasso(1, 'Metti il disegno', kids);
 }
 
 /* lettore in sottofondo (Web Worker, file lettore-dxf.js dello stesso sito): legge i DXF grandi senza bloccare il pannello.
@@ -12047,7 +12054,7 @@ var GUIDA_SCHEDE = [
     'Quando hai la risposta premi «Chiarito».'] },
   { id: 'disegni', titolo: 'Disegni (dal computer)', rif: 'nav-disegni', serve: 'Controlli un disegno DXF per il laser, vedi il 3D e prepari i file.', passi: [
     'Se hai solo una foto del disegno, usa il riquadro «Foto del disegno» in cima: incolla (Ctrl+V), trascina o scegli la foto, ingrandiscila, poi «Disegnalo col Pezzo veloce» o «Allega a un lavoro».',
-    'Premi «Disegni» e poi «Scegli il disegno (.dxf)» (oppure trascina il file).',
+    'Premi «Disegno rapido» e poi «Scegli dal computer» (oppure trascina il file o incolla la foto).',
     'Leggi il controllo per il laser: ti dice cosa non va e cosa è a posto.',
     'In «Dal disegno» trovi già scritti il materiale, lo spessore e i pezzi (se sono nel testo del disegno, nel nome del file o nel nome della cartella): ti chiedo solo quello che manca. Con «Cambia» correggi. Poi vedi il 3D; le pieghe compaiono solo se nel DXF ci sono.',
     'Premi «Scarica DXF pulito per il laser», oppure «Scegli la cartella Pronti per laser» e salva lì i file.',
