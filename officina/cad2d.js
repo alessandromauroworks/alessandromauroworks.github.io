@@ -224,6 +224,7 @@
     var ult = S.pti.length ? S.pti[S.pti.length - 1] : null, m;
     if (S.strum === 'cerchio' && ult) {
       if ((m = /^(?:ø|d|diam(?:etro)?)\s*([\d.,]+)$/i.exec(t))) { var D2 = numero(m[1]); if (D2 > 0) { punto([ult[0] + D2 / 2, ult[1]]); return; } }
+      if (radice.FILETTO && radice.FILETTO.info(t)) { S.err = t.toUpperCase() + ' è la vite, non il foro: tocca «Da filettare» o «Passante» qui sotto il comando, poi Invio.'; disegna(); return; }
       var R = numero(t); if (/^[\d.,]+$/.test(t) && R > 0) { punto([ult[0] + R, ult[1]]); return; }
     }
     if (S.strum === 'rett' && ult && (m = /^([\d.,]+)\s*[x×*]\s*([\d.,]+)$/i.exec(t))) { var w = numero(m[1]), hh = numero(m[2]); if (w > 0 && hh > 0) { punto([ult[0] + w, ult[1] + hh]); return; } }
@@ -395,10 +396,16 @@
     var lab = document.createElement('label'); lab.className = 'c2-cmd-l'; lab.textContent = 'Comando'; lab.setAttribute('for', 'c2-cmd');
     U.cmd = document.createElement('input'); U.cmd.id = 'c2-cmd'; U.cmd.className = 'pv-in c2-cmd'; U.cmd.setAttribute('data-testid', 'c2-cmd'); U.cmd.autocomplete = 'off'; U.cmd.placeholder = 'L, PL, REC, C, A · 100 · @100,50 · @100<45 · 300x200 · Ø50 · U per annullare';
     U.cmd.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter') { ev.preventDefault(); var v = U.cmd.value; U.cmd.value = ''; comando(v); }
+      if (ev.key === 'Enter') {
+        ev.preventDefault(); var v = U.cmd.value;
+        if (radice.FILETTO && radice.FILETTO.info(v)) { comando(v); return; }   /* M10: il testo resta, così si vedono i due pulsanti */
+        U.cmd.value = ''; U.cmd.dispatchEvent(new Event('input')); comando(v);
+      }
       else if (ev.key === 'Escape') { ev.preventDefault(); U.cmd.value = ''; S.pti = []; S.strum = 'sel'; S.msg = suggerimento(); S.err = ''; disegna(); }
     });
     riga.append(lab, U.cmd);
+    /* opzione filetto (09/12/2026): con il cerchio, M10 o M10x1 nel comando → «Da filettare» o «Passante»; il tocco scrive Ø… e si conferma con Invio */
+    if (radice.FILETTO) setTimeout(function () { if (U.cmd.isConnected) radice.FILETTO.attacca(U.cmd, riga, function (v) { U.cmd.value = 'Ø' + v; U.cmd.dispatchEvent(new Event('input')); U.cmd.focus(); }); }, 0);
     U.msg = document.createElement('p'); U.msg.className = 'c2-msg'; U.msg.setAttribute('data-testid', 'c2-msg'); U.msg.setAttribute('role', 'status');
     /* lato: nome, spessore, materiale, stato, file */
     var lato = document.createElement('div'); lato.className = 'c2-lato dk-card';
