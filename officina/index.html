@@ -6872,7 +6872,14 @@ function dxfPortone(testo, nome, atteso) {
    l'ultima cartella usata (id 'officina-laser'). Regole di sempre: il disegno si controlla PRIMA; MAI sovrascrivere un
    file che c'è già (si propone _v2); dopo si rilegge il file dal disco. In Impostazioni si può tornare ai Download. */
 var K_DOVE_FILE = 'officina_dove_file', LASER_DIR = null;
-function salvaConFinestra(nome) { return typeof window.showSaveFilePicker === 'function' && MQ.matches && lsGet(K_DOVE_FILE) !== 'download' && /\.(dxf|step|stp|stl)$/i.test(nome || ''); }
+function salvaConFinestra(nome) { return typeof window.showSaveFilePicker === 'function' && MQ.matches && lsGet(K_DOVE_FILE) !== 'download' && /\.(dxf|step|stp|stl|igs|iges)$/i.test(nome || ''); }
+/* cartella del 3D (09/12/2026): STEP, IGES e STL si salvano partendo dalla cartella ufficiale del 3D, non dalla Laser.
+   Se in «Cartelle» c'è una cartella con «3D» (o STEP) nel nome si parte da lì; sennò Windows ricorda da solo l'ultima cartella usata per il 3D. */
+function e3D(nome) { return /\.(step|stp|stl|igs|iges)$/i.test(nome || ''); }
+function dir3DNota() {
+  try { var f = CA.fonti.filter(function (x) { return x.handle && /\b3\s?d\b|step|solid/i.test(x.et || ''); })[0]; if (f) return f.handle; } catch (e) {}
+  return null;
+}
 function laserDirNota() {
   try { var L = CA.fonti.filter(function (f) { return f.handle && /laser/i.test(f.et || ''); }), f = L[0] || CA.fonti.filter(function (x) { return x.handle; })[0]; if (f) return f.handle; } catch (e) {}
   return LASER_DIR;
@@ -6885,9 +6892,10 @@ var SALVA_META = null;   /* impronta del pezzo che si sta salvando, se viene dal
 async function salvaConFinestraWindows(nome, blob, vicino, v, metaPassata) {
   var meta = metaPassata !== undefined ? metaPassata : SALVA_META; SALVA_META = null;
   var i = nome.lastIndexOf('.'), ext = (i > 0 ? nome.slice(i) : '.dxf').toLowerCase();
-  var mime = ext === '.dxf' ? 'application/dxf' : ext === '.stl' ? 'model/stl' : 'application/step', acc = {}; acc[mime] = ext === '.step' || ext === '.stp' ? ['.step', '.stp'] : [ext];
+  var mime = ext === '.dxf' ? 'application/dxf' : ext === '.stl' ? 'model/stl' : ext === '.igs' || ext === '.iges' ? 'model/iges' : 'application/step', acc = {}; acc[mime] = ext === '.step' || ext === '.stp' ? ['.step', '.stp'] : ext === '.igs' || ext === '.iges' ? ['.igs', '.iges'] : [ext];
   var opz = { suggestedName: nome, types: [{ description: ext === '.dxf' ? 'Disegno per il laser (DXF)' : 'Modello 3D', accept: acc }], excludeAcceptAllOption: false };
-  var dir = vicino || laserDirNota(); if (dir) opz.startIn = dir; else opz.id = 'officina-laser';
+  var tre = e3D(nome), dir = vicino || (tre ? dir3DNota() : laserDirNota());
+  if (dir) opz.startIn = dir; else opz.id = tre ? 'officina-3d' : 'officina-laser';
   var fh;
   try { fh = await window.showSaveFilePicker(opz); }
   catch (e) {
