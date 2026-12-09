@@ -3119,6 +3119,7 @@ async function leggiFotoLavoro(l) {
   LETT.apri(blobs, { nota: l.titolo ? 'Lavoro: ' + l.titolo : '' });
 }
 function bottoneLeggiLavoro(l) {
+  return null;   /* lettura con l'IA a pagamento: non si accende (decisione di Alessandro, 10/12/2026) */
   var n = fotoDi(l.id).length; if (!n) return null;
   return h('button', { class: 'btn primary blocco lett-btn', testid: 'leggi-disegni', onclick: function () { leggiFotoLavoro(l); } }, [icona('lente', 22), n > 4 ? 'Leggi i disegni (prime 4 foto)' : n > 1 ? 'Leggi i disegni di queste foto' : 'Leggi il disegno di questa foto']);
 }
@@ -4097,7 +4098,7 @@ function menuDesk() {
     { id: 'home', t: 'Home', ico: 'casa', tid: 'nav-oggi', viste: ['oggi'], vai: function () { go('oggi'); } },
     { id: 'disegno', t: 'Disegno rapido', ico: 'disegno', tid: 'nav-disegni', viste: ['disegni', 'pvtel'], vai: function () { go('disegni'); } },
     /* «CAD 2D» tolto dal menu (03/12/2026): era solo un «presto». Il ritocco 2D arriverà dentro la stessa schermata del CAD, come vista */
-    { id: 'cad3d', t: 'CAD 2D e 3D', ico: 'cubo', tid: 'nav-cad3d', viste: ['cad3d'], vai: function () { go('cad3d'); } },   /* CAD 3D: attivo, visibile anche in modalità semplice */
+    { id: 'cad3d', t: 'CAD 2D', ico: 'cubo', tid: 'nav-cad3d', viste: ['cad3d'], vai: function () { go('cad3d'); } },   /* CAD 3D: attivo, visibile anche in modalità semplice */
     { id: 'preventivi', t: 'Preventivi', ico: 'preventivi', tid: 'nav-preventivi', viste: ['preventivi'], vai: function () { go('preventivi'); } },
     { id: 'produzione', t: 'Produzione', ico: 'produzione', tid: 'nav-produzione', viste: ['taglio'], vai: function () { go('taglio'); } },
     { id: 'archivio', t: 'Archivio e Commesse', ico: 'archivio', tid: 'nav-archivio', viste: ['lavori', 'scheda', 'fogli', 'cartelle', 'sospesi'], vai: function () { apriLavori(); } },
@@ -4240,7 +4241,7 @@ function viewShellDesk() {
   var voci = menuDesk();
   var scuro = temaEffettivo() === 'dark', sem = semplice();
   var nAv = sem ? 0 : calcolaAvvisi(false).length;
-  var titoli = { preventivi: 'Preventivi', oggi: 'Home', lavori: 'Archivio e Commesse', scheda: 'Scheda lavoro', sospesi: 'Archivio e Commesse', calendario: 'Calendario', avvisi: 'Comunicazioni', arrivi: 'Comunicazioni', contatti: 'Comunicazioni', taglio: 'Produzione', clienti: 'Clienti', clienteScheda: 'Scheda cliente', impostazioni: 'Impostazioni', fogli: 'Archivio e Commesse', disegni: 'Disegno rapido', cartelle: 'Archivio e Commesse', pvtel: 'Pezzo veloce dalla foto', guida: 'Come funziona', cad2d: 'CAD 2D', cad3d: 'CAD 2D e 3D' };
+  var titoli = { preventivi: 'Preventivi', oggi: 'Home', lavori: 'Archivio e Commesse', scheda: 'Scheda lavoro', sospesi: 'Archivio e Commesse', calendario: 'Calendario', avvisi: 'Comunicazioni', arrivi: 'Comunicazioni', contatti: 'Comunicazioni', taglio: 'Produzione', clienti: 'Clienti', clienteScheda: 'Scheda cliente', impostazioni: 'Impostazioni', fogli: 'Archivio e Commesse', disegni: 'Disegno rapido', cartelle: 'Archivio e Commesse', pvtel: 'Pezzo veloce dalla foto', guida: 'Come funziona', cad2d: 'CAD 2D', cad3d: 'CAD 2D' };
   var guida = guidaBottone('dk-ib'); guida.title = 'Come funziona';
   var barraDx = h('div', { class: 'dk-bar-dx' }, [
     guida,
@@ -6088,7 +6089,7 @@ function fdCostruisci() {
   var kids = [
     testa,
     h('p', { class: 'dis-sotto', text: 'Hai una foto del disegno arrivata su WhatsApp o dalla galleria? Mettila qui: la vedi grande e la ingrandisci per leggere le quote.' }),
-    h('p', { class: 'dis-riga', testid: 'fd-onesta', text: 'Con «Leggi il disegno» l\'IA legge le misure e ti chiede quelle dubbie; oppure le scrivi tu, guardandola.' }),
+    h('p', { class: 'dis-riga', testid: 'fd-onesta', text: 'Guardala grande e scrivi le misure nel Pezzo veloce, con la foto accanto.' }),
     h('p', { class: 'dis-riga', testid: 'fd-privata', text: 'La foto resta su questo ' + dove + ' finché non premi «Allega a un lavoro».' })
   ];
   if (!FD.blob) {
@@ -6112,7 +6113,7 @@ function fdCostruisci() {
     var sel = h('select', { class: 'sel-cliente', id: 'fd-lavoro', testid: 'fd-lavoro', 'aria-label': 'Scegli il lavoro a cui allegare la foto', onchange: function (ev) { FD.lavoroId = ev.target.value; } },
       [h('option', { value: '' }, 'Scegli il lavoro…')].concat(att.map(function (l) { var o = h('option', { value: l.id }, l.cliente + ' — ' + l.titolo); if (l.id === FD.lavoroId) o.selected = true; return o; })));
     var destra = h('div', { class: 'fd-dx' }, [
-      h('button', { class: 'btn primary dis-grande blocco', testid: 'fd-leggi', onclick: async function () { if (!window.LETT) return; var b = await fdBlobPronto(); LETT.apri([b]); } }, [icona('lente', 24), 'Leggi il disegno (IA)']),
+      /* «Leggi il disegno (IA)» nascosto (10/12/2026): la lettura a pagamento non si accende, decisione di Alessandro */
       h('button', { class: 'btn dis-grande blocco', testid: 'fd-pezzo-veloce', onclick: fdPezzoVeloce }, [icona('disegno', 24), 'Disegnalo col Pezzo veloce']),
       h('p', { class: 'dis-riga', text: 'Si apre il Pezzo veloce con la foto accanto alle misure.' }),
       h('div', { class: 'fd-allega' }, [
@@ -11780,7 +11781,7 @@ function fgApri(arr, idx) {
 /* ============ Aggiunte del 27/11: «Non mi è chiaro», scollega tutto, togli tutto, disegni nel lavoro, foglio di taglio ============ */
 ICONE.nonchiaro = 'M4 5h16v11H11l-5 4v-4H4zM12 8v3M12 13.2h.01';
 S.disLav = [];
-var NOMI_SCHERMATE = { oggi: 'Area di lavoro', lavori: 'Lavori', scheda: 'Scheda lavoro', sospesi: 'In sospeso', calendario: 'Calendario', avvisi: 'Avvisi', arrivi: 'Arrivi', taglio: 'Da tagliare', clienti: 'Clienti', clienteScheda: 'Scheda cliente', contatti: 'Contatti', impostazioni: 'Impostazioni', fogli: 'Fogli', disegni: 'Disegni', cartelle: 'Cartelle', pvtel: 'Pezzo veloce', guida: 'Come funziona', cad2d: 'CAD 2D', cad3d: 'CAD 2D e 3D' };
+var NOMI_SCHERMATE = { oggi: 'Area di lavoro', lavori: 'Lavori', scheda: 'Scheda lavoro', sospesi: 'In sospeso', calendario: 'Calendario', avvisi: 'Avvisi', arrivi: 'Arrivi', taglio: 'Da tagliare', clienti: 'Clienti', clienteScheda: 'Scheda cliente', contatti: 'Contatti', impostazioni: 'Impostazioni', fogli: 'Fogli', disegni: 'Disegni', cartelle: 'Cartelle', pvtel: 'Pezzo veloce', guida: 'Come funziona', cad2d: 'CAD 2D', cad3d: 'CAD 2D' };
 function nomeSchermata() { var b = foglioInfo().base; return NOMI_SCHERMATE[b] || String(b || 'Pannello'); }
 
 /* Finestra semplice (come «conferma», ma con un contenuto a piacere). Si chiude con Esc o toccando fuori. */

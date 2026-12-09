@@ -371,7 +371,7 @@
 
   /* ============ Stato ============ */
   var ESEMPIO = { nome: 'Vassoio inox', materiale: 'Inox', sp: '2', misure: 'int', L: '980', W: '560', H: '30', spigoli: 'si', rS: '3', lamiera: '620 × 1040', pezzi: '3', rInt: '', K: '', toll: '' };
-  var C = { fam: 'vassoio', dati: {}, scheda: 'modella', lato: 'misure', vista: 'sviluppo', quote: true, gen: null, v: null, stage: null, root: null, archivio: null, archivioAssente: false, nota: '', autore: 'Antonio', salvataggio: '' };
+  var C = { fam: 'vassoio', dati: {}, scheda: 'disegno2d', lato: 'misure', vista: 'sviluppo', quote: true, gen: null, v: null, stage: null, root: null, archivio: null, archivioAssente: false, nota: '', autore: 'Antonio', salvataggio: '' };
   function datiFam(fid) { if (!C.dati[fid]) C.dati[fid] = fid === 'piastra' ? datiPiastraIniziali() : {}; return C.dati[fid]; }
   function caricaEsempio() { C.fam = 'vassoio'; C.dati.vassoio = JSON.parse(JSON.stringify(ESEMPIO)); C.gen = null; C.salvataggio = ''; C.fileMsg = ''; }
   caricaEsempio();
@@ -794,7 +794,10 @@
     return host;
   }
   function testa() {
-    var schede = [['modella', 'Modellazione'], ['rapidi', 'Tutti i pezzi'], ['disegno2d', 'Disegno 2D'], ['revisione', 'Revisione'], ['archivio', 'Archivio']];
+    /* dal 10/12/2026 il CAD è solo il Disegno 2D (richiesta di Alessandro): Modellazione, Tutti i pezzi e Revisione facevano
+       la stessa cosa del Disegno rapido. Il codice resta (un disegno vecchio dell'archivio si apre ancora), le schede no. */
+    if (C.scheda === 'disegno2d') return h('div', { class: 'c3-testa' }, [h('p', { class: 'c3-aiuto', testid: 'cad-solo-2d', text: 'Disegna il pezzo a mano come in AutoCAD. Quando è chiuso: «Scarica DXF per il laser», oppure «Passa al 3D e al controllo completo» per il 3D, lo STEP e il DXF quotato. I pezzi standard (piastre, flange, dischi…) si fanno più in fretta nel Disegno rapido.' })]);
+    var schede = [['disegno2d', 'Disegno 2D'], ['modella', 'Modellazione'], ['archivio', 'Archivio']];
     return h('div', { class: 'c3-testa' }, [
       h('div', { class: 'c3-schede', role: 'tablist', 'aria-label': 'Sezioni del CAD' }, schede.map(function (s) {
         return h('button', { class: 'c3-scheda', role: 'tab', testid: 'cad-scheda-' + s[0], 'aria-selected': C.scheda === s[0] ? 'true' : 'false', text: s[1], onclick: function () { C.scheda = s[0]; if (s[0] === 'archivio') caricaArchivio(); ridisegna(); } });
