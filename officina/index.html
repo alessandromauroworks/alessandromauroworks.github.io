@@ -951,6 +951,7 @@ main.wrap{padding-bottom:calc(74px + 12px + 24px + env(safe-area-inset-bottom,0p
 .dis-vivo .v-q text{fill:var(--quota);font-family:var(--font);font-weight:800;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
 .dis-vivo .v-q text.v-ord{font-weight:700}
 .dis-vivo .v-q text.v-foro{fill:var(--quota-foro)}
+.dis-vivo .v-q-nuove,.dis-vivo .v-q-nuove *{pointer-events:none}
 .dis-vivo .v-rf line{stroke:var(--quota-foro);stroke-width:1.3}
 .dis-vivo .v-rf circle{fill:var(--quota-foro)}
 .dis-vivo .v-orig{fill:var(--quota)}
@@ -6403,6 +6404,54 @@ function disSvg(c) {
    Serve solo per guardare: il DXF per il laser non cambia (usa sempre DIS.quote). Gli sviluppi con quote speciali (cono, cilindro…)
    restano sul disegno di prima. */
 function disVivoAdatto(c) { var ex = c.extra || {}; return !((ex.quoteLin && ex.quoteLin.length) || (ex.scritte && ex.scritte.length)); }
+/* Quote in più del disegno vivo (09/12/2026): INTERASSE (distanza tra i centri di fori e asole) e «fine asola → bordo» (dalla testa
+   dell'asola al bordo del pezzo, nel verso della lunghezza). Qui solo i numeri, in mm dall'angolo in basso a sinistra; il disegno è in disSvgVivo.
+   - interasse: per le coordinate DISTINTE dei centri (a 0,01 mm), una quota tra due coordinate vicine; se le coordinate sono più di 4 per asse, niente su quell'asse
+   - fine asola: per ogni riga di asole orizzontali (colonna, se verticali) la quota a sinistra dell'asola più a sinistra e a destra di quella più a destra
+     (sotto e sopra per le verticali): così la linea non attraversa altri fori. Valori uguali si disegnano una volta sola, sull'asola più in basso
+     (orizzontali) o più a sinistra (verticali). Più di 4 asole con quote: niente, per non affollare. Asole inclinate: niente (la quota sarebbe storta). */
+function disQuoteExtra(fori, b, L, H, attivo) {
+  var out = { ix: [], iy: [], fine: [] };
+  if (!attivo || !fori || !fori.length) return out;
+  function R(v) { return Math.round(v * 100) / 100; }
+  function unici2(vs) { var o = []; vs.forEach(function (v) { v = R(v); if (o.indexOf(v) === -1) o.push(v); }); return o.sort(function (p, q) { return p - q; }); }
+  function passi(vs) { var o = []; for (var k = 1; k < vs.length; k++) { var d = R(vs[k] - vs[k - 1]); if (d > 0.005) o.push({ a: vs[k - 1], b: vs[k], val: d }); } return o; }
+  var cx = unici2(fori.map(function (i) { return i.c[0] - b[0]; })), cy = unici2(fori.map(function (i) { return i.c[1] - b[1]; }));
+  if (cx.length > 1 && cx.length <= 4) out.ix = passi(cx);
+  if (cy.length > 1 && cy.length <= 4) out.iy = passi(cy);
+  var sl = [];
+  fori.forEach(function (i) {
+    if (i.tipo !== 'asola' || !(i.lunghezza > 0) || !(i.larghezza > 0)) return;
+    var dir = i.ori === 'o' || i.ori === 'v' ? i.ori : null;
+    if (!dir && i.ang != null) { var a = ((i.ang % 180) + 180) % 180; dir = (a < 0.5 || a > 179.5) ? 'o' : Math.abs(a - 90) < 0.5 ? 'v' : null; }
+    if (!dir) return;
+    var x = R(i.c[0] - b[0]), y = R(i.c[1] - b[1]), l2 = i.lunghezza / 2;
+    sl.push({ dir: dir, x: x, y: y, l2: l2, w2: i.larghezza / 2, info: i, lo: R(dir === 'o' ? x - l2 : y - l2), hi: R(dir === 'o' ? L - x - l2 : H - y - l2) });
+  });
+  var cand = [];
+  ['o', 'v'].forEach(function (dir) {
+    var righe = {};
+    sl.filter(function (q) { return q.dir === dir; }).forEach(function (q) { var k = dir === 'o' ? q.y : q.x; (righe[k] = righe[k] || []).push(q); });
+    Object.keys(righe).forEach(function (k) {
+      var lst = righe[k], pos = function (q) { return dir === 'o' ? q.x : q.y; };
+      var primo = lst.reduce(function (m, q) { return pos(q) < pos(m) ? q : m; }), ultimo = lst.reduce(function (m, q) { return pos(q) > pos(m) ? q : m; });
+      cand.push({ dir: dir, lato: 'lo', val: primo.lo, slot: primo }, { dir: dir, lato: 'hi', val: ultimo.hi, slot: ultimo });
+    });
+  });
+  /* stesse distanze: una quota sola, sull'asola più in basso (orizzontali) o più a sinistra (verticali) */
+  cand = cand.filter(function (q) { return q.val > 0.005; });
+  var per = {};
+  cand.forEach(function (q) {
+    var k = q.dir + q.lato + q.val, m = per[k];
+    var meglio = !m || (q.dir === 'o' ? (q.slot.y < m.slot.y || (q.slot.y === m.slot.y && q.slot.x < m.slot.x)) : (q.slot.x < m.slot.x || (q.slot.x === m.slot.x && q.slot.y < m.slot.y)));
+    if (meglio) per[k] = q;
+  });
+  var lista = Object.keys(per).map(function (k) { return per[k]; });
+  var asole = []; lista.forEach(function (q) { if (asole.indexOf(q.slot) === -1) asole.push(q.slot); });
+  if (asole.length > 4) lista = [];
+  out.fine = lista;
+  return out;
+}
 function disSvgVivo(c, W) {
   var A = c.A, NS = 'http://www.w3.org/2000/svg', F = disFmt;
   function el(t, at, kids) { var e = document.createElementNS(NS, t); Object.keys(at || {}).forEach(function (k) { if (at[k] != null) e.setAttribute(k, at[k]); }); (kids || []).forEach(function (k) { e.append(k); }); return e; }
@@ -6424,6 +6473,10 @@ function disSvgVivo(c, W) {
   var xs = tondo ? [] : unici(fori.map(function (i) { return i.c[0] - b[0]; })), ys = tondo ? [] : unici(fori.map(function (i) { return i.c[1] - b[1]; }));
   if (xs.length > 8) xs = []; if (ys.length > 8) ys = [];
   var conOrd = xs.length > 0 || ys.length > 0;
+  /* quote in più: interasse e fine asola → bordo (09/12/2026). Non per pezzi tondi, flangia/disco, né con più pezzi; l'interasse X sta sopra e non c'è con i lati delle staffe */
+  var qx = disQuoteExtra(fori, b, L, H, !tondo && !c.daCentro && A.pezzi.length === 1);
+  if ((ex.lati || []).length) qx.ix = [];
+  var IY = qx.iy.length ? Math.ceil(FO * 1.25) + 2 : 0, IX = qx.ix.length ? FO + 12 : 0;   /* spazio in più: a SINISTRA per l'interasse Y (a destra ci sono i richiami dei fori e le loro linee non devono toccare le quote nuove), sopra per l'interasse X */
   /* scritte dei richiami fori: larghezza stimata */
   function larg(s, fs) { return String(s).length * fs * 0.58; }
   var etRich = gruppi.map(function (g) { return (g.lista.length > 1 ? g.lista.length + '× ' : '') + g.et; });
@@ -6431,11 +6484,15 @@ function disSvgVivo(c, W) {
   var nwX = xs.length ? Math.max.apply(null, xs.concat([0]).map(function (v) { return larg(F(v), FO); })) : 0;
   var nwY = ys.length ? Math.max.apply(null, ys.concat([0]).map(function (v) { return larg(F(v), FO); })) : 0;
   /* lato sinistro: linea delle posizioni Y a 16 px, numeri, poi la quota H (testo girato a sinistra della linea) */
-  var dxH = ys.length ? 16 + 8 + nwY + 16 : 24, mL = tondo ? 14 : dxH + 5 + FQ + 8;
+  var dxH = ys.length ? 16 + 8 + nwY + 16 : 24, mL = (tondo ? 14 : dxH + 5 + FQ + 8) + (IY ? IY - 8 : 0);   /* l'interasse Y sta a sinistra dei numeri delle posizioni e sposta la quota H; costa IY - 8 px (8 px sono il margine di sicurezza a sinistra della quota H) */
   /* sotto: linea delle posizioni X a 16 px, numeri in verticale, poi la quota L (testo sopra la linea) */
   var dyL = (xs.length ? 16 + 10 + nwX + 14 : 18) + FQ, mB = dyL + 12;
-  var lati = ex.lati || [], mT = 14 + (lati.length ? FQ + 12 : 0);
+  var lati = ex.lati || [], mT = 14 + (lati.length ? FQ + 12 : 0) + IX;
   var Hmax = tel ? 300 : 340;
+  /* le quote in più non devono rimpicciolire il disegno di più del 15% (sul telefono lo spazio è poco): se lo fanno, si saltano */
+  function scalaCon(l, t) { return Math.min((W - l - mR) / L, (Hmax - t - mB) / H); }
+  if (IY && !(scalaCon(mL, mT) >= 0.85 * scalaCon(mL - (IY - 8), mT))) { qx.iy = []; mL -= IY - 8; IY = 0; }
+  if (IX && !(scalaCon(mL, mT) >= 0.85 * scalaCon(mL, mT - IX))) { qx.ix = []; mT -= IX; IX = 0; }
   var s = Math.min((W - mL - mR) / L, (Hmax - mT - mB) / H);
   if (!(s > 0)) s = 1;
   var w = L * s, hh = H * s, Wt = Math.max(W, mL + w + mR), Ht = mT + hh + mB;
@@ -6517,7 +6574,7 @@ function disSvgVivo(c, W) {
   if (xs.length) progressiveX(xs, oy + 16, oy);
   if (ys.length) progressiveY(ys, ox - 16, ox);
   if (tondo) quotaO(ox, ox + w, oy + dyL, oy - hh / 2, 'Ø ' + F(L));
-  else { quotaO(ox, ox + w, oy + dyL, oy, F(L)); quotaV(oy, oy - hh, ox - dxH, ox, F(H)); }
+  else { quotaO(ox, ox + w, oy + dyL, oy, F(L)); quotaV(oy, oy - hh, ox - dxH - IY, ox, F(H)); }
   /* lati delle staffe (misure esterne) sopra il pezzo */
   lati.forEach(function (l) { var x = ox + (l.x0 + l.x1) / 2 * s; scritta(l.s, x, mT - 4, FQ - 1, {}); });
   /* richiami dei fori: una scritta per ogni misura, nella colonna a destra, alla stessa altezza del foro (se possibile) */
@@ -6543,6 +6600,109 @@ function disSvgVivo(c, W) {
       scritta(q.et, colX, q.y + FO * 0.36, FO + 1, { anc: 'start', foro: true, cl: 'v-foro' });
     });
   }
+  /* QUOTE IN PIÙ (09/12/2026): interasse (centro-centro) e fine asola → bordo.
+     Tutto dentro un gruppo che non prende il mouse (così il trascinamento di fori e asole non cambia). Ogni quota ha il suo data-testid e il suo data-valore.
+     Interasse Y: a destra del pezzo, tra il pezzo e i richiami. Interasse X: sopra il pezzo. Fine asola: dentro il pezzo, accanto all'asola, con il numero
+     dall'altra parte della linea; se lì c'è un altro foro o non c'è spazio si prova l'altro lato, altrimenti la quota si salta (e si scrive in data-quote-saltate). */
+  var gq2 = el('g', { class: 'v-q v-q-nuove', 'pointer-events': 'none', style: 'pointer-events:none' }), occ = [], saltate = 0;
+  function nuova(tid, val, extra, fn) {
+    var g = el('g', { 'data-testid': tid, 'data-valore': String(val), 'pointer-events': 'none' }); Object.keys(extra || {}).forEach(function (k) { g.setAttribute(k, extra[k]); });
+    var prima = gq; gq = g; try { fn(); } finally { gq = prima; } gq2.append(g); return g;
+  }
+  function wTesto(t) { return String(t).length * FO * 0.62 + 2; }
+  function incrocia(z) { return occ.some(function (o) { return z[0] < o[2] && z[2] > o[0] && z[1] < o[3] && z[3] > o[1]; }); }
+  function semi(i) {
+    if (i.tipo === 'tondo') return [i.d / 2 * s, i.d / 2 * s];
+    if (i.tipo === 'asola') { var l2 = i.lunghezza / 2 * s, w2 = i.larghezza / 2 * s, a = i.ang == null ? 0 : ((i.ang % 180) + 180) % 180; return (a < 0.5 || a > 179.5) ? [l2, w2] : Math.abs(a - 90) < 0.5 ? [w2, l2] : [l2, l2]; }
+    return [(i.l || 0) / 2 * s, (i.h || 0) / 2 * s];
+  }
+  function ostacolato(z, escludi) { return fori.some(function (i) { if (i === escludi) return false; var c0 = P(i.c[0], i.c[1]), h2 = semi(i); return z[0] < c0[0] + h2[0] + 2 && z[2] > c0[0] - h2[0] - 2 && z[1] < c0[1] + h2[1] + 2 && z[3] > c0[1] - h2[1] - 2; }); }
+  /* i richiami dei fori (linee colorate verso la colonna a destra): i numeri nuovi non devono finirci sopra */
+  var lead = (gruppi.length ? posti : []).map(function (q) { var r = q.f.tipo === 'tondo' ? q.f.d / 2 * s : 0, ang = Math.atan2(q.y - q.c0[1], colX - q.c0[0]); return [q.c0[0] + Math.cos(ang) * r, q.c0[1] + Math.sin(ang) * r, colX - 4, q.y]; });
+  function leaderTocca(z) { return lead.some(function (l) { for (var k = 0; k <= 40; k++) { var x = l[0] + (l[2] - l[0]) * k / 40, y = l[1] + (l[3] - l[1]) * k / 40; if (x > z[0] - 4.5 && x < z[2] + 4.5 && y > z[1] - 4.5 && y < z[3] + 4.5) return true; } return false; }); }
+  function dentroPezzo(z) { return z[0] >= ox - 0.5 && z[2] <= ox + w + 0.5 && z[1] >= oy - hh - 0.5 && z[3] <= oy + 0.5; }
+  /* interasse Y: linea a SINISTRA del pezzo, subito a sinistra dei numeri delle posizioni (la quota H si è spostata più a sinistra); il numero (girato) a sinistra
+     della linea, in mezzo se ci sta, sennò sopra o sotto la quota. A destra non si può: lì passano i richiami dei fori, sempre alla stessa altezza dei centri. */
+  if (qx.iy.length) {
+    var xl = ox - dxH + 6, visti = {};
+    qx.iy.forEach(function (q) {
+      var y1 = oy - q.a * s, y2 = oy - q.b * s, T = F(q.val), len = wTesto(T), ym = (y1 + y2) / 2;   /* y1 sotto (pixel più grande), y2 sopra */
+      var tx = xl - 4 - FO * 0.25, pr = [];   /* tx = linea di base del testo girato: le lettere stanno a sinistra, quindi il bordo sinistro è a tx - FO */
+      if (y1 - y2 > len + 2 * FRE + 6) pr.push({ anc: 'middle', y: ym, z: [ym - len / 2, ym + len / 2] });
+      pr.push({ anc: 'start', y: y2 - 6, z: [y2 - 6 - len, y2 - 6] }, { anc: 'end', y: y1 + 6, z: [y1 + 6, y1 + 6 + len] });
+      /* le linee di richiamo della quota H (a 0 e in alto) passano di qui: il numero non ci va sopra */
+      function okY(c1) { var zz = [tx - FO, c1.z[0], tx + FO * 0.25 + 1, c1.z[1]]; return c1.z[0] >= 3 && c1.z[1] <= Ht - 3 && !incrocia(zz) && !(c1.z[0] < oy + 4 && c1.z[1] > oy - 4) && !(c1.z[0] < oy - hh + 4 && c1.z[1] > oy - hh - 4); }
+      var sc = pr.filter(okY)[0];
+      for (var dd = 2; !sc && dd < Ht; dd += 2) [ym - dd, ym + dd].forEach(function (cc) { var c1 = { anc: 'middle', y: cc, z: [cc - len / 2, cc + len / 2] }; if (!sc && okY(c1)) sc = c1; });
+      if (!sc) { saltate++; return; }
+      occ.push([tx - FO, sc.z[0], tx + FO * 0.25 + 1, sc.z[1]]);
+      nuova('pv-quota-interasse-y', q.val, { 'data-da': F(q.a), 'data-a': F(q.b) }, function () {
+        [[q.a, y1], [q.b, y2]].forEach(function (e) { if (!visti[e[0]]) { visti[e[0]] = 1; linea(xl - 3, e[1], xl + 5, e[1], 'v-rich'); } });
+        linea(xl, y1, xl, y2);
+        if (y1 - y2 > 2 * FRE + 2) { freccia(xl, y1, 0, 1); freccia(xl, y2, 0, -1); }
+        scritta(T, tx, sc.y, FO, { rot: true, anc: sc.anc, cl: 'v-qn' });
+      });
+    });
+  }
+  /* interasse X: linea sopra il pezzo; il numero sopra la linea, in mezzo se ci sta, sennò a destra o a sinistra della quota */
+  if (qx.ix.length) {
+    var yr = oy - hh - 16, vistiX = {};
+    qx.ix.forEach(function (q) {
+      var x1 = ox + q.a * s, x2 = ox + q.b * s, T = F(q.val), len = wTesto(T), xm = (x1 + x2) / 2, pr = [];
+      if (x2 - x1 > len + 2 * FRE + 6) pr.push({ anc: 'middle', x: xm, z: [xm - len / 2, xm + len / 2] });
+      pr.push({ anc: 'start', x: x2 + 6, z: [x2 + 6, x2 + 6 + len] }, { anc: 'end', x: x1 - 6, z: [x1 - 6 - len, x1 - 6] });
+      function okX(c1) { var zz = [c1.z[0], yr - FO - 6, c1.z[1], yr]; return c1.z[0] >= 2 && c1.z[1] <= Wt - 2 && !incrocia(zz); }
+      var sc = pr.filter(okX)[0];
+      for (var dd = 2; !sc && dd < Wt; dd += 2) [xm - dd, xm + dd].forEach(function (cc) { var c1 = { anc: 'middle', x: cc, z: [cc - len / 2, cc + len / 2] }; if (!sc && okX(c1)) sc = c1; });
+      if (!sc) { saltate++; return; }
+      occ.push([sc.z[0], yr - FO - 6, sc.z[1], yr]);
+      nuova('pv-quota-interasse-x', q.val, { 'data-da': F(q.a), 'data-a': F(q.b) }, function () {
+        [[q.a, x1], [q.b, x2]].forEach(function (e) { if (!vistiX[e[0]]) { vistiX[e[0]] = 1; linea(e[1], oy - hh - 4, e[1], yr - 5, 'v-rich'); } });
+        linea(x1, yr, x2, yr);
+        if (x2 - x1 > 2 * FRE + 2) { freccia(x1, yr, -1, 0); freccia(x2, yr, 1, 0); }
+        scritta(T, sc.x, yr - 5, FO, { anc: sc.anc, cl: 'v-qn' });
+      });
+    });
+  }
+  /* fine asola → bordo: linea parallela all'asola (sotto o a sinistra, altrimenti sopra o a destra), con la linea di richiamo dalla testa */
+  qx.fine.forEach(function (q) {
+    var sl = q.slot, T = F(q.val), len = wTesto(T), G = 7, orizz = q.dir === 'o', lo = q.lato === 'lo';
+    var cp = P(b[0] + sl.x, b[1] + sl.y), hw = sl.w2 * s, ok = false;
+    for (var lato2 = 0; lato2 < 2 && !ok; lato2++) {
+      var g1 = lato2 === 0 ? -1 : 1;   /* -1: sotto / a sinistra, +1: sopra / a destra */
+      if (orizz) {
+        var xb = lo ? ox : ox + w, xh = ox + (sl.x + (lo ? -sl.l2 : sl.l2)) * s, x1 = Math.min(xb, xh), x2 = Math.max(xb, xh), yq = cp[1] - g1 * (hw + G);
+        var dentro = x2 - x1 > len + 2 * FRE + 6, tx, anc, tz;
+        if (dentro) { tx = (x1 + x2) / 2; anc = 'middle'; tz = [tx - len / 2, tx + len / 2]; } else if (lo) { tx = x1 + 2; anc = 'start'; tz = [tx, tx + len]; } else { tx = x2 - 2; anc = 'end'; tz = [tx - len, tx]; }
+        var ty = g1 < 0 ? yq + FO + 4 : yq - 5, z = [Math.min(x1, tz[0]), g1 < 0 ? yq - 4 : yq - FO - 7, Math.max(x2, tz[1]), g1 < 0 ? yq + FO + 9 : yq + 4];
+        var ze = [xh, Math.min(cp[1] - g1 * 5, yq - g1 * 2), xh, Math.max(cp[1] - g1 * 5, yq - g1 * 2)];   /* la linea di richiamo dalla testa */
+        if (!dentroPezzo(z) || ostacolato(z, sl.info) || incrocia(z) || leaderTocca(z) || leaderTocca(ze)) continue;
+        ok = true; occ.push(z);
+        nuova('pv-quota-fine-asola', q.val, { 'data-lato': lo ? 'sinistra' : 'destra', 'data-verso': 'orizzontale' }, function () {
+          linea(xh, cp[1] - g1 * 5, xh, yq - g1 * 2, 'v-rich');   /* parte a 5 px dall'asse dell'asola: il richiamo del foro passa proprio sull'asse */
+          linea(x1, yq, x2, yq);
+          if (x2 - x1 > 2 * FRE + 2) { freccia(x1, yq, -1, 0); freccia(x2, yq, 1, 0); }
+          scritta(T, tx, ty, FO, { anc: anc, cl: 'v-qn' });
+        });
+      } else {
+        var yb = lo ? oy : oy - hh, yh = oy - (sl.y + (lo ? -sl.l2 : sl.l2)) * s, y1 = Math.min(yb, yh), y2 = Math.max(yb, yh), xq = cp[0] + g1 * (hw + G);
+        var dentroV = y2 - y1 > len + 2 * FRE + 6, ty2, anc2, tz2;
+        if (dentroV) { ty2 = (y1 + y2) / 2; anc2 = 'middle'; tz2 = [ty2 - len / 2, ty2 + len / 2]; } else if (lo) { ty2 = yb - 3; anc2 = 'start'; tz2 = [ty2 - len, ty2]; } else { ty2 = yb + 3; anc2 = 'end'; tz2 = [ty2, ty2 + len]; }
+        var tx2 = g1 < 0 ? xq - 4 - FO * 0.25 : xq + 5 + FO, zv = [g1 < 0 ? xq - FO - 8 : xq - 4, Math.min(y1, tz2[0]), g1 < 0 ? xq + 4 : xq + FO + 9, Math.max(y2, tz2[1])];
+        var zev = [Math.min(cp[0] + g1 * 5, xq + g1 * 2), yh, Math.max(cp[0] + g1 * 5, xq + g1 * 2), yh];
+        if (!dentroPezzo(zv) || ostacolato(zv, sl.info) || incrocia(zv) || leaderTocca(zv) || leaderTocca(zev)) continue;
+        ok = true; occ.push(zv);
+        nuova('pv-quota-fine-asola', q.val, { 'data-lato': lo ? 'sotto' : 'sopra', 'data-verso': 'verticale' }, function () {
+          linea(cp[0] + g1 * 5, yh, xq + g1 * 2, yh, 'v-rich');
+          linea(xq, y1, xq, y2);
+          if (y2 - y1 > 2 * FRE + 2) { freccia(xq, y1, 0, -1); freccia(xq, y2, 0, 1); }
+          scritta(T, tx2, ty2, FO, { rot: true, anc: anc2, cl: 'v-qn' });
+        });
+      }
+    }
+    if (!ok) saltate++;
+  });
+  if (saltate) svg.setAttribute('data-quote-saltate', String(saltate));
   /* fori di prova (mancano Ø o offset): tratteggiati, solo per vedere la disposizione */
   if (c.fantasmi && c.fantasmi.length) {
     var gf = el('g', { class: 'v-fantasmi', 'data-testid': 'pv-fori-prova', 'data-n': String(c.fantasmi.length) });
@@ -6555,7 +6715,7 @@ function disSvgVivo(c, W) {
   }
   /* origine: 0 delle posizioni */
   if (conOrd) gq.append(el('circle', { class: 'v-orig', cx: ox.toFixed(1), cy: oy.toFixed(1), r: 3.5 }));
-  svg.append(gq);
+  svg.append(gq); if (gq2.childNodes.length) svg.append(gq2);   /* il gruppo delle quote nuove c'è solo se ce ne sono: senza, il disegno è identico a prima */
   /* fori e asole si spostano col mouse: si prende il foro, si trascina, si lascia. Passo 0,5 mm; vicino all'asse del pezzo si aggancia al centro.
      Mentre si trascina si vedono X e Y. Sul telefono no (il dito serve a scorrere la pagina): lì si scrivono i numeri. */
   if (c.onSposta && fori.length && fori.length <= 60) {
@@ -6592,12 +6752,14 @@ function disSvgVivo(c, W) {
   return svg;
 }
 /* note sotto il disegno vivo: le stesse del disegno di sempre, più i dettagli delle pieghe */
-function disNoteVivo(c, conOrd) {
+function disNoteVivo(c, conOrd, conQ) {
   var ex = c.extra || {}, out = [];
   var n1 = [];
   if (c.sp) n1.push('Sp. ' + disFmt(c.sp) + ' mm'); if (c.materiale) n1.push(c.materiale); n1.push('Quote in mm');
   out.push(n1.join(' · '));
   if (conOrd) out.push('Posizioni dei fori misurate dall\'angolo in basso a sinistra (0)');
+  /* conQ = quote nuove davvero disegnate: {inter, fine} */
+  if (conQ && (conQ.inter || conQ.fine)) out.push([conQ.inter ? 'Interasse = distanza tra i centri.' : '', conQ.fine ? 'Le quote sulle asole vanno dalla testa al bordo del pezzo.' : ''].filter(Boolean).join(' '));
   (ex.note || []).forEach(function (s) { out.push(s); });
   if (!ex.etichettePieghe) (c.pieghe || []).forEach(function (pg, i) { out.push('Piega ' + (i + 1) + ': ' + DIS.fmt(pg.angolo, 1) + '° ' + (pg.verso === 'giu' ? 'giù' : 'su') + ' · R' + DIS.fmt(pg.raggio, 2)); });
   return out;
@@ -9220,7 +9382,7 @@ function plSvg(U) {
     });
     oss.observe(box);
   } catch (e) {}
-  var note = disNoteVivo(c, conOrd);
+  var note = disNoteVivo(c, conOrd, { inter: !!sv.querySelector('[data-testid^="pv-quota-interasse"]'), fine: !!sv.querySelector('[data-testid="pv-quota-fine-asola"]') });
   if (c.onSposta && sv.classList.contains('v-trascina')) note.push(U.modello === 'asole' ? 'Puoi trascinare un\'asola col mouse per spostarla' : (U.modello === 'flangia' || U.modello === 'disco') ? 'Puoi trascinare i fori e le asole in più col mouse per spostarli' : 'Puoi trascinare un foro o un\'asola col mouse per spostarli');
   return h('div', { class: 'pl-2d', testid: 'pv-live-2d' }, [
     box,
