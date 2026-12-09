@@ -848,7 +848,7 @@ main.wrap{padding-bottom:calc(74px + 12px + 24px + env(safe-area-inset-bottom,0p
 .pv-sel{max-width:360px}
 .pv-un{font-size:18px;font-weight:700;color:var(--muted)}
 .pv-aiuto{font-size:16px;color:var(--muted);margin:0;line-height:1.35}
-.pv-filetto{margin:8px 0 0;display:grid;gap:6px}.pl-viste{margin:10px 0 6px;flex-wrap:wrap}.pv-riga-w .pv-filetto{flex-basis:100%}
+.pv-filetto{margin:8px 0 0;display:grid;gap:6px}.pv-fil-b{min-height:36px;padding:4px 12px;font-size:15px}.pv-fil-pann{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0;flex-basis:100%}.pv-fil-pann .pv-in.corto{max-width:120px}.pl-viste{margin:10px 0 6px;flex-wrap:wrap}.pv-riga-w .pv-filetto{flex-basis:100%}
 .pv-err{font-size:17px;font-weight:700;color:var(--red-text);margin:0}
 .pv-coppia{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .pv-coppia.tre{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -7529,7 +7529,8 @@ function disChiudiBlocchi() {
   if (typeof FD !== 'undefined' && FD.visibile) fdMostra(false);
 }
 function pvS() {
-  if (!DS.pv) DS.pv = { aperto: lsGet(K_PV_APERTO) === '1', modello: null, sp: null, spStr: '', materiale: '', qta: '1', nome: '', dati: {}, err: {}, avvisi: [], msg: '', fatto: '' };
+  /* dal 10/12/2026 i pezzi del Disegno rapido sono sempre aperti quando si entra (prima, dopo un «Chiudi» per sbaglio, sparivano) */
+  if (!DS.pv) DS.pv = { aperto: true, modello: null, sp: null, spStr: '', materiale: '', qta: '1', nome: '', dati: {}, err: {}, avvisi: [], msg: '', fatto: '' };
   return DS.pv;
 }
 /* Scegliere un modello pronto è cominciare un pezzo nuovo: il disegno, i controlli, il 3D e i file di prima (da un DXF o da un
@@ -7840,11 +7841,27 @@ function pvIn(path, aria, opz) {
     oninput: function (ev) { pvSetPath(d, path, ev.target.value); if (opz.dopo) opz.dopo(); pvPulisciErr(ev.target, path); } });
 }
 /* campo con l'opzione filetto: i pulsanti vanno sotto la riga del campo (o sotto la riga dei fori) */
-function pvInFil(inp) {
+function pvInFil(inp, bottone) {
   setTimeout(function () {
     if (!inp.isConnected || inp.__fil) return; inp.__fil = true;
     var dove = inp.closest('.pv-riga-in') || inp.closest('.pv-riga-l') || inp;
     filettoAttacca(inp, dove, function (val) { inp.value = val; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.focus(); });
+    /* pulsante «Filetto» accanto al diametro (10/12/2026): per i disegni dove c'è scritto esplicitamente «filetto».
+       Si sceglie la misura (M3…M30) e, solo se serve, il passo fine: poi i due pulsanti «Da filettare» / «Passante» scrivono il Ø. */
+    if (!bottone) return;
+    var b = h('button', { type: 'button', class: 'btn piccolo dis-chip pv-fil-b', testid: 'filetto-apri', 'aria-expanded': 'false', text: 'Filetto', title: 'Solo se sul disegno c\'è scritto «filetto»' });
+    var pann = null;
+    b.addEventListener('click', function () {
+      if (pann) { pann.remove(); pann = null; b.setAttribute('aria-expanded', 'false'); return; }
+      var sel = h('select', { class: 'dis-sel', testid: 'filetto-misura', 'aria-label': 'Misura del filetto' }, [h('option', { value: '', text: 'Misura del filetto…' })].concat(Object.keys(PV_PREFORO).map(function (n) { return h('option', { value: n, text: 'M' + n + ' (passo ' + pvTesto(PV_PASSO_GROSSO[n]) + ')' }); })));
+      var fine = h('input', { type: 'text', inputmode: 'decimal', class: 'pv-in corto', testid: 'filetto-passo', placeholder: 'passo fine', 'aria-label': 'Passo fine (solo se è scritto sul disegno)' });
+      var usa = function () { if (!sel.value) return; var pf = pvNumero(fine.value); inp.value = 'M' + sel.value + (pf > 0 ? 'x' + pvTesto(pf) : ''); inp.dispatchEvent(new Event('input', { bubbles: true })); };
+      sel.addEventListener('change', usa); fine.addEventListener('input', usa);
+      pann = h('div', { class: 'pv-fil-pann', testid: 'filetto-pannello' }, [sel, fine, h('span', { class: 'pv-aiuto', text: 'Passo fine: scrivilo solo se sul disegno c\'è (es. M10x1).' })]);
+      dove.parentNode.insertBefore(pann, dove.nextSibling); b.setAttribute('aria-expanded', 'true'); sel.focus();
+    });
+    var posto = inp.closest('.pv-mini') || dove;
+    posto.append(b);
   }, 0);
   return inp;
 }
@@ -7873,7 +7890,7 @@ function pvCampo(path, etichetta, unita, aiuto, opz) {
   var pv = pvS(), er = pv.err[path];
   return h('div', { class: 'pv-campo' + (er ? ' errore' : ''), 'data-campo': path, 'data-err': er ? '1' : null }, [
     h('label', { class: 'pv-et', text: etichetta, for: 'pv-i-' + path.replace(/\./g, '-') }),
-    h('div', { class: 'pv-riga-in' }, [(function () { var i = pvIn(path, etichetta + (unita ? ' in ' + (unita === 'mm' ? 'millimetri' : unita) : ''), opz); i.id = 'pv-i-' + path.replace(/\./g, '-'); return unita === 'mm' ? pvInFil(i) : i; })(), unita ? h('span', { class: 'pv-un', text: unita }) : null]),
+    h('div', { class: 'pv-riga-in' }, [(function () { var i = pvIn(path, etichetta + (unita ? ' in ' + (unita === 'mm' ? 'millimetri' : unita) : ''), opz); i.id = 'pv-i-' + path.replace(/\./g, '-'); return unita === 'mm' ? pvInFil(i, /^Ø/.test(etichetta) && !/esterno|circonferenza|grande|piccolo|maggiore|minore|tubo|cerchio/i.test(etichetta)) : i; })(), unita ? h('span', { class: 'pv-un', text: unita }) : null]),
     aiuto ? h('p', { class: 'pv-aiuto', text: aiuto }) : null,
     er ? h('p', { class: 'pv-err', role: 'alert', testid: 'pv-err-' + path.replace(/\./g, '-'), text: er }) : null
   ]);
@@ -7891,7 +7908,7 @@ function pvRighe(lista, col, titolo, aiuto, vuota, aggiungi, nomeRiga) {
         ]);
       }
       var inp = pvIn(base + '.' + c.k, nomeRiga + ' ' + (i + 1) + ': ' + c.aria + ' in millimetri', { corto: true, dopo: (lista === 'fori' && (c.k === 'x' || c.k === 'y')) ? function () { delete r.ang; delete r.ox; delete r.oy; } : null });
-      if (/^(d|Df|D)$/.test(c.k)) pvInFil(inp);
+      if (/^(d|Df|D)$/.test(c.k)) pvInFil(inp, c.k === 'd');
       return h('label', { class: 'pv-mini' }, [h('span', { class: 'pv-mini-et', text: c.et }), inp, h('span', { class: 'pv-un', text: 'mm' })]);
     });
     return h('div', { class: 'pv-riga-w' + (msg.length ? ' errore' : ''), 'data-campo': base, 'data-err': msg.length ? '1' : null }, [
@@ -8059,7 +8076,7 @@ function disPassoPv() {
       h('h2', { class: 'dis-titolo', id: 'dis-tpv' }, [h('span', { class: 'dis-num', 'aria-hidden': 'true' }, icona('disegno', 20)), h('span', { text: 'Pezzo veloce: piastre, asole, fori, flange e sviluppi' })]),
       /* «Dimmi il pezzo» c'è già sopra (scheda «Non hai il file?») e nel CAD (barra in alto): qui solo sul telefono, dove quella scheda non c'è */
       tel ? h('button', { class: 'btn dis-grande', testid: 'pv-dimmi-2', text: 'Dimmi il pezzo', onclick: dimmiPezzo }) : null,
-      (tel || S.view === 'cad3d') ? null : h('button', { class: 'btn dis-grande', testid: 'pv-chiudi', 'aria-expanded': 'true', text: 'Chiudi', onclick: function () { pvImposta(false); } })
+      null   /* niente più «Chiudi» (10/12/2026): si premeva per sbaglio e i pezzi sparivano */
     ]),
     kids
   ]);
@@ -8614,7 +8631,8 @@ function filettoAttacca(inp, dove, scrivi) {
     if (f.passante != null) bt.push(h('button', { type: 'button', class: 'btn piccolo dis-chip', testid: 'filetto-passante', text: 'Passante: Ø ' + pvTesto(f.passante), onclick: function () { scrivi(pvTesto(f.passante)); } }));
     if (!bt.length) kids.push(h('p', { class: 'pv-aiuto', text: 'Per questa misura scrivi anche il passo, per esempio ' + f.nome + 'x1,5.' }));
     else kids.push(h('div', { class: 'dis-chips', role: 'group', 'aria-label': 'Foro per ' + f.nome }, bt));
-    dove.parentNode.insertBefore(h('div', { class: 'pv-filetto', testid: 'filetto-scelta' }, kids), dove.nextSibling);
+    var rif = dove.nextSibling && dove.nextSibling.classList && dove.nextSibling.classList.contains('pv-fil-pann') ? dove.nextSibling : dove;   /* sotto la scelta della misura, se è aperta */
+    dove.parentNode.insertBefore(h('div', { class: 'pv-filetto', testid: 'filetto-scelta' }, kids), rif.nextSibling);
   }
   inp.addEventListener('input', agg);
   setTimeout(agg, 0);
