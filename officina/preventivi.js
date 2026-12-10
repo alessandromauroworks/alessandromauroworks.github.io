@@ -67,7 +67,9 @@ M.MATERIALI = [
   { id: 'inox', nome: 'Inox', chiave: 'Inox', dens: 7.9 }
 ];
 /* Lavorazioni extra, pagate a pezzo */
-M.LAVORAZIONI = ['Piega', 'Saldatura', 'Calandratura', 'Sbavatura', 'Verniciatura'];
+M.LAVORAZIONI = ['Piega', 'Saldatura', 'Calandratura', 'Sbavatura', 'Verniciatura', 'Filettatura'];
+/* lavorazioni che si pagano a foro: prezzo × fori per pezzo × pezzi */
+M.A_FORO = ['Filettatura'];
 M.materiale = function (id) { for (var i = 0; i < M.MATERIALI.length; i++) if (M.MATERIALI[i].id === id) return M.MATERIALI[i]; return null; };
 /* Capisce quale materiale è dal testo scritto nel disegno (se non è chiaro: vuoto) */
 M.trovaMateriale = function (testo) {
@@ -180,10 +182,17 @@ M.calcolaRiga = function (r, imp, env) {
   /* lavorazioni a pezzo */
   (r.lav || []).forEach(function (l) {
     var pr = M.num(l.prezzo);
-    if (pr == null || pr < 0) { man.push('scrivi il prezzo a pezzo della lavorazione «' + (l.tipo || '') + '»'); return; }
+    var aForo = M.A_FORO.indexOf(l.tipo) !== -1;
+    if (pr == null || pr < 0) { man.push(aForo ? 'scrivi il prezzo a foro della lavorazione «' + l.tipo + '»' : 'scrivi il prezzo a pezzo della lavorazione «' + (l.tipo || '') + '»'); return; }
+    var fori = 1;
+    if (aForo) {
+      fori = M.num(l.fori);
+      if (fori == null || fori < 1) { man.push('scrivi quanti fori per pezzo ha la «' + l.tipo + '»'); return; }
+      fori = Math.floor(fori + 1e-9);
+    }
     var q = M.num(l.qta); q = q != null && q >= 0 ? q : qta;
     if (q == null) return;
-    out.lavC += Math.round(pr * q * 100 + 1e-7);
+    out.lavC += Math.round(pr * fori * q * 100 + 1e-7);
   });
   out.totC = out.taglioC + out.matC + out.lavC;
   out.ok = man.length === 0;
@@ -203,7 +212,18 @@ M.calcola = function (p, imp, env) {
   return { ok: man.length === 0, mancano: man, righe: righe, totC: man.length === 0 ? tot : null };
 };
 
-/* Che cosa manca sul foglio del cliente (il PDF si fa lo stesso, ma il pannello avvisa) */
+/* Senza i dati fissi dell'officina (nome, logo, indirizzo, partita IVA, telefono, email) il PDF NON si fa (10/12/2026, richiesta di Alessandro): il cliente deve vedere subito chi ha fatto il preventivo */
+M.mancaIntestazione = function (imp) {
+  var o = (imp && imp.officina) || {}, m = [];
+  if (!String(o.nome || '').trim()) m.push('il nome dell\'officina');
+  if (!o.logo) m.push('il logo');
+  if (!String(o.indirizzo || '').trim()) m.push('l\'indirizzo');
+  if (!String(o.piva || '').trim()) m.push('la partita IVA');
+  if (!String(o.telefono || '').trim()) m.push('il telefono');
+  if (!String(o.email || '').trim()) m.push('l\'email');
+  return m;
+};
+/* Che cosa manca sul foglio del cliente (validità, consegna e pagamento dipendono dal cliente: avvisano soltanto) */
 M.mancanoFoglio = function (p, imp) {
   var o = imp.officina || {}, m = [];
   if (!String(o.nome || '').trim()) m.push('il nome dell\'officina');
@@ -987,11 +1007,13 @@ function disEditor() {
   var invioBtns = [];
   function b(t, fn, tid, cls) { var x = btn(t, fn, cls || '', tid); invioBtns.push(x); return x; }
   P.esitoEl = h('p', { class: 'pv-aiuto', role: 'status', testid: 'prev-esito', text: P.esito || '' });
+  P.intEl = h('p', { class: 'pv-avv', role: 'status', testid: 'prev-manca-intestazione', text: '' });
   k.push(card('5 · Manda al cliente', 'Il PDF si scarica sul computer. Con l\'email il PDF va allegato a mano (la email non può allegarlo da sola); su telefono si apre la condivisione col file già pronto.', [
+    P.intEl,
     h('div', { class: 'pv-azioni' }, [b('Scarica il PDF', function () { azionePdf('scarica'); }, 'prev-pdf', 'primary'), b('Stampa', function () { azionePdf('stampa'); }, 'prev-stampa'), b('Email', function () { azionePdf('email'); }, 'prev-invia-email'), b('WhatsApp', function () { azionePdf('wa'); }, 'prev-invia-wa')]),
     P.esitoEl,
     h('div', { class: 'pv-azioni' }, [btn('Cancella questo preventivo', eliminaPrev, 'danger piccolo', 'prev-elimina')])], 'prev-invio-card'));
-  P.dyn.push(function () { invioBtns.forEach(function (x) { x.disabled = !P.calc.ok; }); });
+  P.dyn.push(function () { var mi = M.mancaIntestazione(caricaImp()); invioBtns.forEach(function (x) { x.disabled = !P.calc.ok || mi.length > 0; }); if (P.intEl) P.intEl.textContent = mi.length ? 'Per fare il PDF servono ' + mi.join(' e ') + ': mettili nelle Impostazioni dei preventivi (Vai alle Impostazioni, qui sopra).' : ''; });
   agg();
   return k;
 }
@@ -1015,12 +1037,13 @@ function cardRiga(r, i) {
     lavBox.replaceChildren();
     r.lav.forEach(function (l, j) {
       lavBox.append(h('div', { class: 'pv-lav', testid: 'prev-lav-' + (i + 1) + '-' + (j + 1) }, [
-        lab('Lavorazione', inSel(M.LAVORAZIONI.map(function (t) { return { v: t, t: t }; }), l.tipo, function (v) { l.tipo = v; var u = I.ultimi[v]; if (u != null && M.num(l.prezzo) == null) { l.prezzo = u; disegnaLav(); } cambiato(); }, { tid: 'prev-lav-tipo-' + (i + 1) + '-' + (j + 1) })),
-        lab('€ a pezzo', inNum(l.prezzo, function (n) { l.prezzo = n; if (n != null && n >= 0) { I.ultimi[l.tipo] = n; impPianifica(); } cambiato(); }, { tid: 'prev-lav-prezzo-' + (i + 1) + '-' + (j + 1), al: 'Prezzo a pezzo della lavorazione' })),
+        lab('Lavorazione', inSel(M.LAVORAZIONI.map(function (t) { return { v: t, t: t }; }), l.tipo, function (v) { l.tipo = v; var u = I.ultimi[v]; if (u != null && M.num(l.prezzo) == null) { l.prezzo = u; } disegnaLav(); cambiato(); }, { tid: 'prev-lav-tipo-' + (i + 1) + '-' + (j + 1) })),
+        lab(M.A_FORO.indexOf(l.tipo) !== -1 ? '€ a foro' : '€ a pezzo', inNum(l.prezzo, function (n) { l.prezzo = n; if (n != null && n >= 0) { I.ultimi[l.tipo] = n; impPianifica(); } cambiato(); }, { tid: 'prev-lav-prezzo-' + (i + 1) + '-' + (j + 1), al: 'Prezzo a pezzo della lavorazione' })),
+        M.A_FORO.indexOf(l.tipo) !== -1 ? lab('Fori per pezzo', inNum(l.fori, function (n) { l.fori = n; cambiato(); }, { tid: 'prev-lav-fori-' + (i + 1) + '-' + (j + 1), int: true, al: 'Quanti fori per pezzo' })) : null,
         lab('Pezzi', inNum(l.qta, function (n) { l.qta = n; cambiato(); }, { tid: 'prev-lav-qta-' + (i + 1) + '-' + (j + 1), int: true, ph: M.num(r.qta) != null ? String(M.num(r.qta)) : '', al: 'Quanti pezzi hanno questa lavorazione' })),
         btn('✕', function () { r.lav.splice(j, 1); conserva(disegnaLav); cambiato(); }, 'pv-x', 'prev-lav-togli-' + (i + 1) + '-' + (j + 1), { 'aria-label': 'Togli la lavorazione' })]));
     });
-    lavBox.append(btn('+ Aggiungi una lavorazione (piega, saldatura…)', function () {
+    lavBox.append(btn('+ Aggiungi una lavorazione (piega, saldatura, filettatura…)', function () {
       var t = M.LAVORAZIONI[0]; r.lav.push({ id: nid(), tipo: t, prezzo: I.ultimi[t] != null ? I.ultimi[t] : null, qta: null }); conserva(disegnaLav); cambiato();
     }, 'piccolo', 'prev-lav-aggiungi-' + (i + 1)));
   }
@@ -1090,7 +1113,9 @@ async function azionePdf(cosa) {
   var p = P.cur; if (!p) return;
   salvaPrevSubito(); agg();
   if (!P.calc.ok) { C.showError('Prima completa il preventivo: ' + P.calc.mancano[0]); return; }
-  var I = caricaImp(), f = M.foglio(p, I, P.calc), bytes;
+  var I = caricaImp(), mi = M.mancaIntestazione(I);
+  if (mi.length) { C.showError('Prima metti ' + mi.join(' e ') + ' nelle Impostazioni dei preventivi: senza non faccio il PDF.'); return; }
+  var f = M.foglio(p, I, P.calc), bytes;
   try { bytes = M.pdf(f); } catch (e) { C.showError('Non riesco a fare il PDF. ' + (e && e.message ? e.message : '')); return; }
   var blob = new Blob([bytes], { type: 'application/pdf' }), nome = nomeFile(p);
   if (cosa === 'scarica') { scaricaBlob(blob, nome); esito('PDF scaricato: ' + nome); C.showSaved('PDF scaricato ✓'); return; }
