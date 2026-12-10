@@ -7849,7 +7849,7 @@ function pvIn(path, aria, opz) {
   opz = opz || {};
   var pv = pvS(), d = opz.d || pvDati(), val = pvGetPath(d, path);
   return h('input', { type: 'text', inputmode: opz.testo ? 'text' : 'decimal', autocomplete: 'off', spellcheck: 'false', class: 'pv-in' + (opz.corto ? ' corto' : '') + (pv.err[path] ? ' errore' : ''), testid: 'pv-' + path.replace(/\./g, '-'), 'aria-label': aria, placeholder: opz.ph || '', value: val == null ? '' : String(val),
-    oninput: function (ev) { pvSetPath(d, path, ev.target.value); if (opz.dopo) opz.dopo(); pvPulisciErr(ev.target, path); } });
+    oninput: function (ev) { pvSetPath(d, path, ev.target.value); if (opz.dopo) opz.dopo(); pvPulisciErr(ev.target, path); pvAggiornaConsigliato(); } });
 }
 /* campo con l'opzione filetto: i pulsanti vanno sotto la riga del campo (o sotto la riga dei fori) */
 function pvInFil(inp, bottone) {
@@ -8566,6 +8566,45 @@ function pvForiAMano(m) {
   else { d.asole = (A.righe || []).map(function (r) { return { lung: T(r.lung), larg: T(r.larg), x: T(r.x), y: T(r.y), ori: r.ori }; }); if (!d.asole.length) d.asole = [{ lung: '', larg: '', x: '', y: '', ori: 'o' }]; d.dispA = 'liberi'; }
   pvS().err = {}; pvDisegna(); plSoon();
 }
+/* Offset consigliato (10/12/2026, richiesta di Alessandro): se l'offset non è scritto, il pannello propone una misura, dal bordo del pezzo al CENTRO del foro.
+   Regola: 1,5 × la misura del foro lungo quell'asse, arrotondata per eccesso ai 5 mm; mai meno di mezza misura + lo spessore (sotto lo spessore tra foro e bordo
+   il motore già avvisa). Base: la norma per i fori dei bulloni (EN 1993-1-8, tab. 3.3) chiede almeno 1,2 × il foro dal bordo; la prassi sta tra 1,4 e 1,8 ×.
+   È solo un consiglio: non scrive mai niente da solo, la misura vera si conferma col cliente. Vale per i 4 fori agli angoli, nel modo base (dal bordo fino al centro). */
+function pvOffConsigliato(d) {
+  var a = d.ang || {}, st = pvOffStato(a);
+  if (st.mis !== 'b' || st.rif !== 'c' || st.lati !== 'u') return null;
+  var fm = pvForma(d), w = pvNumero(a.d), hh = fm === 'r' ? pvNumero(a.h) : w, L = pvNumero(d.L), H = pvNumero(d.H), sp = Number(pvS().sp) || 0;
+  if (!(w > 0) || !(hh > 0) || !isFinite(w) || !isFinite(hh)) return null;
+  var su5 = function (n) { return Math.ceil(n / 5 - 1e-9) * 5; };
+  var ox = su5(Math.max(1.5 * w, w / 2 + sp)), oy = su5(Math.max(1.5 * hh, hh / 2 + sp));
+  /* se la piastra è troppo piccola, i fori consigliati si toccherebbero a metà: meglio dirlo che proporre una misura sbagliata */
+  if ((L > 0 && ox + w / 2 >= L / 2) || (H > 0 && oy + hh / 2 >= H / 2)) return { troppo: true };
+  var campi = st.diversi ? [['ox', ox], ['oy', oy]] : [['o', Math.max(ox, oy)]];
+  var vuoti = campi.filter(function (c) { var x = a[c[0]]; return x == null || String(x).trim() === ''; });
+  if (!vuoti.length) return null;
+  return { campi: vuoti, ox: ox, oy: oy, uguale: !st.diversi, sp: sp, fm: fm };
+}
+function pvOffConsigliatoBox(d) {
+  var c = pvOffConsigliato(d); if (!c) return null;
+  if (c.troppo) return h('p', { class: 'pv-aiuto', testid: 'pv-off-consigliato', text: 'Consigliato: con questa misura dei fori la piastra è troppo piccola per tenerli a una distanza giusta dal bordo. Scrivi tu l\'offset.' });
+  var a = d.ang, t = function (n) { return pvTesto(n); };
+  var xy = !c.uguale && c.ox !== c.oy, valtxt = c.uguale ? t(Math.max(c.ox, c.oy)) + ' mm' : xy ? 'X ' + t(c.ox) + ' mm, Y ' + t(c.oy) + ' mm' : t(c.ox) + ' mm';
+  var base = pvForma(d) === 't' ? '1,5 × il Ø' : '1,5 × la misura del foro';
+  return h('div', { class: 'pv-consigliato', testid: 'pv-off-consigliato' }, [
+    h('p', { class: 'pv-aiuto', text: 'Consigliato: ' + valtxt + ' dal bordo al centro del foro (' + base + ', arrotondato ai 5 mm' + (c.sp > 0 ? '; resta più dello spessore ' + t(c.sp) + ' mm tra foro e bordo' : '; scrivi lo spessore per controllare anche il bordo') + '). È solo un consiglio: conferma la misura col cliente.' }),
+    h('button', { class: 'btn piccolo', testid: 'pv-off-usa-consigliato', text: 'Usa ' + valtxt, onclick: function () {
+      c.campi.forEach(function (k) { a[k[0]] = t(k[0] === 'oy' ? c.oy : k[0] === 'ox' ? c.ox : k[1]); });
+      pvS().err = {}; pvDisegna(); plSoon(); showSaved('Offset messo: ' + valtxt + ' (puoi cambiarlo)');
+    } })
+  ]);
+}
+/* il consiglio si rifà mentre si scrive (misura del foro, offset, L, H): il contenitore resta sempre, cambia solo quello che c'è dentro */
+function pvAggiornaConsigliato() {
+  var cont = document.querySelector('[data-testid="pv-off-consigliato-box"]'); if (!cont) return;
+  var pv = pvS(); if (pv.modello !== 'piastra') return;
+  var b = null; try { b = pvOffConsigliatoBox(pvDati()); } catch (e) {}
+  if (b) cont.replaceChildren(b); else cont.replaceChildren();
+}
 function pvForiRapidi(d) {
   var disp = pvDispFori(d), a = d.ang, fm = pvForma(d), ult = fm === 't' ? pvUltimi(K_PV_FORI_ULTIMI) : null, kids = [];
   kids.push(h('p', { class: 'dis-etich', text: 'Fori' }));
@@ -8584,6 +8623,7 @@ function pvForiRapidi(d) {
     if (fm === 'r') campiAng.push(pvCampo('ang.h', 'Altezza dei 4 fori', 'mm', null, { d: d }));
     pvOffRighe('ang', a, d, campiAng, 'ang', 'foro').forEach(function (k) { kids.push(k); });
     pvOffTesti(a, 'foro').forEach(function (k) { kids.push(k); });
+    var cons = h('div', { testid: 'pv-off-consigliato-box', 'aria-live': 'polite' }); var cb = pvOffConsigliatoBox(d); if (cb) cons.append(cb); kids.push(cons);
     kids.push(h('div', { class: 'pv-rapidi-az' }, [
       st.lati === 'd' ? null : pvOffToggleXY(a),
       ult && ult.d && (ult.o || ult.ox) ? h('button', { class: 'btn piccolo', testid: 'pv-fori-ultimi', text: 'Usa gli ultimi: Ø' + ult.d + ', ' + pvOffEtichUlt(ult), onclick: function () { a.d = ult.d; a.o = ult.o || ''; a.ox = ult.ox || ''; a.oy = ult.oy || ''; a.ox2 = ult.ox2 || ''; a.oy2 = ult.oy2 || ''; a.diversi = !!ult.diversi; a.mis = ult.mis === 'i' ? 'i' : 'b'; a.rif = ult.rif === 'b' ? 'b' : 'c'; a.lati = ult.lati === 'd' ? 'd' : 'u'; pvS().err = {}; pvDisegna(); plSoon(); } }) : null

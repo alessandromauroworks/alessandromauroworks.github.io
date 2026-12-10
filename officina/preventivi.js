@@ -738,6 +738,9 @@ var CSS = [
   '.pv-doc .t{font-size:24px;font-weight:800;text-align:right}.pv-doc img{max-width:120px;max-height:90px;object-fit:contain;float:left;margin:0 12px 6px 0}.pv-doc hr{border:0;border-top:1px solid #bbb;margin:10px 0;clear:both}',
   '.pv-stato{font-size:16px;color:var(--muted)}',
   '.pv details>summary{cursor:pointer;font-weight:700;font-size:19px;min-height:50px;display:flex;align-items:center}',
+  /* schermo largo: modulo a sinistra, anteprima piccola e sempre in vista a destra; sotto i 1280 px resta solo quella in fondo (punto 4) */
+  '.pv-ed-lato{display:none}',
+  '@media (min-width:1280px){.pv{max-width:1240px}.pv-ed{display:grid;grid-template-columns:minmax(0,3fr) minmax(320px,2fr);gap:20px;align-items:start}.pv-ed-form{min-width:0}.pv-ed-lato{display:block;position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto}.pv-ante-fondo{display:none}.pv-ed-lato .pv-doc{font-size:14px;padding:12px}.pv-ed-lato .pv-doc h4{font-size:16px}.pv-ed-lato .pv-doc .t{font-size:18px}.pv-ed-lato .pv-doc img{max-width:90px;max-height:64px}}',
   '@media (max-width:520px){.pv{font-size:18px}.pv-grid{grid-template-columns:1fr 1fr}.pv-f:has(select),.pv-f.pieno{grid-column:1/-1}.pv-grid.largo{grid-template-columns:1fr}.pv-lav{grid-template-columns:1fr 1fr}.pv-lav .pv-x{grid-column:1/-1}.pv-azioni .btn{flex:1 1 100%}.pv-tot{font-size:32px}}'
 ].join('\n');
 function iniettaStile() { if (document.getElementById('pv-css')) return; var s = document.createElement('style'); s.id = 'pv-css'; s.textContent = CSS; document.head.append(s); }
@@ -979,7 +982,7 @@ function disEditor() {
   });
   k.push(card('3 · Il totale', null, [totBox], 'prev-totale-card'));
   /* 4 · foglio per il cliente */
-  var avvBox = h('div', { testid: 'prev-avv-foglio' }), anteBox = h('div', { testid: 'prev-anteprima' });
+  var avvBox = h('div', { testid: 'prev-avv-foglio' }), anteBox = h('div', { class: 'pv-ante-fondo', testid: 'prev-anteprima' });
   k.push(card('4 · Il foglio per il cliente', 'Sul foglio ci sono: logo, dati dell\'officina, numero e data, i pezzi con la foto, il totale, validità, consegna e pagamento. Non ci sono prezzi dei singoli pezzi, minuti, €/kg e pesi.', [
     h('div', { class: 'pv-grid largo' }, [
       lab('Validità del prezzo (giorni)', inNum(p.validita, function (n) { p.validita = n; cambiato(); }, { tid: 'prev-validita', int: true, ph: I.validita ? 'da Impostazioni: ' + I.validita : 'es. 30', al: 'Giorni di validità' })),
@@ -987,10 +990,11 @@ function disEditor() {
       lab('Modalità di pagamento', inTxt(p.pagamento, function (v) { p.pagamento = v; cambiato(); }, { tid: 'prev-pagamento', ph: I.pagamento || 'es. bonifico anticipato', al: 'Modalità di pagamento' }))]),
     lab('Note per il cliente (facoltative)', inArea(p.note, function (v) { p.note = v; cambiato(); }, { tid: 'prev-note', al: 'Note per il cliente' }), null, 'pieno'),
     avvBox, anteBox], 'prev-foglio-card'));
-  P.dyn.push(function () {
-    var im = caricaImp(), m = M.mancanoFoglio(p, im);
-    avvBox.replaceChildren();
-    if (m.length) avvBox.append(h('div', { class: 'pv-avv', testid: 'prev-completa' }, [h('p', { text: 'Completa i dati dell\'officina: sul foglio mancano ' + m.join(', ') + '.' }), btn('Vai alle Impostazioni', function () { vaiA('imp'); }, 'piccolo', 'prev-vai-imp-3')]));
+  /* anteprima del foglio, scritta due volte: di fianco al modulo (schermo largo, sempre in vista mentre scrivi) e in fondo, al punto 4 (sempre).
+     Si aggiorna a ogni lettera, perché parte da agg() come il totale. */
+  var latoBox = h('div', { testid: 'prev-anteprima-lato' });
+  function disegnaFoglio(box, lato) {
+    var im = caricaImp();
     var f = M.foglio(p, im, P.calc), d = h('div', { class: 'pv-doc' });
     if (f.officina.logo) d.append(h('img', { src: f.officina.logo.data, alt: 'Logo' }));
     if (f.officina.nome) d.append(h('h4', { text: f.officina.nome }));
@@ -998,10 +1002,16 @@ function disEditor() {
     d.append(h('hr'), h('p', { class: 't', text: f.titolo.toUpperCase() }), h('p', { text: 'Data: ' + f.data }));
     if (f.cliente) d.append(h('p', { text: 'Cliente: ' + f.cliente })); if (f.oggetto) d.append(h('p', { text: 'Oggetto: ' + f.oggetto }));
     f.righe.forEach(function (r) { d.append(h('hr')); if (r.foto) d.append(h('img', { src: r.foto.data, alt: 'Foto del pezzo' })); d.append(h('h4', { text: r.nome })); r.righe.forEach(function (t) { d.append(h('p', { text: t })); }); });
-    d.append(h('hr'), h('p', { class: 't', testid: 'prev-anteprima-totale', text: f.totale ? 'TOTALE ' + f.totale : 'TOTALE: da completare' }));
+    d.append(h('hr'), h('p', { class: 't', testid: lato ? 'prev-lato-totale' : 'prev-anteprima-totale', text: f.totale ? 'TOTALE ' + f.totale : 'TOTALE: da completare' }));
     f.condizioni.forEach(function (c) { d.append(h('p', null, [h('b', { text: c[0] + ': ' }), c[1]])); });
     if (f.note) d.append(h('p', { text: f.note }));
-    anteBox.replaceChildren(h('span', { class: 'pv-solo', text: 'Anteprima del foglio (come lo vede il cliente)' }), d);
+    box.replaceChildren(h('span', { class: 'pv-solo', text: 'Anteprima del foglio (come lo vede il cliente)' }), d);
+  }
+  P.dyn.push(function () {
+    var im = caricaImp(), m = M.mancanoFoglio(p, im);
+    avvBox.replaceChildren();
+    if (m.length) avvBox.append(h('div', { class: 'pv-avv', testid: 'prev-completa' }, [h('p', { text: 'Completa i dati dell\'officina: sul foglio mancano ' + m.join(', ') + '.' }), btn('Vai alle Impostazioni', function () { vaiA('imp'); }, 'piccolo', 'prev-vai-imp-3')]));
+    disegnaFoglio(anteBox, false); disegnaFoglio(latoBox, true);
   });
   /* 5 · invio */
   var invioBtns = [];
@@ -1015,7 +1025,7 @@ function disEditor() {
     h('div', { class: 'pv-azioni' }, [btn('Cancella questo preventivo', eliminaPrev, 'danger piccolo', 'prev-elimina')])], 'prev-invio-card'));
   P.dyn.push(function () { var mi = M.mancaIntestazione(caricaImp()); invioBtns.forEach(function (x) { x.disabled = !P.calc.ok || mi.length > 0; }); if (P.intEl) P.intEl.textContent = mi.length ? 'Per fare il PDF servono ' + mi.join(' e ') + ': mettili nelle Impostazioni dei preventivi (Vai alle Impostazioni, qui sopra).' : ''; });
   agg();
-  return k;
+  return [h('div', { class: 'pv-ed' }, [h('div', { class: 'pv-ed-form' }, k), h('aside', { class: 'pv-ed-lato', 'aria-label': 'Anteprima del preventivo' }, [latoBox])])];
 }
 
 function cardRiga(r, i) {
