@@ -8058,7 +8058,8 @@ function disPassoPv() {
       /* 14/12/2026 (richiesta di Alessandro): del fazzoletto si scrivono solo lunghezza e larghezza; il foro si mette o si toglie con un tocco (i numeri restano scritti) */
       var fzD = pvDati(), fzOn = pvFzForo(fzD);
       campi.push(h('div', { class: 'pv-coppia' }, [pvCampo('A', 'Lunghezza (cateto A)', 'mm', 'Il lato in basso, in orizzontale.'), pvCampo('B', 'Larghezza (cateto B)', 'mm', 'Il lato in verticale.')]));
-      campi.push(pvCampo('S', 'Smusso sullo spigolo (facoltativo)', 'mm', 'Taglia lo spigolo dell\'angolo retto. Lascia vuoto se non serve.'));
+      /* lo smusso sullo spigolo non si vede più (14/12/2026, non lo usa); compare solo in un pezzo salvato che lo aveva, per non cambiarlo in silenzio */
+      if (String(fzD.S == null ? '' : fzD.S).trim() !== '') campi.push(pvCampo('S', 'Smusso sullo spigolo (c\'era già in questo pezzo)', 'mm', 'Taglia lo spigolo dell\'angolo retto. Cancella il numero per toglierlo.'));
       campi.push(h('div', { class: 'pv-scorc' }, [
         h('p', { class: 'dis-etich', text: 'Foro' }),
         pvScelta('fzforo', 'Foro: sì o no', [['no', 'Senza foro'], ['si', 'Con foro']], fzOn ? 'si' : 'no', function (x) { fzD.fz = x; pvS().err = {}; pvDisegna(); plSoon(); }),
