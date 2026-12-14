@@ -8364,14 +8364,17 @@ function pvOffStato(g) {
   var mis = g.mis === 'i' ? 'i' : 'b';
   /* lati 'c' (14/12/2026) = «bordo + interasse»: per ogni asse una distanza dal bordo che scegli tu (riX: 's' sinistra | 'd' destra; riY: 'a' alto | 'b' basso)
      più l'interasse (centro-centro); l'altra distanza dal bordo si calcola (come la quota tra parentesi sui disegni) */
-  return { mis: mis, rif: g.rif === 'b' ? 'b' : 'c', lati: mis === 'b' && g.lati === 'd' ? 'd' : mis === 'b' && g.lati === 'c' ? 'c' : 'u', diversi: !!g.diversi, riX: g.riX === 'd' ? 'd' : 's', riY: g.riY === 'b' ? 'b' : 'a' };
+  return { mis: mis, rif: g.rif === 'b' ? 'b' : 'c', lati: mis === 'b' && g.lati === 'd' ? 'd' : mis === 'b' && g.lati === 'c' ? 'c' : 'u', diversi: !!g.diversi, riX: g.riX === 'd' ? 'd' : 's', riY: g.riY === 'b' ? 'b' : 'a',
+    /* quanti fori su X e su Y (1-4, di base 2): 1 foro = solo l'offset dal bordo; da 2 in su si scrive anche il centro-centro (passo tra un foro e il successivo) */
+    nx: [1, 2, 3, 4].indexOf(+g.nx) >= 0 ? +g.nx : 2, ny: [1, 2, 3, 4].indexOf(+g.ny) >= 0 ? +g.ny : 2 };
 }
 function pvOffDiverso(g) { var s = pvOffStato(g); return s.mis !== 'b' || s.rif !== 'c' || s.lati !== 'u'; }
 /* il campo che decide una coordinata: asse 'x' o 'y' (angoli), 'o' (asole ai lati); lato 1 = sinistra/sotto, 2 = destra/sopra */
 function pvOffCampo(pre, g, asse, lato) {
   var st = pvOffStato(g);
   if (asse === 'o') return pre + (st.lati === 'd' && lato === 2 ? '.o2' : '.o');
-  if (st.lati === 'c') return pre + (asse === 'x' ? (lato === (st.riX === 'd' ? 2 : 1) ? '.ox' : '.ix') : (lato === (st.riY === 'b' ? 1 : 2) ? '.oy' : '.iy'));
+  if (st.lati === 'c' && (asse === 'x' ? (pre === 'ang' ? st.nx : 2) : (pre === 'ang' ? st.ny : 2)) < 2) return pre + (asse === 'x' ? '.ox' : '.oy');
+  if (st.lati === 'c') return pre + (asse === 'x' ?(lato === (st.riX === 'd' ? 2 : 1) ? '.ox' : '.ix') : (lato === (st.riY === 'b' ? 1 : 2) ? '.oy' : '.iy'));
   if (st.lati === 'd') return pre + '.' + (asse === 'x' ? (lato === 2 ? 'ox2' : 'ox') : (lato === 2 ? 'oy2' : 'oy'));
   return pre + (st.diversi ? (asse === 'x' ? '.ox' : '.oy') : '.o');
 }
@@ -8383,7 +8386,13 @@ function pvOffElenco(g, tipo, nome, ori) {
     if (due) return ori === 'v' ? [C('o', 'Offset sinistra', 'l\'offset di sinistra'), C('o2', 'Offset destra', 'l\'offset di destra')] : [C('o', 'Offset sotto', 'l\'offset di sotto'), C('o2', 'Offset sopra', 'l\'offset di sopra')];
     return [inter ? C('o', 'Interasse', 'l\'interasse') : C('o', 'Offset dal bordo', 'l\'offset ' + ass)];
   }
-  if (st.lati === 'c') { var nx = st.riX === 'd' ? 'destra' : 'sinistra', ny = st.riY === 'b' ? 'sotto' : 'sopra'; return [C('ox', 'Offset ' + nx, 'l\'offset di ' + nx), C('ix', 'Interasse X', 'l\'interasse X'), C('oy', 'Offset ' + ny, 'l\'offset di ' + ny), C('iy', 'Interasse Y', 'l\'interasse Y')]; }
+  if (st.lati === 'c') {
+    var nx = st.riX === 'd' ? 'destra' : 'sinistra', ny = st.riY === 'b' ? 'sotto' : 'sopra', cx = nome === 'foro' ? st.nx : 2, cy = nome === 'foro' ? st.ny : 2, r = [C('ox', 'Offset ' + nx, 'l\'offset di ' + nx)];
+    if (cx > 1) r.push(C('ix', 'Centro-centro X', 'il centro-centro X'));
+    r.push(C('oy', 'Offset ' + ny, 'l\'offset di ' + ny));
+    if (cy > 1) r.push(C('iy', 'Centro-centro Y', 'il centro-centro Y'));
+    return r;
+  }
   if (due) return [C('ox', 'Offset sinistra', 'l\'offset di sinistra'), C('ox2', 'Offset destra', 'l\'offset di destra'), C('oy', 'Offset sotto', 'l\'offset di sotto'), C('oy2', 'Offset sopra', 'l\'offset di sopra')];
   if (st.diversi) return inter ? [C('ox', 'Interasse X', 'l\'interasse X'), C('oy', 'Interasse Y', 'l\'interasse Y')] : [C('ox', 'Offset X', 'l\'offset X'), C('oy', 'Offset Y', 'l\'offset Y')];
   return [inter ? C('o', 'Interasse', 'l\'interasse') : C('o', 'Offset dal bordo', 'l\'offset ' + ass)];
@@ -8403,14 +8412,21 @@ function pvOffAngoli(pre, g, L, H, hx, hy, num, er, nome) {
     if (yB - hy <= 1e-9 || yT + hy >= H - 1e-9) { er.push({ campo: pvOffCampo(pre, g, 'y', 1), msg: 'Così ' + art + ' esce dal pezzo: riduci l\'interasse.' }); return null; }
   } else if (st.lati === 'c') {
     /* bordo + interasse: una distanza dal bordo scelto e il centro-centro, per ogni asse; l'altra distanza dal bordo si calcola */
-    var dX = v.ix + 2 * mx, dY = v.iy + 2 * my;
-    if (st.riX === 'd') { xR = L - (v.ox + mx); xL = xR - dX; } else { xL = v.ox + mx; xR = xL + dX; }
-    if (st.riY === 'b') { yB = v.oy + my; yT = yB + dY; } else { yT = H - (v.oy + my); yB = yT - dY; }
-    var fuoriC = function (campo, quale) { er.push({ campo: campo, msg: 'Così ' + art + ' esce dal pezzo (' + quale + '): controlla offset e interasse.' }); return null; };
-    if (xL - hx <= 1e-9) return fuoriC(pvOffCampo(pre, g, 'x', 1), 'a sinistra');
-    if (xR + hx >= L - 1e-9) return fuoriC(pvOffCampo(pre, g, 'x', 2), 'a destra');
-    if (yB - hy <= 1e-9) return fuoriC(pvOffCampo(pre, g, 'y', 1), 'sotto');
-    if (yT + hy >= H - 1e-9) return fuoriC(pvOffCampo(pre, g, 'y', 2), 'sopra');
+    var cnx = nome === 'foro' ? st.nx : 2, cny = nome === 'foro' ? st.ny : 2;
+    var dX = (cnx > 1 ? v.ix : 0) + 2 * mx, dY = (cny > 1 ? v.iy : 0) + 2 * my, X0 = [], Y0 = [], k;
+    for (k = 0; k < cnx; k++) X0.push(st.riX === 'd' ? L - (v.ox + mx) - k * dX : v.ox + mx + k * dX);
+    for (k = 0; k < cny; k++) Y0.push(st.riY === 'b' ? v.oy + my + k * dY : H - (v.oy + my) - k * dY);
+    var xMin = Math.min.apply(null, X0), xMax = Math.max.apply(null, X0), yMin = Math.min.apply(null, Y0), yMax = Math.max.apply(null, Y0);
+    var fuoriC = function (campo, quale) { er.push({ campo: campo, msg: 'Così ' + art + ' esce dal pezzo (' + quale + '): controlla offset e centro-centro.' }); return null; };
+    if (xMin - hx <= 1e-9) return fuoriC(pvOffCampo(pre, g, 'x', 1), 'a sinistra');
+    if (xMax + hx >= L - 1e-9) return fuoriC(pvOffCampo(pre, g, 'x', 2), 'a destra');
+    if (yMin - hy <= 1e-9) return fuoriC(pvOffCampo(pre, g, 'y', 1), 'sotto');
+    if (yMax + hy >= H - 1e-9) return fuoriC(pvOffCampo(pre, g, 'y', 2), 'sopra');
+    /* tutti i fori della fila/griglia: il primo dal bordo scelto decide con l'offset, gli altri col centro-centro; ordine dal basso a sinistra */
+    var tutti = [];
+    Y0.forEach(function (yy, j) { X0.forEach(function (xx, i) { tutti.push({ x: xx, y: yy, cx: pre + (i === 0 ? '.ox' : '.ix'), cy: pre + (j === 0 ? '.oy' : '.iy') }); }); });
+    tutti.sort(function (a, b) { return a.y - b.y || a.x - b.x; });
+    return tutti;
   } else {
     var a1 = st.diversi || due ? v.ox : v.o, a2 = due ? v.ox2 : a1, b1 = st.diversi || due ? v.oy : v.o, b2 = due ? v.oy2 : b1;
     xL = a1 + mx; xR = L - (a2 + mx); yB = b1 + my; yT = H - (b2 + my);
@@ -8536,7 +8552,8 @@ function pvOffRiepTesto(m, d) {
   var disp = m === 'piastra' ? pvDispFori(d) : m === 'asole' ? pvDispAsole(d) : '';
   if (m === 'piastra' ? !(disp === 'ang' || disp === 'angcen') : !(disp === '2' || disp === '4')) return '';
   var A = pvAutoFori(m, d); if (A.errori.length || !A.righe) return '';
-  var rr = A.righe.filter(function (r) { return r.ang || r.auto; }); if (rr.length < 2) return '';
+  var gS = m === 'piastra' ? d.ang : d.as, cMod = !!gS && pvOffStato(gS).lati === 'c' && pvOffStato(gS).mis === 'b';
+  var rr = A.righe.filter(function (r) { return r.ang || r.auto; }); if (rr.length < (cMod ? 1 : 2)) return '';
   var L = pvNumero(d.L), H = pvNumero(d.H), T = pvTesto, eq = function (a, b) { return Math.abs(a - b) < 1e-6; };
   var r0 = rr[0], hx = r0.lung != null ? (r0.ori === 'v' ? r0.larg / 2 : r0.lung / 2) : r0.l != null ? r0.l / 2 : r0.d / 2, hy = r0.lung != null ? (r0.ori === 'v' ? r0.lung / 2 : r0.larg / 2) : r0.h != null ? r0.h / 2 : r0.d / 2;
   var pos = rr.map(function (r) { return { x: r.x, y: r.y }; });
@@ -8546,15 +8563,19 @@ function pvOffRiepTesto(m, d) {
   var asX = x1 - x0 > 1e-6, asY = y1 - y0 > 1e-6, off = [], inter = [], spazio = [];
   if (asX) { var sx = x0, dx = L - x1; off.push(eq(sx, dx) ? 'X ' + T(sx) : 'sinistra ' + T(sx) + ' / destra ' + T(dx)); inter.push(T(x1 - x0)); spazio.push(T(x1 - x0 - 2 * hx)); }
   if (asY) { var sy = y0, dy = H - y1; off.push(eq(sy, dy) ? 'Y ' + T(sy) : 'sotto ' + T(sy) + ' / sopra ' + T(dy)); inter.push(T(y1 - y0)); spazio.push(T(y1 - y0 - 2 * hy)); }
-  if (!off.length) return '';
-  /* bordo + centro-centro: le quote come sul disegno, dall'alto a sinistra; quella ricavata (non scritta da te) va tra parentesi */
-  var gS = m === 'piastra' ? d.ang : d.as;
-  if (asX && asY && gS && pvOffStato(gS).lati === 'c' && pvOffStato(gS).mis === 'b') {
+  /* bordo + centro-centro: le quote come sul disegno (X da sinistra, Y dall'alto), con tutti i passi della fila; quella ricavata (non scritta da te) va tra parentesi */
+  if (cMod) {
     var sc = pvOffStato(gS), q = function (n, calc) { return calc ? '(' + T(n) + ')' : T(n); };
-    var qx = q(x0, sc.riX === 'd') + ' + ' + T(x1 - x0) + ' + ' + q(L - x1, sc.riX !== 'd') + ' = ' + T(L);
-    var qy = q(H - y1, sc.riY === 'b') + ' + ' + T(y1 - y0) + ' + ' + q(y0, sc.riY !== 'b') + ' = ' + T(H);
-    return 'Quote come sul disegno: orizzontale ' + qx + ' · verticale ' + qy + '. Tra parentesi la distanza calcolata.';
+    var uniq = function (a) { return a.filter(function (v, i) { return a.findIndex(function (w) { return Math.abs(w - v) < 1e-6; }) === i; }); };
+    var ux = uniq(xs).sort(function (a, b) { return a - b; }), uy = uniq(ys).sort(function (a, b) { return b - a; });
+    var px = [q(ux[0], sc.riX === 'd')], py = [q(H - uy[0], sc.riY === 'b')], ii;
+    for (ii = 1; ii < ux.length; ii++) px.push(T(ux[ii] - ux[ii - 1]));
+    px.push(q(L - ux[ux.length - 1], sc.riX !== 'd'));
+    for (ii = 1; ii < uy.length; ii++) py.push(T(uy[ii - 1] - uy[ii]));
+    py.push(q(uy[uy.length - 1], sc.riY !== 'b'));
+    return 'Quote come sul disegno: orizzontale ' + px.join(' + ') + ' = ' + T(L) + ' · verticale ' + py.join(' + ') + ' = ' + T(H) + '. Tra parentesi la distanza calcolata.';
   }
+  if (!off.length) return '';
   return 'Equivale a: offset ' + off.join(' / ') + ' (dal bordo al centro) · interasse ' + inter.join(' × ') + ' (tra i centri) · spazio tra i bordi ' + spazio.join(' × ');
 }
 function pvOffRiepAgg() {
@@ -8597,10 +8618,6 @@ function pvOffRiquadro(g, nome, conC) {
     riga('Fino a', pvOffSeg('Misura fino a', [['c', f ? 'Centro del foro' : 'Centro dell\'asola'], ['b', f ? 'Bordo del foro' : 'Bordo dell\'asola']], st.rif, 'pv-off-rif-', function (x) { pvOffImposta(g, 'rif', x); }))
   ];
   if (st.mis === 'b') corpo.push(riga('Lati', pvOffSeg('Offset dei lati', conC ? [['u', 'Uguali'], ['d', 'Uno per uno'], ['c', 'Bordo + centro-centro']] : [['u', 'Uguali'], ['d', 'Uno per uno']], st.lati, 'pv-off-lati-', function (x) { pvOffImposta(g, 'lati', x); })));
-  if (conC && st.mis === 'b' && st.lati === 'c') {
-    corpo.push(riga('X: parti dal bordo', pvOffSeg('Da quale bordo misuri X', [['s', 'Sinistra'], ['d', 'Destra']], st.riX, 'pv-off-rix-', function (x) { pvOffImposta(g, 'riX', x); })));
-    corpo.push(riga('Y: parti dal bordo', pvOffSeg('Da quale bordo misuri Y', [['a', 'Alto'], ['b', 'Basso']], st.riY, 'pv-off-riy-', function (x) { pvOffImposta(g, 'riY', x); })));
-  }
   var aperto = pv.offAp === true || (pv.offAp !== false && pvOffDiverso(g));
   det = h('details', { class: 'pv-off-box', testid: 'pv-off-box', open: aperto ? true : null }, [
     h('summary', { text: 'Altri modi di misurare l\'offset', testid: 'pv-off-sommario', onclick: function () { pv.offAp = !det.open; } }),
@@ -8609,12 +8626,32 @@ function pvOffRiquadro(g, nome, conC) {
   return det;
 }
 /* «Offset X e Y» / «Uguale su X e Y» (fuori dal riquadro; con i lati uno per uno non serve) */
-function pvOffToggleXY(g) {
-  var pv = pvS();
-  return h('div', { class: 'pv-seg-offset', role: 'group', 'aria-label': 'Offset dal bordo' }, [
-    h('button', { class: 'btn piccolo', testid: 'pv-offset-xy', 'aria-pressed': g.diversi ? 'true' : 'false', text: 'Offset X e Y', onclick: function () { if (g.diversi) return; g.diversi = true; g.ox = g.ox || g.o || ''; g.oy = g.oy || g.o || ''; pv.err = {}; pvDisegna(); plSoon(); } }),
-    h('button', { class: 'btn piccolo', testid: 'pv-offset-uguale', 'aria-pressed': g.diversi ? 'false' : 'true', text: 'Uguale su X e Y', onclick: function () { if (!g.diversi) return; g.diversi = false; g.o = g.o || (g.ox && g.ox === g.oy ? g.ox : g.ox || g.oy) || ''; pv.err = {}; pvDisegna(); plSoon(); } })
-  ]);
+function pvOffToggleXY(g, conC) {
+  var pv = pvS(), c = !!conC && pvOffStato(g).lati === 'c';
+  var voci = [
+    h('button', { class: 'btn piccolo', testid: 'pv-offset-xy', 'aria-pressed': !c && g.diversi ? 'true' : 'false', text: 'Offset X e Y', onclick: function () { if (!c && g.diversi) return; if (c) g.lati = 'u'; g.diversi = true; g.ox = g.ox || g.o || ''; g.oy = g.oy || g.o || ''; pv.err = {}; pvDisegna(); plSoon(); } }),
+    h('button', { class: 'btn piccolo', testid: 'pv-offset-uguale', 'aria-pressed': !c && !g.diversi ? 'true' : 'false', text: 'Uguale su X e Y', onclick: function () { if (!c && !g.diversi) return; if (c) g.lati = 'u'; g.diversi = false; g.o = g.o || (g.ox && g.ox === g.oy ? g.ox : g.ox || g.oy) || ''; pv.err = {}; pvDisegna(); plSoon(); } })
+  ];
+  /* «Come sul disegno» (14/12/2026): bordo scelto + centro-centro, con quanti fori su X e su Y */
+  if (conC) voci.push(h('button', { class: 'btn piccolo', testid: 'pv-offset-disegno', 'aria-pressed': c ? 'true' : 'false', text: 'Come sul disegno', onclick: function () {
+    if (c) return;
+    g.mis = 'b'; g.lati = 'c'; g.ox = g.ox || g.o || ''; g.oy = g.oy || g.o || ''; g.ix = g.ix || ''; g.iy = g.iy || ''; g.riX = g.riX || 's'; g.riY = g.riY || 'a';
+    pv.err = {}; pvDisegna(); plSoon();
+  } }));
+  return h('div', { class: 'pv-seg-offset', role: 'group', 'aria-label': 'Come misuri i fori' }, voci);
+}
+/* «Come sul disegno», visibile (non nel riquadro chiuso): da quale bordo parti su X e su Y e quanti fori (1-4) metti su ciascun asse */
+function pvOffBloccoC(g, nome) {
+  var pv = pvS(), st = pvOffStato(g), conta = nome === 'foro';
+  var imposta = function (k, v) { g[k] = v; pv.err = {}; pvDisegna(); plSoon(); };
+  var riga = function (et, seg) { return h('div', { class: 'pv-off-riga' }, [h('span', { class: 'pv-et pv-off-et', text: et }), seg]); };
+  var num = [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']], kids = [
+    riga('X: parti dal bordo', pvOffSeg('Da quale bordo misuri X', [['s', 'Sinistra'], ['d', 'Destra']], st.riX, 'pv-off-rix-', function (x) { imposta('riX', x); }))
+  ];
+  if (conta) kids.push(riga('Fori su X', pvOffSeg('Quanti fori su X', num, String(st.nx), 'pv-off-nx-', function (x) { imposta('nx', +x); })));
+  kids.push(riga('Y: parti dal bordo', pvOffSeg('Da quale bordo misuri Y', [['a', 'Alto'], ['b', 'Basso']], st.riY, 'pv-off-riy-', function (x) { imposta('riY', x); })));
+  if (conta) kids.push(riga('Fori su Y', pvOffSeg('Quanti fori su Y', num, String(st.ny), 'pv-off-ny-', function (x) { imposta('ny', +x); })));
+  return h('div', { class: 'pv-off-corpo pv-c-blocco', testid: 'pv-c-blocco' }, kids);
 }
 /* «Usa gli ultimi»: il testo dell'offset ricordato, scritto come l'ha scelto (offset 40 / 25, interasse 120, …) */
 function pvOffEtichUlt(u) {
@@ -8627,7 +8664,7 @@ function pvOffEtichUlt(u) {
 function pvRicordaUltimi() {
   var pv = pvS(), d = pvDati();
   try {
-    if (pv.modello === 'piastra' && (d.disp === 'ang' || d.disp === 'angcen') && pvForma(d) === 't') { var sf = pvOffStato(d.ang); lsSet(K_PV_FORI_ULTIMI, JSON.stringify({ d: d.ang.d, o: d.ang.o, ox: d.ang.ox, oy: d.ang.oy, diversi: !!d.ang.diversi, mis: sf.mis, rif: sf.rif, lati: sf.lati, ox2: d.ang.ox2 || '', oy2: d.ang.oy2 || '', ix: d.ang.ix || '', iy: d.ang.iy || '', riX: sf.riX, riY: sf.riY })); }
+    if (pv.modello === 'piastra' && (d.disp === 'ang' || d.disp === 'angcen') && pvForma(d) === 't') { var sf = pvOffStato(d.ang); lsSet(K_PV_FORI_ULTIMI, JSON.stringify({ d: d.ang.d, o: d.ang.o, ox: d.ang.ox, oy: d.ang.oy, diversi: !!d.ang.diversi, mis: sf.mis, rif: sf.rif, lati: sf.lati, ox2: d.ang.ox2 || '', oy2: d.ang.oy2 || '', ix: d.ang.ix || '', iy: d.ang.iy || '', riX: sf.riX, riY: sf.riY, nx: sf.nx, ny: sf.ny })); }
     if (pv.modello === 'asole' && d.dispA && d.dispA !== 'liberi') { var sa = pvOffStato(d.as); lsSet(K_PV_ASOLE_ULTIME, JSON.stringify({ lung: d.as.lung, larg: d.as.larg, o: d.as.o, ori: d.as.ori, mis: sa.mis, rif: sa.rif, lati: sa.lati, ix: d.as.ix || '', iy: d.as.iy || '', riX: sa.riX, riY: sa.riY, diversi: !!d.as.diversi, ox: d.as.ox || '', oy: d.as.oy || '', ox2: d.as.ox2 || '', oy2: d.as.oy2 || '', o2: d.as.o2 || '', dispA: d.dispA })); }
   } catch (e) {}
 }
@@ -8696,19 +8733,21 @@ function pvForiRapidi(d) {
     kids.push(pvScelta('forma', 'Forma dei fori', PV_FORME, fm, function (x) { d.forma = x; pvS().err = {}; pvDisegna(); plSoon(); }));
     kids.push(h('p', { class: 'pv-et', text: 'Dove vanno' }));
   }
-  kids.push(pvScelta('disp', 'Come sono i fori', PV_DISP_FORI, disp, function (x) {
+  kids.push(pvScelta('disp', 'Come sono i fori', PV_DISP_FORI.map(function (x) { return x[0] === 'ang' && pvOffStato(a).lati === 'c' ? ['ang', 'Dal bordo (1-4 fori)'] : x; }), disp, function (x) {
     if (x === 'liberi' && disp !== 'liberi') { pvForiAMano('piastra'); return; }
     d.disp = x; pvS().err = {}; pvDisegna(); plSoon();
   }));
   if (disp === 'ang' || disp === 'angcen') {
-    var st = pvOffStato(a), campiAng = [pvCampo('ang.d', fm === 't' ? 'Ø dei 4 fori' : fm === 'q' ? 'Lato dei 4 fori' : 'Larghezza dei 4 fori', 'mm', null, { d: d })];
-    if (fm === 'r') campiAng.push(pvCampo('ang.h', 'Altezza dei 4 fori', 'mm', null, { d: d }));
+    var st = pvOffStato(a), nf = st.lati === 'c' ? 'dei fori' : 'dei 4 fori', campiAng = [pvCampo('ang.d', fm === 't' ? 'Ø ' + nf : fm === 'q' ? 'Lato ' + nf : 'Larghezza ' + nf, 'mm', null, { d: d })];
+    if (fm === 'r') campiAng.push(pvCampo('ang.h', 'Altezza ' + nf, 'mm', null, { d: d }));
+    /* come misuri: prima la scelta (bordo e quanti fori), poi i numeri */
+    if (st.lati !== 'd') kids.push(pvOffToggleXY(a, true));
+    if (st.lati === 'c') kids.push(pvOffBloccoC(a, 'foro'));
     pvOffRighe('ang', a, d, campiAng, 'ang', 'foro').forEach(function (k) { kids.push(k); });
     pvOffTesti(a, 'foro').forEach(function (k) { kids.push(k); });
     var cons = h('div', { testid: 'pv-off-consigliato-box', 'aria-live': 'polite' }); var cb = pvOffConsigliatoBox(d); if (cb) cons.append(cb); kids.push(cons);
     kids.push(h('div', { class: 'pv-rapidi-az' }, [
-      st.lati === 'd' || st.lati === 'c' ? null : pvOffToggleXY(a),
-      ult && ult.d && (ult.o || ult.ox) ? h('button', { class: 'btn piccolo', testid: 'pv-fori-ultimi', text: 'Usa gli ultimi: Ø' + ult.d + ', ' + pvOffEtichUlt(ult), onclick: function () { a.d = ult.d; a.o = ult.o || ''; a.ox = ult.ox || ''; a.oy = ult.oy || ''; a.ox2 = ult.ox2 || ''; a.oy2 = ult.oy2 || ''; a.diversi = !!ult.diversi; a.mis = ult.mis === 'i' ? 'i' : 'b'; a.rif = ult.rif === 'b' ? 'b' : 'c'; a.lati = ult.lati === 'd' ? 'd' : ult.lati === 'c' ? 'c' : 'u'; a.ix = ult.ix || ''; a.iy = ult.iy || ''; a.riX = ult.riX === 'd' ? 'd' : 's'; a.riY = ult.riY === 'b' ? 'b' : 'a'; pvS().err = {}; pvDisegna(); plSoon(); } }) : null
+      ult && ult.d && (ult.o || ult.ox) ? h('button', { class: 'btn piccolo', testid: 'pv-fori-ultimi', text: 'Usa gli ultimi: Ø' + ult.d + ', ' + pvOffEtichUlt(ult), onclick: function () { a.nx = ult.nx || 2; a.ny = ult.ny || 2; a.d = ult.d; a.o = ult.o || ''; a.ox = ult.ox || ''; a.oy = ult.oy || ''; a.ox2 = ult.ox2 || ''; a.oy2 = ult.oy2 || ''; a.diversi = !!ult.diversi; a.mis = ult.mis === 'i' ? 'i' : 'b'; a.rif = ult.rif === 'b' ? 'b' : 'c'; a.lati = ult.lati === 'd' ? 'd' : ult.lati === 'c' ? 'c' : 'u'; a.ix = ult.ix || ''; a.iy = ult.iy || ''; a.riX = ult.riX === 'd' ? 'd' : 's'; a.riY = ult.riY === 'b' ? 'b' : 'a'; pvS().err = {}; pvDisegna(); plSoon(); } }) : null
     ]));
     kids.push(pvOffRiquadro(a, 'foro', true));
   }
@@ -8751,10 +8790,11 @@ function pvAsoleRapide(d) {
     else {
       pvOffRighe('as', s, d, primi, disp === '2' ? 'lati' : 'ang', 'asola').forEach(function (k) { kids.push(k); });
       pvOffTesti(s, 'asola').forEach(function (k) { kids.push(k); });
+      if (disp === '4' && st.lati === 'c') kids.push(pvOffBloccoC(s, 'asola'));
     }
     kids.push(h('div', { class: 'pv-campo' }, [h('p', { class: 'pv-et', text: 'Verso delle asole' }), pvScelta('asori', 'Verso delle asole', [['o', 'Orizzontali'], ['v', 'Verticali']], s.ori === 'v' ? 'v' : 'o', function (x) { s.ori = x; pvDisegna(); plSoon(); })]));
     kids.push(h('div', { class: 'pv-rapidi-az' }, [
-      disp === '4' && st.lati !== 'd' && st.lati !== 'c' ? pvOffToggleXY(s) : null,
+      disp === '4' && st.lati !== 'd' ? pvOffToggleXY(s, true) : null,
       ult && ult.lung && ult.larg ? h('button', { class: 'btn piccolo', testid: 'pv-asole-ultime', text: 'Usa le ultime: ' + ult.lung + ' × ' + ult.larg + (ult.o || ult.ox ? ', ' + pvOffEtichUlt(ult) : ''), onclick: function () { s.lung = ult.lung; s.larg = ult.larg; s.o = ult.o || ''; s.ox = ult.ox || ''; s.oy = ult.oy || ''; s.ox2 = ult.ox2 || ''; s.oy2 = ult.oy2 || ''; s.o2 = ult.o2 || ''; s.diversi = !!ult.diversi; s.mis = ult.mis === 'i' ? 'i' : 'b'; s.rif = ult.rif === 'b' ? 'b' : 'c'; s.lati = ult.lati === 'd' ? 'd' : ult.lati === 'c' ? 'c' : 'u'; s.ix = ult.ix || ''; s.iy = ult.iy || ''; s.riX = ult.riX === 'd' ? 'd' : 's'; s.riY = ult.riY === 'b' ? 'b' : 'a'; s.ori = ult.ori || 'o'; pvS().err = {}; pvDisegna(); plSoon(); } }) : null,
       h('button', { class: 'link', testid: 'pv-asole-a-mano', text: 'Cambia le asole una per una', onclick: function () { pvForiAMano('asole'); } })
     ]));
