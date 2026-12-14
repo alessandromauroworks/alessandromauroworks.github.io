@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>Prova lettore</title>
+<style>
+  :root { --bg:#f6f5f2; --fg:#1d1d1b; --sec:#5d5d58; --ok:#1f7a3a; --err:#b3261e; --card:#fff; --bordo:#d9d6cf; --acc:#c2410c; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151514; --fg:#ecebe7; --sec:#a8a69f; --ok:#5fcf86; --err:#ff8a80; --card:#1f1f1d; --bordo:#3a3936; --acc:#fb923c; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width: 980px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  p.sotto { color: var(--sec); margin: 0 0 18px; }
+  .card { background: var(--card); border: 1px solid var(--bordo); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  label { font-weight: 600; display:block; margin-bottom: 6px; }
+  select, input[type=file], button { font: inherit; }
+  button { background: var(--acc); color: #fff; border: 0; border-radius: 10px; padding: 12px 18px; font-weight: 700; cursor: pointer; min-height: 44px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .riga { display:flex; gap: 12px; flex-wrap: wrap; align-items: end; }
+  .riga > div { flex: 1 1 220px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--bordo); vertical-align: top; }
+  th { color: var(--sec); font-weight: 600; font-size: .9rem; }
+  .ok { color: var(--ok); font-weight: 700; } .err { color: var(--err); font-weight: 700; }
+  .grande { font-size: 1.6rem; font-weight: 800; }
+  #stato { color: var(--sec); min-height: 1.4em; }
+  .avviso { border-left: 4px solid var(--acc); padding: 8px 12px; background: color-mix(in srgb, var(--acc) 8%, transparent); border-radius: 6px; }
+  .testi { display:flex; flex-wrap: wrap; gap: 6px; }
+  .testi span { border:1px solid var(--bordo); border-radius: 6px; padding: 2px 8px; }
+  canvas { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--bordo); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Prova del lettore</h1>
+  <p class="sotto">Misura quanto è veloce e preciso il lettore gratuito su questo computer. La foto resta sul computer: non viene caricata da nessuna parte.</p>
+
+  <div class="card avviso">Da aprire sul <b>PC dell'officina</b> con Chrome o Edge. La prima volta scarica circa 29 MB (motore e modelli), poi li tiene in memoria.</div>
+
+  <div class="card">
+    <div class="riga">
+      <div>
+        <label for="foto">1. Scegli la foto del foglio</label>
+        <input id="foto" type="file" accept="image/*" data-testid="foto">
+      </div>
+      <div>
+        <label for="quale">2. Quale foto è?</label>
+        <select id="quale" data-testid="quale">
+          <option value="">Un'altra foto (solo tempi e testi)</option>
+          <option value="p1">Foto di prova 1 — piastra 50 × 90</option>
+          <option value="p2">Foto di prova 2 — piastra 400 × 400</option>
+        </select>
+      </div>
+      <div style="flex:0 0 auto">
+        <button id="vai" data-testid="vai" disabled>3. Leggi</button>
+      </div>
+    </div>
+    <p id="stato" data-testid="stato"></p>
+  </div>
+
+  <div id="risultato" hidden>
+    <div class="card">
+      <label>Tempi su questo computer</label>
+      <table data-testid="tempi"><tbody id="tempi"></tbody></table>
+    </div>
+    <div class="card" id="boxConfronto" hidden>
+      <label>Confronto con le quote giuste del foglio</label>
+      <p class="grande" id="punteggio" data-testid="punteggio"></p>
+      <table><thead><tr><th>Sul foglio</th><th>Letto</th><th></th></tr></thead><tbody id="confronto"></tbody></table>
+      <p id="extra" style="color:var(--sec)"></p>
+    </div>
+    <div class="card">
+      <label>Tutti i testi letti</label>
+      <div class="testi" id="testi" data-testid="testi"></div>
+    </div>
+    <div class="card">
+      <label>Dove ha trovato i testi</label>
+      <canvas id="vista"></canvas>
+    </div>
+    <p style="color:var(--sec)">Fai uno screenshot di questa pagina e mandalo in chat.</p>
+  </div>
+
+  <p style="color:var(--sec);font-size:.85rem;margin-top:30px">Motore ONNX Runtime Web 1.31.1 (licenza MIT). Modelli PP-OCRv3 di PaddleOCR, nella versione ONNX di RapidOCR 1.2.3 (licenza Apache 2.0). Prova tecnica dello scanner di Officina, fase 1.</p>
+</main>
+<script src="ort/ort.wasm.min.js"></script>
+<script src="lettore.js"></script>
+</body>
+</html>
