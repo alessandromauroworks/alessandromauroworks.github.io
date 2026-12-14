@@ -155,7 +155,7 @@
     var sp = pos(s.sp) ? s.sp : null, fo = elencoFori(s);
     if (ok(s.qta) && s.qta === 0) controlla.push({ id: 'qta0', frase: 'Quantità 0: vuoi davvero 0 pezzi?' });
     if (ok(s.qta) && s.qta > 0 && Math.abs(s.qta - Math.round(s.qta)) > 1e-9) controlla.push({ id: 'qtaFraz', frase: 'La quantità ' + F(s.qta) + ' non è un numero intero di pezzi.' });
-    if (fam.raccordo && ok(v.raggio) && v.raggio === 0) controlla.push({ id: 'vivo', frase: 'Spigoli vivi: voluto? (di solito le piastre si raccordano, di base R3)' });
+    if (fam.raccordo && ok(v.raggio) && v.raggio === 0 && !(ok(v.smusso) && v.smusso > 0)) controlla.push({ id: 'vivo', frase: 'Spigoli vivi: voluto? (di solito le piastre si raccordano, di base R3)' });
     if (sp) {
       var piccoli = [];
       fo.forEach(function (q) { var d = q.tipo === 'asola' ? q.larg : q.d; if (d < sp - 1e-9) piccoli.push(q.nome + ' (Ø ' + F(d) + ')'); });
@@ -220,7 +220,7 @@
       if (pz.length) foriTxt = (foriTxt ? foriTxt + ', ' : '') + pz.join(', ');
     })();
     if (foriTxt) p.push(foriTxt);
-    if (fam.raccordo) p.push(ok(v.raggio) ? (v.raggio > 0 ? 'raccordo R' + F(v.raggio) : 'spigoli vivi') : 'raccordo …');
+    if (fam.raccordo) p.push(ok(v.smusso) && v.smusso > 0 && !(ok(v.raggio) && v.raggio > 0) ? 'smusso ' + F(v.smusso) + ' × ' + F(ok(v.smussoAng) && v.smussoAng > 0 ? v.smussoAng : 45) + '°' : ok(v.raggio) ? (v.raggio > 0 ? 'raccordo R' + F(v.raggio) : 'spigoli vivi') : 'raccordo …');
     p.push(q == null ? 'quantità …' : q === 1 ? '1 pezzo' : F(q) + ' pezzi');
     return p.join(', ');
   }

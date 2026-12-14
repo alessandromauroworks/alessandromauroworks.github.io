@@ -1890,6 +1890,26 @@ function pezzoVeloce(modello, v) {
       var rr = dato('raggio', '', { facolt: true, zero: true });
       if (rr != null && rr > 0) { R = rr; if (L && H && R > Math.min(L, H) / 2 + 1e-9) { err('raggio', 'Il raggio è troppo grande: al massimo ' + F(Math.min(L, H) / 2) + ' mm (metà del lato più corto).'); R = 0; } }
     }
+    /* Smusso agli angoli (14/12/2026): come sui disegni «3 × 45°» = 3 mm lungo il lato in orizzontale (X), inclinato di 45° rispetto a quel lato
+       (l'altro cateto vale 3 · tan 45° = 3). Per ogni angolo (basso-sinistra, basso-destra, alto-destra, alto-sinistra) si sceglie in `angoli`:
+       'v' vivo, 'r' raccordo (raggio), 's' smusso. Senza `angoli`: smusso e raccordo non insieme (altrimenti chiede di scegliere); come prima se c'è solo il raggio. */
+    var smU = dato('smusso', '', { facolt: true, zero: true }) || 0, smAngRaw = dato('smussoAng', '', { facolt: true }), smA = 45;
+    if (smAngRaw != null) { if (smAngRaw > 0.999 && smAngRaw < 89.001) smA = smAngRaw; else err('smussoAng', 'L\'angolo dello smusso deve essere tra 1° e 89°.'); }
+    var angScelti = get('angoli'), cAng = [];
+    if (smU > 0 && R > 0 && !(angScelti && angScelti.length >= 4)) err('smusso', 'Hai scritto sia il raccordo sia lo smusso: scegli per ogni angolo quale vale (o lascia vuoto uno dei due).');
+    for (var ia = 0; ia < 4; ia++) {
+      var ta = angScelti && angScelti[ia];
+      if (ta !== 'v' && ta !== 'r' && ta !== 's') ta = smU > 0 && !(R > 0) ? 's' : R > 0 && !(smU > 0) ? 'r' : 'v';
+      if (ta === 'r' && !(R > 0)) ta = 'v';
+      if (ta === 's' && !(smU > 0)) ta = 'v';
+      cAng.push({ t: ta, lx: ta === 'r' ? R : ta === 's' ? smU : 0, ly: ta === 'r' ? R : ta === 's' ? smU * Math.tan(smA * Math.PI / 180) : 0 });
+    }
+    if (L && H) {
+      var latoTroppo = function (somma, lato, campo) { if (somma > lato + 1e-9) { err(campo, 'Lo smusso è troppo grande: sul lato di ' + F(lato) + ' mm gli angoli occupano ' + F(somma) + ' mm.'); return true; } return false; };
+      if (cAng.some(function (c) { return c.t === 's'; })) {
+        latoTroppo(cAng[0].lx + cAng[1].lx, L, 'smusso') || latoTroppo(cAng[3].lx + cAng[2].lx, L, 'smusso') || latoTroppo(cAng[0].ly + cAng[3].ly, H, 'smusso') || latoTroppo(cAng[1].ly + cAng[2].ly, H, 'smusso');
+      }
+    }
     if (modello === 'striscia') {
       /* niente fori: solo il rettangolo */
     } else if (modello === 'base') {
@@ -1947,9 +1967,17 @@ function pezzoVeloce(modello, v) {
     if (E.length) return out;
     var dentroP = function (cx, cy, r) {
       if (cx - r < -1e-9 || cx + r > L + 1e-9 || cy - r < -1e-9 || cy + r > H + 1e-9) return false;
-      if (R > 0) {
-        var qx = cx < R ? R : cx > L - R ? L - R : null, qy = cy < R ? R : cy > H - R ? H - R : null;
-        if (qx != null && qy != null && Math.hypot(cx - qx, cy - qy) + r > R + 1e-9) return false;
+      /* angoli raccordati: dentro l'arco del suo angolo */
+      var qc = [[R, R, cx < R && cy < R], [L - R, R, cx > L - R && cy < R], [L - R, H - R, cx > L - R && cy > H - R], [R, H - R, cx < R && cy > H - R]];
+      for (var ir = 0; ir < 4; ir++) if (cAng[ir].t === 'r' && qc[ir][2] && Math.hypot(cx - qc[ir][0], cy - qc[ir][1]) + r > R + 1e-9) return false;
+      /* angoli smussati: da che parte della linea dello smusso sta il centro (il foro deve stare tutto dentro) */
+      for (var is = 0; is < 4; is++) {
+        var cz = cAng[is]; if (cz.t !== 's') continue;
+        var lq = Math.hypot(cz.lx, cz.ly), dq = is === 0 ? ((cx - cz.lx) * cz.ly + cy * cz.lx) / lq
+          : is === 1 ? ((cx - (L - cz.lx)) * -cz.ly + cy * cz.lx) / lq
+          : is === 2 ? ((cx - (L - cz.lx)) * -cz.ly + (cy - H) * -cz.lx) / lq
+          : ((cx - cz.lx) * cz.ly + (cy - H) * -cz.lx) / lq;
+        if (dq < r - 1e-9) return false;
       }
       return true;
     };
@@ -1965,12 +1993,20 @@ function pezzoVeloce(modello, v) {
     });
     box = [0, 0, L, H];
     /* contorno */
-    if (!(R > 0)) { linee.push([[0, 0], [L, 0]], [[L, 0], [L, H]], [[L, H], [0, H]], [[0, H], [0, 0]]); }
-    else {
-      linee.push([[R, 0], [L - R, 0]], [[L, R], [L, H - R]], [[L - R, H], [R, H]], [[0, H - R], [0, R]]);
-      archi.push([[L - R, R], R, 270, 0], [[L - R, H - R], R, 0, 90], [[R, H - R], R, 90, 180], [[R, R], R, 180, 270]);
-      extra.note.push('Angoli raggiati R' + F(R));
-    }
+    var angLinea = function (a, b) { if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 1e-9) linee.push([a, b]); };
+    angLinea([cAng[0].lx, 0], [L - cAng[1].lx, 0]); angLinea([L, cAng[1].ly], [L, H - cAng[2].ly]);
+    angLinea([L - cAng[2].lx, H], [cAng[3].lx, H]); angLinea([0, H - cAng[3].ly], [0, cAng[0].ly]);
+    if (cAng[0].t === 's') angLinea([0, cAng[0].ly], [cAng[0].lx, 0]);
+    if (cAng[1].t === 's') angLinea([L - cAng[1].lx, 0], [L, cAng[1].ly]);
+    if (cAng[2].t === 's') angLinea([L, H - cAng[2].ly], [L - cAng[2].lx, H]);
+    if (cAng[3].t === 's') angLinea([cAng[3].lx, H], [0, H - cAng[3].ly]);
+    if (cAng[1].t === 'r') archi.push([[L - R, R], R, 270, 0]);
+    if (cAng[2].t === 'r') archi.push([[L - R, H - R], R, 0, 90]);
+    if (cAng[3].t === 'r') archi.push([[R, H - R], R, 90, 180]);
+    if (cAng[0].t === 'r') archi.push([[R, R], R, 180, 270]);
+    var nRacc = cAng.filter(function (c) { return c.t === 'r'; }).length, nSmus = cAng.filter(function (c) { return c.t === 's'; }).length;
+    if (nRacc) extra.note.push((nRacc === 4 ? 'Angoli raggiati R' : nRacc + ' angoli raggiati R') + F(R));
+    if (nSmus) extra.note.push((nSmus === 4 ? 'Smusso ' : nSmus + ' angoli con smusso ') + F(smU) + ' × ' + fmt(smA, 1).replace(/\.0$/, '') + '°');
     /* vicino al bordo: tra foro e bordo meno dello spessore */
     fori.forEach(function (f) {
       var mn = Math.min(f.seg[0][0], f.seg[1][0], L - f.seg[0][0], L - f.seg[1][0], f.seg[0][1], f.seg[1][1], H - f.seg[0][1], H - f.seg[1][1]) - f.r;
