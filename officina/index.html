@@ -12646,13 +12646,13 @@ async function aggiornaPannello() {
   if (!ok) return;
   AGG_IN_CORSO = true;
   try {
-    /* 1) la rete risponde e la pagina nuova esiste, altrimenti non tocco niente */
-    var r = await fetch('./index.html', { cache: 'no-store' });
-    if (!r.ok) throw new Error('rete');
-    /* 2) se c'è un service worker nuovo lo attivo; altrimenti svuoto solo la cache dell'involucro e ricarico */
+    /* 1) controllo la rete SENZA fetch della pagina: la protezione della pagina (CSP) permette richieste solo a Supabase, quindi un fetch('./index.html') era sempre bloccato
+          e il tasto diceva «Non sono riuscito ad aggiornare» (corretto il 14/12/2026). Il controllo lo fa l'aggiornamento del service worker: se la rete non risponde non tocco niente */
     var reg = APP.reg || (navigator.serviceWorker && await navigator.serviceWorker.getRegistration());
     if (reg) {
-      try { await reg.update(); } catch (e) {}
+      var reteOk = true;
+      try { await reg.update(); } catch (e) { reteOk = false; }
+      if (!reteOk && !reg.waiting && !reg.installing) throw new Error('rete');
       if (reg.installing) await new Promise(function (ok2) { var w = reg.installing; var t = setTimeout(ok2, 8000); w.addEventListener('statechange', function () { if (w.state === 'installed' || w.state === 'redundant') { clearTimeout(t); ok2(); } }); });
       if (reg.waiting) {
         navigator.serviceWorker.addEventListener('controllerchange', function () { location.reload(); }, { once: true });
