@@ -1878,6 +1878,32 @@ body.foglio-aperto .nonchiaro-bt,html.tastiera .nonchiaro-bt{display:none}
 .lett-fig img{width:120px;height:90px;object-fit:cover;border-radius:10px;border:1px solid var(--sep);display:block}
 .lett-fig figcaption{font-size:14px;color:var(--muted);text-align:center}
 .lett-pezzo{border:1px solid var(--sep);border-radius:16px;padding:14px 16px;margin:10px 0;background:var(--card)}
+/* SCANNER DISEGNI (14/12/2026) */
+.sc{max-width:1200px;margin:0 auto;padding:8px 16px 60px;--sc-q:#1D5FD8;--sc-err:#C81E1E}
+:root[data-tema="dark"] .sc{--sc-q:#7AA7FF;--sc-err:#FF6B6B}
+.sc-testa{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.sc-testa h1{margin:0}
+.sc-carta{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.sc-ta{width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;min-height:130px}
+.sc-pezzo[data-stato="bloccato"]{box-shadow:inset 4px 0 0 var(--sc-err)}.sc-pezzo[data-stato="controlla"],.sc-pezzo[data-stato="guarda"]{box-shadow:inset 4px 0 0 #E0A100}.sc-pezzo[data-stato="pronto"]{box-shadow:inset 4px 0 0 #2E9E5B}
+.sc-fig{background:var(--field);border:1px solid var(--sep);border-radius:12px;padding:8px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+@media (max-width:760px){.sc-fig .sc-svg{min-width:640px}}
+.sc-doppia{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:12px;align-items:start}
+@media (max-width:760px){.sc-doppia{grid-template-columns:1fr}}
+.sc-foto{margin:0}.sc-foto img{width:100%;height:auto;border-radius:12px;border:1px solid var(--sep)}.sc-foto figcaption{font-size:14px;color:var(--muted)}
+.sc-spunta{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:6px 0;cursor:pointer;font-size:17px}.sc-spunta input{width:22px;height:22px;flex:none;margin-top:2px}
+.sc-visto{border-top:1px solid var(--sep);margin-top:6px;padding-top:10px}
+.sc-svg{width:100%;height:auto;display:block;color:var(--text)}
+.sc-svg .sc-pezzo{fill:none;stroke:currentColor;stroke-width:2}
+.sc-svg .sc-foro{fill:none;stroke:currentColor;stroke-width:1.6}
+.sc-svg .sc-filetto{fill:none;stroke:currentColor;stroke-width:1;stroke-dasharray:5 3;opacity:.75}
+.sc-svg .sc-croce{stroke:currentColor;stroke-width:.8;opacity:.6}
+.sc-svg .sc-rif,.sc-svg .sc-asse{fill:none;stroke:var(--sc-q);stroke-width:1.1;stroke-dasharray:12 4 2 4}
+.sc-svg .sc-q{stroke:var(--sc-q);stroke-width:1.1;fill:none}
+.sc-svg .sc-rich{stroke-width:.8;opacity:.75}
+.sc-svg .sc-fr{fill:var(--sc-q);stroke:none}
+.sc-svg .sc-t{fill:currentColor;font-size:15px;font-weight:600}
+.sc-svg .sc-piccolo{font-size:12px;font-weight:400;opacity:.7}
+.sc-svg .sc-q.sc-err{stroke:var(--sc-err)}.sc-svg .sc-fr.sc-err{fill:var(--sc-err)}.sc-svg text.sc-err{fill:var(--sc-err)}
 .lett-pezzo[data-stato="completo"]{box-shadow:inset 4px 0 0 #2E9E5B}
 .lett-pezzo[data-stato="controlla"],.lett-pezzo[data-stato="non_coperto"]{box-shadow:inset 4px 0 0 #E0A100}
 .lett-pezzo[data-stato="manca"],.lett-pezzo[data-stato="non_capito"]{box-shadow:inset 4px 0 0 #D64545}
@@ -2021,6 +2047,7 @@ select.sc-nativo,input.sc-nativo{position:absolute !important;width:1px !importa
 <script src="pezzi.js"></script><!-- PEZZI: regole uniche «Cosa manca» e «Da controllare» per tutte le famiglie -->
 <script src="comando.js"></script><!-- COMANDO RAPIDO: «Dimmi il pezzo» -->
 <script src="lettura.js"></script><!-- LEGGI IL DISEGNO: foto → pezzi da confermare (Edge Function officina-leggi-disegno) -->
+<script src="scanner.js"></script><!-- SCANNER DISEGNI (prova, 14/12/2026): scheda dal foglio quotato → controlli → anteprima con le quote → DXF e STEP -->
 <script src="preventivi.js"></script><!-- PREVENTIVI: motore di calcolo e pagina «Preventivi» -->
 <script src="cad2d.js"></script><!-- Disegno 2D tipo AutoCAD dentro il CAD (04/12/2026) -->
 <script src="cad3d.js"></script><!-- CAD 3D: «Dal foglio al 3D» (famiglie, revisore, visualizzatore, archivio) -->
@@ -2948,7 +2975,7 @@ document.addEventListener('keydown', function (ev) {
 });
 
 /* Viste che non hanno bisogno dei dati del server: si aprono anche senza rete */
-var SENZA_DATI = ['fogli', 'disegni', 'cartelle', 'pvtel', 'guida', 'impostazioni', 'cad2d', 'cad3d'];
+var SENZA_DATI = ['fogli', 'disegni', 'cartelle', 'pvtel', 'scanner', 'guida', 'impostazioni', 'cad2d', 'cad3d'];
 function vistaSenzaDati(v) { return SENZA_DATI.indexOf(v) !== -1; }
 function contenutoVista(vista) {
   if (S.loadError && !vistaSenzaDati(vista)) {
@@ -2976,6 +3003,7 @@ function contenutoVista(vista) {
     case 'disegni': return viewDisegni();
     case 'cartelle': return viewCartelle();
     case 'pvtel': return viewPvTel();
+    case 'scanner': return window.SCAN ? SCAN.view() : h('div', null, viewInCostruzione('scanner'));
     case 'guida': return viewGuida();
     case 'cad2d': /* vecchio link: il 2D ora sta dentro il CAD unico */
     case 'cad3d': return window.CAD3D ? CAD3D.view() : h('div', null, viewInCostruzione('cad3d'));
@@ -4139,7 +4167,7 @@ function menuDesk() {
   var nArr = nonLetti().length;
   return [
     { id: 'home', t: 'Home', ico: 'casa', tid: 'nav-oggi', viste: ['oggi'], vai: function () { go('oggi'); } },
-    { id: 'disegno', t: 'Disegno rapido', ico: 'disegno', tid: 'nav-disegni', viste: ['disegni', 'pvtel'], vai: function () { go('disegni'); } },
+    { id: 'disegno', t: 'Disegno rapido', ico: 'disegno', tid: 'nav-disegni', viste: ['disegni', 'pvtel', 'scanner'], vai: function () { go('disegni'); } },
     /* «CAD 2D» tolto dal menu (03/12/2026): era solo un «presto». Il ritocco 2D arriverà dentro la stessa schermata del CAD, come vista */
     { id: 'cad3d', t: 'CAD 2D', ico: 'cubo', tid: 'nav-cad3d', viste: ['cad3d'], vai: function () { go('cad3d'); } },   /* CAD 3D: attivo, visibile anche in modalità semplice */
     { id: 'preventivi', t: 'Preventivi', ico: 'preventivi', tid: 'nav-preventivi', viste: ['preventivi'], vai: function () { go('preventivi'); } },
@@ -4284,7 +4312,7 @@ function viewShellDesk() {
   var voci = menuDesk();
   var scuro = temaEffettivo() === 'dark', sem = semplice();
   var nAv = sem ? 0 : calcolaAvvisi(false).length;
-  var titoli = { preventivi: 'Preventivi', oggi: 'Home', lavori: 'Archivio e Commesse', scheda: 'Scheda lavoro', sospesi: 'Archivio e Commesse', calendario: 'Calendario', avvisi: 'Comunicazioni', arrivi: 'Comunicazioni', contatti: 'Comunicazioni', taglio: 'Produzione', clienti: 'Clienti', clienteScheda: 'Scheda cliente', impostazioni: 'Impostazioni', fogli: 'Archivio e Commesse', disegni: 'Disegno rapido', cartelle: 'Archivio e Commesse', pvtel: 'Pezzo veloce dalla foto', guida: 'Come funziona', cad2d: 'CAD 2D', cad3d: 'CAD 2D' };
+  var titoli = { scanner: 'Scanner disegni', preventivi: 'Preventivi', oggi: 'Home', lavori: 'Archivio e Commesse', scheda: 'Scheda lavoro', sospesi: 'Archivio e Commesse', calendario: 'Calendario', avvisi: 'Comunicazioni', arrivi: 'Comunicazioni', contatti: 'Comunicazioni', taglio: 'Produzione', clienti: 'Clienti', clienteScheda: 'Scheda cliente', impostazioni: 'Impostazioni', fogli: 'Archivio e Commesse', disegni: 'Disegno rapido', cartelle: 'Archivio e Commesse', pvtel: 'Pezzo veloce dalla foto', guida: 'Come funziona', cad2d: 'CAD 2D', cad3d: 'CAD 2D' };
   var guida = guidaBottone('dk-ib'); guida.title = 'Come funziona';
   var barraDx = h('div', { class: 'dk-bar-dx' }, [
     guida,
@@ -4317,7 +4345,7 @@ function viewShellDesk() {
   var corpo;
   if (S.loadError && !vistaSenzaDati(base)) corpo = h('div', { class: 'errore-rete' }, [h('p', { text: S.loadError }), h('button', { class: 'btn primary', text: 'Riprova', testid: 'riprova', onclick: riprova })]);
   else if (!S.loaded && !vistaSenzaDati(base)) corpo = h('p', { class: 'vuoto', text: 'Un attimo, carico i lavori…' });
-  else corpo = { oggi: viewArea, sospesi: viewSospesi, calendario: viewCalendario, avvisi: viewAvvisi, arrivi: viewArrivi, lavori: viewLavoriDesk, scheda: viewSchedaDesk, taglio: viewCodaDesk, clienti: viewClientiDesk, clienteScheda: viewSchedaCliente, fogli: viewFogli, preventivi: function () { return window.PREV ? PREV.view() : null; }, contatti: viewContatti, impostazioni: function () { var v = viewImpostazioni(); var t1 = v.querySelector('h1'); if (t1) t1.remove(); return h('div', { class: 'dk-imp' }, v); }, disegni: viewDisegni, cartelle: viewCartelle, pvtel: viewPvTel, guida: viewGuida, cad2d: function () { return viewInCostruzione('cad2d'); }, cad3d: function () { return window.CAD3D ? CAD3D.view() : viewInCostruzione('cad3d'); } }[base];
+  else corpo = { scanner: function () { return window.SCAN ? SCAN.view() : h('div'); }, oggi: viewArea, sospesi: viewSospesi, calendario: viewCalendario, avvisi: viewAvvisi, arrivi: viewArrivi, lavori: viewLavoriDesk, scheda: viewSchedaDesk, taglio: viewCodaDesk, clienti: viewClientiDesk, clienteScheda: viewSchedaCliente, fogli: viewFogli, preventivi: function () { return window.PREV ? PREV.view() : null; }, contatti: viewContatti, impostazioni: function () { var v = viewImpostazioni(); var t1 = v.querySelector('h1'); if (t1) t1.remove(); return h('div', { class: 'dk-imp' }, v); }, disegni: viewDisegni, cartelle: viewCartelle, pvtel: viewPvTel, guida: viewGuida, cad2d: function () { return viewInCostruzione('cad2d'); }, cad3d: function () { return window.CAD3D ? CAD3D.view() : viewInCostruzione('cad3d'); } }[base];
   if (typeof corpo === 'function') corpo = corpo();
   var kids = [];
   if (base !== 'oggi' || S.loadError || !S.loaded) {
@@ -6127,13 +6155,14 @@ function fdCostruisci() {
   var testa = fdTesta();
   if (!FD.visibile) {
     FD.vista = null; FD.img = null; if (FD.ro) { FD.ro.disconnect(); FD.ro = null; }
-    var chiusa = [testa]; if (FD.blob) chiusa.push(h('p', { class: 'dis-riga', testid: 'fd-chiusa-nota', text: 'C\'è una foto in memoria: premi «Apri» per vederla.' }));
+    var chiusa = [testa, h('button', { class: 'btn dis-grande', testid: 'fd-scanner', onclick: function () { go('scanner'); } }, [icona('lente', 22), 'Scanner disegni (prova): foglio quotato → DXF'])]; if (FD.blob) chiusa.push(h('p', { class: 'dis-riga', testid: 'fd-chiusa-nota', text: 'C\'è una foto in memoria: premi «Apri» per vederla.' }));
     FD.el.replaceChildren.apply(FD.el, chiusa); return;
   }
   var kids = [
     testa,
     h('p', { class: 'dis-sotto', text: 'Hai una foto del disegno arrivata su WhatsApp o dalla galleria? Mettila qui: la vedi grande e la ingrandisci per leggere le quote.' }),
     h('p', { class: 'dis-riga', testid: 'fd-onesta', text: 'Guardala grande e scrivi le misure nel Pezzo veloce, con la foto accanto.' }),
+    h('button', { class: 'btn dis-grande', testid: 'fd-scanner', onclick: function () { go('scanner'); } }, [icona('lente', 22), 'Scanner disegni (prova): foglio quotato → DXF']),
     h('p', { class: 'dis-riga', testid: 'fd-privata', text: 'La foto resta su questo ' + dove + ' finché non premi «Allega a un lavoro».' })
   ];
   if (!FD.blob) {
@@ -6247,6 +6276,7 @@ function disPasso1() {
     h('p', { class: 'muted', text: 'DXF, PDF, STL, NC oppure una foto' }),
     h('button', { class: 'btn primary dis-grande', testid: 'dis-scegli', onclick: function () { input.click(); } }, [icona('file', 24), DS.nome ? 'Scegli un altro disegno' : 'Scegli dal computer']),
     h('p', { class: 'muted', testid: 'dis-incolla-aiuto', text: 'Foto da WhatsApp Web: «Copia» sulla foto, clicca qui e premi Ctrl+V.' }),
+    h('button', { class: 'btn dis-grande', testid: 'dis-scanner', onclick: function (ev) { ev.stopPropagation(); go('scanner'); } }, [icona('lente', 22), 'Scanner disegni (prova): foglio quotato → DXF']),
     input
   ]);
   zona.addEventListener('dragover', function (ev) { ev.preventDefault(); zona.classList.add('sopra'); });
@@ -12966,6 +12996,7 @@ function cadSolido(modello, dati) {
   return { R: R, A: A, S: So, pieghe: pieghe, errori: [] };
 }
 if (window.LETT) LETT.init({ h: h, icona: icona, getSb: function () { return sb; }, riduci: riduciFoto, conferma: pvDaComando, raccordoBase: raccordoBase, showError: showError });
+if (window.SCAN) SCAN.init({ h: h, nomeFile: disNomeFile, scarica: disScarica, portone: dxfPortone, salvaCartella: salvaInCartellaLaser, haCartelle: disHaCartelle, ugello: ugelloNomeFile, ugelloTesto: ugelloCorto, computer: function () { return MQ.matches; }, indietro: function () { go('disegni'); } });
 /* CAD 2D e 3D › «Da foto o file»: un DXF si apre già pronto nel Disegno rapido (2D, 3D, DXF per il laser);
    una foto va alla lettura del disegno (se non è attiva lo dice, senza inventare niente). */
 async function cadApriFile(file) {
