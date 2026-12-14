@@ -42,6 +42,9 @@
   'use strict';
 
   /* preforo per filetto a passo grosso (stessa tabella del Pezzo veloce) */
+  /* passo grosso ISO 261 e passi fini ISO 261, per M3-M30 */
+  var PASSO_GROSSO = { 3: 0.5, 4: 0.7, 5: 0.8, 6: 1, 8: 1.25, 10: 1.5, 12: 1.75, 14: 2, 16: 2, 18: 2.5, 20: 2.5, 22: 2.5, 24: 3, 27: 3, 30: 3.5 };
+  var PASSI_FINI = { 3: [0.35], 4: [0.5], 5: [0.5], 6: [0.75], 8: [1, 0.75], 10: [1.25, 1, 0.75], 12: [1.5, 1.25, 1], 14: [1.5, 1.25, 1], 16: [1.5, 1], 18: [2, 1.5, 1], 20: [2, 1.5, 1], 22: [2, 1.5, 1], 24: [2, 1.5, 1], 27: [2, 1.5, 1], 30: [3, 2, 1.5, 1] };
   var PREFORO = { 3: 2.5, 4: 3.3, 5: 4.2, 6: 5, 8: 6.8, 10: 8.5, 12: 10.2, 14: 12, 16: 14, 18: 15.5, 20: 17.5, 22: 19.5, 24: 21, 27: 24, 30: 26.5 };
   var TOL = 0.01;
   var ANGOLI_ORD = ['bs', 'bd', 'ad', 'as'];   /* basso-sinistra, basso-destra, alto-destra, alto-sinistra (ordine del motore) */
@@ -122,10 +125,20 @@
       var d = num(g.d), nota = '';
       if (fil) {
         if (mm == null) B(nome + ': filetto «' + g.filetto + '» non leggibile (scrivi per esempio M16).');
-        else if (!/[x×]/i.test(fil) && PREFORO[mm] != null) {
-          if (d == null) { d = PREFORO[mm]; nota = 'M' + F(mm) + ': il laser taglia il foro da filettare Ø' + F(d) + ' (passo grosso), la filettatura si fa dopo.'; }
-          else if (!uguali(d, PREFORO[mm])) C('fil-' + gi, nome + ': filetto M' + F(mm) + ' ma il foro scritto è Ø' + F(d) + ' (di solito Ø' + F(PREFORO[mm]) + '). Quale tagliamo?');
-        } else if (d == null) B(nome + ': filetto ' + fil + ' (passo fine o fuori tabella): scrivi il diametro del foro da tagliare.');
+        else {
+          var pm = fil.match(/^M\d+(?:[.,]\d+)?[X×](\d+(?:[.,]\d+)?)$/), passo = pm ? num(pm[1]) : null;
+          var grosso = PASSO_GROSSO[mm], pre = null, desc = '';
+          if (/[X×]/.test(fil) && !(passo > 0)) B(nome + ': filetto «' + g.filetto + '»: il passo non è leggibile (scrivi per esempio M16x1,5).');
+          else if (passo > 0 && grosso != null && !uguali(passo, grosso)) {
+            /* passo fine scritto sul foglio: preforo = diametro - passo (regola ISO 2306 / DIN 336), arrotondato a 0,1 */
+            pre = Math.round((mm - passo) * 10) / 10; desc = 'passo fine ' + F(passo);
+            if ((PASSI_FINI[mm] || []).indexOf(passo) < 0) C('fil-passo-' + gi, nome + ': M' + F(mm) + '×' + F(passo) + ' non è tra i passi fini ISO 261. Controlla il passo sul foglio (foro calcolato Ø' + F(pre) + ').');
+          } else if (PREFORO[mm] != null) { pre = PREFORO[mm]; desc = 'passo grosso ' + F(grosso); }
+          if (pre != null) {
+            if (d == null) { d = pre; nota = fil + ': il laser taglia il foro da filettare Ø' + F(d) + ' (' + desc + '), la filettatura si fa dopo.'; }
+            else if (!uguali(d, pre)) C('fil-' + gi, nome + ': filetto ' + fil + ' ma il foro scritto è Ø' + F(d) + ' (di solito Ø' + F(pre) + ', ' + desc + '). Quale tagliamo?');
+          } else if (d == null && !/[X×]/.test(fil) || d == null && passo > 0) B(nome + ': filetto ' + fil + ' fuori tabella: scrivi il diametro del foro da tagliare.');
+        }
         P.info.push(nota || (nome + ': filetto ' + fil + ', foro Ø' + F(d) + '.'));
       }
       if (!(d > 0)) { B(nome + ': manca il diametro del foro.'); return; }
