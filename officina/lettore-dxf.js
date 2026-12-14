@@ -2191,13 +2191,18 @@ function pezzoVeloce(modello, v) {
   } else if (modello === 'fazzoletto') {
     var Ac = dato('A', 'il cateto A', { pos: true, max: 5000 }), Bc = dato('B', 'il cateto B', { pos: true, max: 5000 });
     var Sm = dato('S', '', { facolt: true, zero: true });
+    /* smusso con i gradi (14/12/2026): come sulle piastre, «3 × 45°» = 3 mm lungo il cateto A (orizzontale), inclinato di 45° rispetto a quel lato; l'altro cateto vale S · tan(angolo) */
+    var SangRaw = dato('Sang', '', { facolt: true }), SangF = 45;
+    if (SangRaw != null) { if (SangRaw > 0.999 && SangRaw < 89.001) SangF = SangRaw; else err('Sang', 'L\'angolo dello smusso deve essere tra 1° e 89°.'); }
+    var Sy = Sm > 0 ? Sm * Math.tan(SangF * Math.PI / 180) : 0;
     var dz = dato('d', '', { facolt: true, pos: true }), fx = dato('x', '', { facolt: true, zero: true }), fy = dato('y', '', { facolt: true, zero: true });
     if (dz == null && (fx != null || fy != null)) err('d', 'Manca il diametro Ø del foro.');
     if (dz != null && fx == null) err('x', 'Manca X del foro (dal cateto B, quello in verticale).');
     if (dz != null && fy == null) err('y', 'Manca Y del foro (dal cateto A, quello in orizzontale).');
-    if (Ac && Bc && Sm != null && Sm > 0 && Sm >= Math.min(Ac, Bc) - 1e-9) err('S', 'Lo smusso è troppo grande: deve essere più piccolo di ' + F(Math.min(Ac, Bc)) + ' mm.');
+    if (Ac && Sm != null && Sm > 0 && Sm >= Ac - 1e-9) err('S', 'Lo smusso è troppo grande: lungo il cateto A (' + F(Ac) + ' mm) deve essere più piccolo di ' + F(Ac) + ' mm.');
+    else if (Bc && Sy > 0 && Sy >= Bc - 1e-9) err('S', 'Lo smusso è troppo grande: con questo angolo taglia ' + F(Sy) + ' mm sul cateto B, che è lungo ' + F(Bc) + ' mm. Riduci la misura o l\'angolo.');
     if (E.length) return out;
-    var poli = Sm > 0 ? [[Sm, 0], [Ac, 0], [0, Bc], [0, Sm]] : [[0, 0], [Ac, 0], [0, Bc]];
+    var poli = Sm > 0 ? [[Sm, 0], [Ac, 0], [0, Bc], [0, Sy]] : [[0, 0], [Ac, 0], [0, Bc]];
     poli.forEach(function (p, i) { var q = poli[(i + 1) % poli.length]; linee.push([p, q]); });
     if (dz != null) {
       var cz = [fx, fy], rz = dz / 2, dm = Infinity;
@@ -2209,8 +2214,8 @@ function pezzoVeloce(modello, v) {
     }
     if (E.length) return out;
     box = [0, 0, Ac, Bc];
-    extra.note.push('Fazzoletto cateti ' + F(Ac) + ' × ' + F(Bc) + (Sm > 0 ? ' - smusso ' + F(Sm) : '') + (dz != null ? ' - foro Ø' + F(dz) : ''));
-    out.riepilogo = 'Fazzoletto triangolare ' + F(Ac) + ' × ' + F(Bc) + ' mm' + (Sm > 0 ? ' con smusso ' + F(Sm) : '') + (dz != null ? ' e un foro Ø' + F(dz) : '') + '.';
+    extra.note.push('Fazzoletto cateti ' + F(Ac) + ' × ' + F(Bc) + (Sm > 0 ? ' - smusso ' + F(Sm) + ' × ' + F(SangF) + '°' : '') + (dz != null ? ' - foro Ø' + F(dz) : ''));
+    out.riepilogo = 'Fazzoletto triangolare ' + F(Ac) + ' × ' + F(Bc) + ' mm' + (Sm > 0 ? ' con smusso ' + F(Sm) + ' × ' + F(SangF) + '°' : '') + (dz != null ? ' e un foro Ø' + F(dz) : '') + '.';
   } else if (modello === 'staffaL' || modello === 'staffaU') {
     var U = modello === 'staffaU';
     var A = dato('A', 'il lato A', { pos: true, max: 5000 }), B = dato('B', 'il lato B', { pos: true, max: 5000 }), C = U ? dato('C', 'il lato C', { pos: true, max: 5000 }) : null;

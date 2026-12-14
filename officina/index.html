@@ -873,6 +873,16 @@ main.wrap{padding-bottom:calc(74px + 12px + 24px + env(safe-area-inset-bottom,0p
 .pv-scorc .dis-etich{margin:0}
 .pv-scorc .pv-coppia{width:100%}
 .pv-comuni{display:flex;flex-direction:column;gap:18px;border-top:1px solid var(--sep);padding-top:18px}
+.pv-comuni-su{border-top:0;padding-top:0}
+.pv-passo{display:flex;flex-direction:column;gap:14px;padding:16px 0 18px;border-top:1px solid var(--sep)}
+.pv-passo:first-child{border-top:0;padding-top:0}
+.pv-passo-t{display:flex;align-items:center;gap:10px;margin:0;font-size:19px;font-weight:800}
+.pv-passo-n{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--accent-forte);color:#fff;font-size:16px;font-weight:800;flex:none}
+.pv-sugg{display:flex;flex-direction:column;gap:8px;align-items:flex-start;border:1px solid var(--sep);border-left:4px solid var(--accent);border-radius:12px;padding:10px 12px;background:var(--field)}
+.pv-sugg p{margin:0}
+.pv-altro{width:100%;border:1px solid var(--sep);border-radius:12px;padding:2px 12px;background:var(--field)}
+.pv-altro summary{cursor:pointer;font-weight:700;font-size:17px;min-height:44px;display:flex;align-items:center}
+.pv-altro-corpo{display:flex;flex-direction:column;gap:12px;align-items:flex-start;padding:4px 0 12px}
 .pv-nota{margin:0}
 .pv-ugello{background:var(--card);border:1px solid var(--card-edge);border-radius:14px;padding:12px 16px;display:flex;flex-direction:column;gap:4px}
 .pv-ugello p{margin:0;font-size:18px;line-height:1.35;color:var(--text)}
@@ -6592,16 +6602,28 @@ function disSvgVivo(c, W) {
   var xs = tondo ? [] : unici(fori.map(function (i) { return i.c[0] - b[0]; })), ys = tondo ? [] : unici(fori.map(function (i) { return i.c[1] - b[1]; }));
   if (xs.length > 8) xs = []; if (ys.length > 8) ys = [];
   var conOrd = xs.length > 0 || ys.length > 0;
+  /* QUOTE A CATENA (14/12/2026, come sul disegno di Alessandro): bordo → primo foro → … → ultimo foro → bordo opposto, per ogni asse (fino a 4 posizioni distinte).
+     Sostituiscono le quote progressive dall'angolo e l'interasse su quell'asse; con più di 4 posizioni resta il disegno di prima. */
+  var catOk = !tondo && !(ex.lati || []).length && !c.daCentro && A.pezzi.length === 1;
+  function catSegmenti(vals, tot) {
+    var pp = [0].concat(vals.filter(function (v) { return v > 0.005 && v < tot - 0.005; })).concat([tot]), o = [];
+    for (var k = 1; k < pp.length; k++) o.push(Math.round((pp[k] - pp[k - 1]) * 100) / 100);
+    return o;
+  }
+  var catX = catOk && xs.length >= 1 && xs.length <= 4, catY = catOk && ys.length >= 1 && ys.length <= 4;
+  var segX = catX ? catSegmenti(xs, L) : [], segY = catY ? catSegmenti(ys, H) : [];
   /* quote in più: interasse e fine asola → bordo (09/12/2026). Non per pezzi tondi, flangia/disco, né con più pezzi; l'interasse X sta sopra e non c'è con i lati delle staffe */
   var qx = disQuoteExtra(fori, b, L, H, !tondo && !c.daCentro && A.pezzi.length === 1);
   if ((ex.lati || []).length) qx.ix = [];
+  if (catX) qx.ix = [];
+  if (catY) qx.iy = [];
   var IY = qx.iy.length ? Math.ceil(FO * 1.25) + 2 : 0, IX = qx.ix.length ? FO + 12 : 0;   /* spazio in più: a SINISTRA per l'interasse Y (a destra ci sono i richiami dei fori e le loro linee non devono toccare le quote nuove), sopra per l'interasse X */
   /* scritte dei richiami fori: larghezza stimata */
   function larg(s, fs) { return String(s).length * fs * 0.58; }
   var etRich = gruppi.map(function (g) { return (g.lista.length > 1 ? g.lista.length + '× ' : '') + g.et; });
   var mR = etRich.length ? Math.max.apply(null, etRich.map(function (s) { return larg(s, FO + 1); })) + 34 : 14;
-  var nwX = xs.length ? Math.max.apply(null, xs.concat([0]).map(function (v) { return larg(F(v), FO); })) : 0;
-  var nwY = ys.length ? Math.max.apply(null, ys.concat([0]).map(function (v) { return larg(F(v), FO); })) : 0;
+  var nwX = xs.length ? Math.max.apply(null, (catX ? segX : xs).concat([0]).map(function (v) { return larg(F(v), FO); })) : 0;
+  var nwY = ys.length ? Math.max.apply(null, (catY ? segY : ys).concat([0]).map(function (v) { return larg(F(v), FO); })) : 0;
   /* lato sinistro: linea delle posizioni Y a 16 px, numeri, poi la quota H (testo girato a sinistra della linea) */
   var dxH = ys.length ? 16 + 8 + nwY + 16 : 24, mL = (tondo ? 14 : dxH + 5 + FQ + 8) + (IY ? IY - 8 : 0);   /* l'interasse Y sta a sinistra dei numeri delle posizioni e sposta la quota H; costa IY - 8 px (8 px sono il margine di sicurezza a sinistra della quota H) */
   /* sotto: linea delle posizioni X a 16 px, numeri in verticale, poi la quota L (testo sopra la linea) */
@@ -6690,8 +6712,39 @@ function disSvgVivo(c, W) {
       scritta(F(v), x - 8, ty + FO * 0.35, FO, { anc: 'end', cl: 'v-ord' });
     });
   }
-  if (xs.length) progressiveX(xs, oy + 16, oy);
-  if (ys.length) progressiveY(ys, ox - 16, ox);
+  /* catena orizzontale: linea di base con un segno per ogni posizione e il numero di ogni tratto in verticale (si spostano se troppo vicini) */
+  function catenaX(segs, y, yb) {
+    var punti = [0], ultimo = -1e9, acc = 0;
+    segs.forEach(function (q) { acc += q; punti.push(acc); });
+    linea(ox, y, ox + w, y, 'v-base');
+    punti.forEach(function (v, i) {
+      var x = ox + v * s; linea(x, yb + 4, x, y + 4, 'v-rich');
+      if (i < segs.length) {
+        var wx = segs[i] * s;
+        if (wx > 2 * FRE + 2) { freccia(x, y, -1, 0); freccia(x + wx, y, 1, 0); }
+        var xm = x + wx / 2, tx = Math.max(xm, ultimo + FO + 3); ultimo = tx;
+        if (Math.abs(tx - xm) > 0.5) linea(xm, y, tx, y + 6, 'v-rich');
+        scritta(F(segs[i]), tx + FO * 0.35, y + 10, FO, { rot: true, anc: 'end', cl: 'v-ord' });
+      }
+    });
+  }
+  function catenaY(segs, x, xb) {
+    var punti = [0], ultimo = 1e9, acc = 0;
+    segs.forEach(function (q) { acc += q; punti.push(acc); });
+    linea(x, oy, x, oy - hh, 'v-base');
+    punti.forEach(function (v, i) {
+      var yy = oy - v * s; linea(xb - 4, yy, x - 4, yy, 'v-rich');
+      if (i < segs.length) {
+        var hy = segs[i] * s;
+        if (hy > 2 * FRE + 2) { freccia(x, yy, 0, 1); freccia(x, yy - hy, 0, -1); }
+        var ym = yy - hy / 2, ty = Math.min(ym, ultimo - FO - 3); ultimo = ty;
+        if (Math.abs(ty - ym) > 0.5) linea(x, ym, x - 6, ty, 'v-rich');
+        scritta(F(segs[i]), x - 8, ty + FO * 0.35, FO, { anc: 'end', cl: 'v-ord' });
+      }
+    });
+  }
+  if (catX) { catenaX(segX, oy + 16, oy); svg.setAttribute('data-catena-x', JSON.stringify(segX)); } else if (xs.length) progressiveX(xs, oy + 16, oy);
+  if (catY) { catenaY(segY, ox - 16, ox); svg.setAttribute('data-catena-y', JSON.stringify(segY)); } else if (ys.length) progressiveY(ys, ox - 16, ox);
   if (tondo) quotaO(ox, ox + w, oy + dyL, oy - hh / 2, 'Ø ' + F(L));
   else { quotaO(ox, ox + w, oy + dyL, oy, F(L)); quotaV(oy, oy - hh, ox - dxH - IY, ox, F(H)); }
   /* lati delle staffe (misure esterne) sopra il pezzo */
@@ -7589,7 +7642,7 @@ function pvDatiVuoti(m) {
   if (m === 'rettangoli') return { raggio: pvRaggioIniz(), rett: [{ L: '', H: '', n: '1' }] };
   if (m === 'disco') return { De: '', Di: '', liberi: [], quadri: [], asole: [] };
   if (m === 'discoForato') return { De: '', Df: '', passo: '', bordo: '', Di: '', trama: 's' };
-  if (m === 'fazzoletto') return { A: '', B: '', S: '', d: '', x: '', y: '' };
+  if (m === 'fazzoletto') return { A: '', B: '', S: '', Sang: '', d: '', x: '', y: '' };
   if (m === 'base') return { L: '', H: '', raggio: pvRaggioIniz(), d: '', ox: '', oy: '', Dcen: '' };
   if (m === 'griglia') return { L: '', H: '', raggio: pvRaggioIniz(), d: '', righe: '', colonne: '', px: '', py: '', bx: '', by: '' };
   if (m === 'staffaL') return { A: '', B: '', W: '', ang: '90', misure: '', r: '', K: '', fA: [], fB: [] };
@@ -7844,7 +7897,7 @@ function pvFiguraLegenda(m) {
     flangia: '1 = Ø esterno. 2 = Ø del foro centrale. 3 = Ø della circonferenza su cui stanno i fori (da centro a centro). 4 = Ø di ogni foro. Il primo foro sta dove scegli tu (0° = a destra, 90° = in alto), gli altri girano in senso antiorario. Senza fori in cerchio scegli «Nessuno».',
     striscia: 'L = lunghezza e H = larghezza della striscia. R = raggio degli angoli: è facoltativo, se lo lasci vuoto gli angoli restano vivi.',
     disco: '1 = Ø esterno. 2 = Ø del foro al centro: è facoltativo, se lo lasci vuoto (o scrivi 0) il disco è pieno.',
-    fazzoletto: 'A e B = i due cateti (i lati che formano l\'angolo retto). S = smusso: quanto togli dallo spigolo dell\'angolo retto, su tutti e due i lati (facoltativo). Foro facoltativo: X = dal cateto B (quello in verticale), Y = dal cateto A (quello in basso), al centro del foro.',
+    fazzoletto: 'A e B = i due cateti (i lati che formano l\'angolo retto). S = smusso come sui disegni, «3 × 45°»: 3 mm lungo il cateto A sullo spigolo dell\'angolo retto, con l\'angolo che scrivi (vuoto = 45°); vuoto = spigolo vivo. Foro facoltativo: X = dal cateto B (quello in verticale), Y = dal cateto A (quello in basso), al centro del foro.',
     base: 'L = lunghezza e H = altezza. Ø = diametro dei 4 fori. X = dal bordo sinistro (e destro) al centro del foro. Y = dal bordo in basso (e in alto). Il foro in mezzo e gli angoli raggiati sono facoltativi.',
     griglia: 'L e H = misure della piastra. X e Y = dal bordo sinistro e dal bordo in basso al centro del primo foro (quello in basso a sinistra). PX e PY = passo: da centro a centro dei fori, in orizzontale e in verticale. Con una sola riga o una sola colonna il passo non serve.',
     staffaL: 'A e B = i due lati (esterni o interni: lo scegli in «Le misure dei lati sono»). W = larghezza della staffa. Per un foro: X = distanza dal bordo libero del lato, Y = distanza dal bordo laterale del lato (quello in basso nel disegno di sviluppo).',
@@ -7887,7 +7940,7 @@ function pvIn(path, aria, opz) {
   opz = opz || {};
   var pv = pvS(), d = opz.d || pvDati(), val = pvGetPath(d, path);
   return h('input', { type: 'text', inputmode: opz.testo ? 'text' : 'decimal', autocomplete: 'off', spellcheck: 'false', class: 'pv-in' + (opz.corto ? ' corto' : '') + (pv.err[path] ? ' errore' : ''), testid: 'pv-' + path.replace(/\./g, '-'), 'aria-label': aria, placeholder: opz.ph || '', value: val == null ? '' : String(val),
-    oninput: function (ev) { pvSetPath(d, path, ev.target.value); if (opz.dopo) opz.dopo(); pvPulisciErr(ev.target, path); pvAggiornaConsigliato(); } });
+    oninput: function (ev) { pvSetPath(d, path, ev.target.value); if (opz.dopo) opz.dopo(); pvPulisciErr(ev.target, path); pvAggiornaConsigliato(); pvAggiornaSugg(); } });
 }
 /* campo con l'opzione filetto: i pulsanti vanno sotto la riga del campo (o sotto la riga dei fori) */
 function pvInFil(inp, bottone) {
@@ -7953,6 +8006,10 @@ function pvSpigoli(senzaSmusso) {
     h('div', { class: 'dis-chips', role: 'group', 'aria-label': 'Angoli esterni: vivi, raccordo o smusso' }, chips),
     sel === 'altro' ? h('div', { class: 'pv-riga-in' }, [pvIn('raggio', 'Raggio degli spigoli in millimetri', { corto: true }), h('span', { class: 'pv-un', text: 'mm' })]) : null,
     blocco,
+    sel === 'vivo' && !senzaSmusso ? h('div', { class: 'pv-sugg', testid: 'pv-sugg-spigoli' }, [
+      h('p', { text: 'Spigoli vivi: sulle piastre di solito si mette almeno 2-3 mm di smusso, per esempio 3 × 45°.' }),
+      h('button', { class: 'btn piccolo', testid: 'pv-sugg-smusso', text: 'Metti 3 × 45°', onclick: function () { pv.spigAltro = null; pv.spigSmusso = pv.modello; d.raggio = '0'; d.smusso = '3'; d.smussoAng = ''; d.tipiAng = ''; delete pv.err.raggio; pvDisegna(); } })
+    ]) : null,
     h('p', { class: 'pv-aiuto', text: sel === 'smusso' ? 'Smusso: l\'angolo è tagliato in diagonale. I fori non cambiano.' : 'Raccordo su tutti gli angoli esterni (R2, R3…) o Smusso in diagonale (3 × 45°). Vivo = angoli a spigolo. I fori non cambiano.' }),
     er ? h('p', { class: 'pv-err', role: 'alert', testid: 'pv-err-raggio', text: er }) : null
   ]);
@@ -8063,8 +8120,11 @@ function disPassoPv() {
       /* 14/12/2026 (richiesta di Alessandro): del fazzoletto si scrivono solo lunghezza e larghezza; il foro si mette o si toglie con un tocco (i numeri restano scritti) */
       var fzD = pvDati(), fzOn = pvFzForo(fzD);
       campi.push(h('div', { class: 'pv-coppia' }, [pvCampo('A', 'Lunghezza (cateto A)', 'mm', 'Il lato in basso, in orizzontale.'), pvCampo('B', 'Larghezza (cateto B)', 'mm', 'Il lato in verticale.')]));
-      /* lo smusso sullo spigolo non si vede più (14/12/2026, non lo usa); compare solo in un pezzo salvato che lo aveva, per non cambiarlo in silenzio */
-      if (String(fzD.S == null ? '' : fzD.S).trim() !== '') campi.push(pvCampo('S', 'Smusso sullo spigolo (c\'era già in questo pezzo)', 'mm', 'Taglia lo spigolo dell\'angolo retto. Cancella il numero per toglierlo.'));
+      /* smusso con i gradi (14/12/2026, di nuovo in vista su richiesta di Alessandro): «3 × 45°» sullo spigolo dell'angolo retto; vuoto = nessuno smusso */
+      campi.push(h('div', { class: 'pv-coppia' }, [
+        pvCampo('S', 'Smusso (facoltativo)', 'mm', 'Come sui disegni: «3 × 45°» = 3 mm lungo il cateto A sullo spigolo dell\'angolo retto. Vuoto = spigolo vivo.'),
+        pvCampo('Sang', 'Angolo', '°', 'Vuoto = 45°. Con un altro angolo la misura resta quella lungo il cateto A.')
+      ]));
       campi.push(h('div', { class: 'pv-scorc' }, [
         h('p', { class: 'dis-etich', text: 'Foro' }),
         pvScelta('fzforo', 'Foro: sì o no', [['no', 'Senza foro'], ['si', 'Con foro']], fzOn ? 'si' : 'no', function (x) { fzD.fz = x; pvS().err = {}; pvDisegna(); plSoon(); }),
@@ -8113,14 +8173,16 @@ function disPassoPv() {
     var sel = h('select', { class: 'dis-sel pv-sel', testid: 'pv-materiale', 'aria-label': 'Materiale', onchange: function (ev) { pv.materiale = ev.target.value; pvUgelloAggiorna(); plSoon(); } },
       [h('option', { value: '', text: 'Scegli il materiale' })].concat(mats.map(function (x) { var o = h('option', { value: x, text: x }); if (x === pv.materiale) o.selected = true; return o; })));
     var erSp = pv.err.sp, erNome = pv.err.nome;
-    campi.push(h('div', { class: 'pv-comuni' }, [
+    var comAk = [
       h('div', { class: 'pv-campo' + (erSp ? ' errore' : ''), 'data-campo': 'sp', 'data-err': erSp ? '1' : null }, [
         h('p', { class: 'pv-et', text: 'Spessore' }),
         h('div', { class: 'dis-chips', role: 'group', 'aria-label': 'Spessore in millimetri' }, chips.concat([libero, h('span', { class: 'pv-un', text: 'mm' })])),
         h('p', { class: 'pv-aiuto', text: 'Scegli uno spessore, oppure scrivine un altro.' }),
         erSp ? h('p', { class: 'pv-err', role: 'alert', testid: 'pv-err-sp', text: erSp }) : null]),
       h('div', { class: 'pv-campo' }, [h('label', { class: 'pv-et', for: 'pv-materiale', text: 'Materiale' }), sel, h('p', { class: 'pv-aiuto', text: 'Va scritto nel file con quote.' })]),
-      h('div', { class: 'pv-ugello', testid: 'pv-ugello', role: 'status', 'aria-live': 'polite' }, ugelloRiquadro()),
+      h('div', { class: 'pv-ugello', testid: 'pv-ugello', role: 'status', 'aria-live': 'polite' }, ugelloRiquadro())
+    ];
+    var comBk = [
       h('div', { class: 'pv-campo' }, [h('label', { class: 'pv-et', for: 'pv-qta', text: 'Quantità (quanti pezzi)' }),
         h('input', { type: 'text', id: 'pv-qta', inputmode: 'numeric', autocomplete: 'off', class: 'pv-in corto', testid: 'pv-qta', 'aria-label': 'Quantità: quanti pezzi', value: pv.qta == null ? '' : pv.qta, oninput: function (ev) { pv.qta = ev.target.value; plAggiornaAzioni(); } }),
         h('p', { class: 'pv-aiuto', text: 'Quanti pezzi uguali servono.' })]),
@@ -8129,7 +8191,22 @@ function disPassoPv() {
         h('input', { type: 'text', id: 'pv-nome', autocomplete: 'off', class: 'pv-in largo' + (erNome ? ' errore' : ''), testid: 'pv-nome', 'aria-label': 'Nome del pezzo', placeholder: 'per esempio Piastra base', value: pv.nome, oninput: function (ev) { pv.nome = ev.target.value; pvPulisciErr(ev.target, 'nome'); } }),
         h('p', { class: 'pv-aiuto', text: 'Diventa il nome dei file: nome_LASER.dxf, nome_QUOTATO.dxf, nome_3D.step.' }),
         erNome ? h('p', { class: 'pv-err', role: 'alert', testid: 'pv-err-nome', text: erNome }) : null])
-    ]));
+    ];
+    /* QUATTRO PASSAGGI (14/12/2026): per i pezzi con misure, angoli e fori il modulo è in ordine, un passaggio alla volta:
+       1 Pezzo (misure, spessore, materiale), 2 Angoli, 3 Fori, 4 Controllo e salva (quantità, nome; sotto «Cosa manca» e Genera). Gli altri modelli restano come prima. */
+    if (['piastra', 'asole', 'striscia', 'base', 'griglia', 'fazzoletto'].indexOf(m) !== -1 && campi.length >= 2) {
+      var passoDi = function (n, id, titolo, figli) {
+        return h('section', { class: 'pv-passo', testid: 'pv-passo-' + id, 'aria-label': 'Passaggio ' + n + ': ' + titolo }, [
+          h('h3', { class: 'pv-passo-t' }, [h('span', { class: 'pv-passo-n', 'aria-hidden': 'true', text: String(n) }), h('span', { text: titolo })])
+        ].concat(figli));
+      };
+      var pDim = campi[0], pAng = campi[1], pFori = campi.slice(2), elencoPassi = [];
+      elencoPassi.push(['pezzo', 'Pezzo', [pDim, h('div', { class: 'pv-comuni pv-comuni-su' }, comAk)]]);
+      elencoPassi.push(['angoli', m === 'fazzoletto' ? 'Smusso' : 'Angoli', [pAng]]);
+      if (pFori.length) elencoPassi.push(['fori', m === 'fazzoletto' ? 'Foro' : 'Fori', pFori]);
+      elencoPassi.push(['controllo', 'Controllo e salva', [h('div', { class: 'pv-comuni pv-comuni-su' }, comBk), h('p', { class: 'pv-aiuto', text: 'Guarda «Così viene il pezzo», leggi «Cosa manca» e premi Genera.' })]]);
+      campi = elencoPassi.map(function (q, i) { return passoDi(i + 1, q[0], q[1], q[2]); });
+    } else campi.push(h('div', { class: 'pv-comuni' }, comAk.concat(comBk)));
     var live = plBlocco();
     kids.push(h('div', { class: 'pv-corpo' + (tel ? ' tel' : '') }, [tel ? live : null, h('div', { class: 'pv-campi' }, campi), h('div', { class: 'pv-figura' }, pv.fotoLocale ? [pvtFotoLato(pv), tel ? null : live, pvFigura(m), pvFiguraLegenda(m)] : [tel ? null : live, pvtFotoLato(pv), pvFigura(m), pvFiguraLegenda(m)])]));
   }
@@ -8814,6 +8891,13 @@ function pvOffConsigliatoBox(d) {
   ]);
 }
 /* il consiglio si rifà mentre si scrive (misura del foro, offset, L, H): il contenitore resta sempre, cambia solo quello che c'è dentro */
+function pvAggiornaSugg() {
+  var cont = document.querySelector('[data-testid="pv-sugg-box"]'); if (!cont) return;
+  var pv = pvS(); if (pv.modello !== 'piastra') return;
+  var b = null; try { b = pvSuggNonCentrati(pvDati().ang); } catch (e) {}
+  var ha = !!cont.firstChild;
+  if (b) { if (!ha) cont.replaceChildren(b); else { var nuovoTesto = b.querySelector('p').textContent; var p0 = cont.querySelector('p'); if (p0 && p0.textContent !== nuovoTesto) cont.replaceChildren(b); } } else if (ha) cont.replaceChildren();
+}
 function pvAggiornaConsigliato() {
   var cont = document.querySelector('[data-testid="pv-off-consigliato-box"]'); if (!cont) return;
   var pv = pvS(); if (pv.modello !== 'piastra') return;
@@ -8821,12 +8905,12 @@ function pvAggiornaConsigliato() {
   if (b) cont.replaceChildren(b); else cont.replaceChildren();
 }
 function pvForiRapidi(d) {
-  var disp = pvDispFori(d), a = d.ang, fm = pvForma(d), ult = fm === 't' ? pvUltimi(K_PV_FORI_ULTIMI) : null, kids = [];
+  var disp = pvDispFori(d), a = d.ang, fm = pvForma(d), ult = fm === 't' ? pvUltimi(K_PV_FORI_ULTIMI) : null, kids = [], altro = [];   /* altro = le scelte rare, in «Altro» (chiuso di base) */
   kids.push(h('p', { class: 'dis-etich', text: 'Fori' }));
   /* prima la forma, poi dove vanno: la scelta vale per 4 agli angoli, 4 + centro e solo al centro */
   if (disp !== 'liberi' && disp !== 'nessuno') {
-    kids.push(h('p', { class: 'pv-et', text: 'Che forma hanno' }));
-    kids.push(pvScelta('forma', 'Forma dei fori', PV_FORME, fm, function (x) { d.forma = x; pvS().err = {}; pvDisegna(); plSoon(); }));
+    altro.push(h('p', { class: 'pv-et', text: 'Che forma hanno (di solito tondi)' }));
+    altro.push(pvScelta('forma', 'Forma dei fori', PV_FORME, fm, function (x) { d.forma = x; pvS().err = {}; pvDisegna(); plSoon(); }));
     kids.push(h('p', { class: 'pv-et', text: 'Dove vanno' }));
   }
   kids.push(pvScelta('disp', 'Come sono i fori', PV_DISP_FORI.map(function (x) { return x[0] === 'ang' && pvOffStato(a).lati === 'c' ? ['ang', 'Dal bordo (1-4 fori)'] : x; }), disp, function (x) {
@@ -8849,16 +8933,30 @@ function pvForiRapidi(d) {
   }
   if (disp === 'cen' || disp === 'angcen') kids.push(h('div', { class: 'pv-coppia' }, fm === 'r' ? [pvCampo('cen.d', 'Larghezza del foro al centro', 'mm', null, { d: d }), pvCampo('cen.h', 'Altezza del foro al centro', 'mm', 'Va esattamente al centro: X = L/2, Y = H/2.', { d: d })] : [pvCampo('cen.d', fm === 'q' ? 'Lato del foro al centro' : 'Ø del foro al centro', 'mm', 'Va esattamente al centro: X = L/2, Y = H/2.', { d: d })]));
   if (disp === 'liberi') kids.push(pvRighe('fori', [{ k: 'd', et: 'Ø', aria: 'diametro' }, { k: 'x', et: 'X', aria: 'X' }, { k: 'y', et: 'Y', aria: 'Y' }], 'I fori uno per uno', 'Ø = diametro. X e Y = dal bordo sinistro e dal bordo in basso al centro del foro.', { d: '', x: '', y: '' }, '+ Aggiungi un foro', 'Foro'));
-  else if (disp !== 'nessuno') kids.push(h('button', { class: 'link', testid: 'pv-fori-a-mano', text: 'Cambia i fori uno per uno', onclick: function () { pvForiAMano('piastra'); } }));
+  else if (disp !== 'nessuno') altro.push(h('button', { class: 'link', testid: 'pv-fori-a-mano', text: 'Cambia i fori uno per uno', onclick: function () { pvForiAMano('piastra'); } }));
   /* altri fori quadrati o rettangolari, dove voglio (larghezza, altezza e centro), in più a qualsiasi disposizione rapida */
   if (!d.quadri) d.quadri = [];
-  kids.push(d.quadri.length ? pvRighe('quadri', [{ k: 'l', et: 'Larghezza', aria: 'larghezza' }, { k: 'h', et: 'Altezza', aria: 'altezza' }, { k: 'x', et: 'Centro X', aria: 'X del centro' }, { k: 'y', et: 'Centro Y', aria: 'Y del centro' }], 'Altri fori quadrati o rettangolari', 'Larghezza e Altezza del foro (per un quadrato scrivi lo stesso numero). Centro X e Centro Y = dal bordo sinistro e dal bordo in basso fino al centro del foro.', { l: '', h: '', x: '', y: '' }, '+ Aggiungi un altro foro quadrato', 'Foro quadro')
+  (d.quadri.length ? kids : altro).push(d.quadri.length ? pvRighe('quadri', [{ k: 'l', et: 'Larghezza', aria: 'larghezza' }, { k: 'h', et: 'Altezza', aria: 'altezza' }, { k: 'x', et: 'Centro X', aria: 'X del centro' }, { k: 'y', et: 'Centro Y', aria: 'Y del centro' }], 'Altri fori quadrati o rettangolari', 'Larghezza e Altezza del foro (per un quadrato scrivi lo stesso numero). Centro X e Centro Y = dal bordo sinistro e dal bordo in basso fino al centro del foro.', { l: '', h: '', x: '', y: '' }, '+ Aggiungi un altro foro quadrato', 'Foro quadro')
     : h('button', { class: 'btn piccolo', testid: 'pv-quadro-aggiungi', text: '+ Altro foro quadrato o rettangolare, dove voglio', onclick: function () { d.quadri.push({ l: '', h: '', x: '', y: '' }); pvDisegna(); } }));
   /* asole già salvate in questa piastra (04/12/2026): si vedono ancora, ma non se ne aggiungono più */
   if (!d.asole) d.asole = [];
   kids.push(d.asole.length ? pvRighe('asole', [{ k: 'lung', et: 'Lunghezza', aria: 'lunghezza' }, { k: 'larg', et: 'Larghezza', aria: 'larghezza' }, { k: 'x', et: 'X', aria: 'X del centro' }, { k: 'y', et: 'Y', aria: 'Y del centro' }, { k: 'ori' }], 'Asole', 'Lunghezza = misura totale, teste tonde comprese. X e Y = dal bordo sinistro e dal bordo in basso al centro dell\'asola.', { lung: '', larg: '', x: '', y: '', ori: 'o' }, '+ Aggiungi un\'asola', 'Asola')
     : null);   /* 10/12/2026: niente «+ Asola» qui, c'è «Piastra con asole»; le righe già salvate restano, per poterle togliere */
+  /* suggerimento gratuito, a regola semplice (14/12/2026): offset di sinistra/destra o sopra/sotto diversi = fori non centrati */
+  if (disp === 'ang' || disp === 'angcen') { var sgBox = h('div', { testid: 'pv-sugg-box', 'aria-live': 'polite' }); var sg = pvSuggNonCentrati(a); if (sg) sgBox.append(sg); kids.push(sgBox); }
+  if (altro.length) kids.push(h('details', { class: 'pv-altro', testid: 'pv-altro-fori', open: fm !== 't' ? true : null }, [h('summary', { text: 'Altro' }), h('div', { class: 'pv-altro-corpo' }, altro)]));
   return h('div', { class: 'pv-scorc pv-rapidi', testid: 'pv-fori-rapidi' }, kids);
+}
+/* «Uno per uno» con distanze diverse a sinistra e a destra (o sopra e sotto): i fori non sono centrati; propone «Come sul disegno», che usa bordo + centro-centro e calcola il resto */
+function pvSuggNonCentrati(a) {
+  if (!a || pvOffStato(a).lati !== 'd') return null;
+  var n = function (k) { return pvNumero(a[k]); }, diff = function (k1, k2) { var p = n(k1), q = n(k2); return p != null && q != null && isFinite(p) && isFinite(q) && Math.abs(p - q) > 0.005; };
+  var dx = diff('ox', 'ox2'), dy = diff('oy', 'oy2');
+  if (!dx && !dy) return null;
+  return h('div', { class: 'pv-sugg', testid: 'pv-sugg-noncentrati', role: 'status' }, [
+    h('p', { text: 'I fori non sono centrati (' + (dx && dy ? 'a sinistra e a destra, sopra e sotto' : dx ? 'a sinistra e a destra' : 'sopra e sotto') + ' le distanze sono diverse). Con «Come sul disegno» scrivi la distanza da un bordo e il centro-centro, come sul disegno: l\'altra la calcolo io e controllo che torni con il pezzo.' }),
+    h('button', { class: 'btn piccolo', testid: 'pv-sugg-usa-disegno', text: 'Passa a «Come sul disegno»', onclick: function () { pvOffEntraC(a); pvS().err = {}; pvDisegna(); plSoon(); } })
+  ]);
 }
 /* flangia e disco: fori tondi e quadri in più, misurati dal CENTRO del pezzo (anche fuori centro) */
 function pvForiInPiu(d, senzaAsole) {

@@ -198,7 +198,7 @@
       p.push('Flangia Ø ' + F(v.De) + (ok(v.Di) && v.Di > 0 ? ', foro Ø ' + F(v.Di) : ok(v.Di) ? ', cieca' : ''));
       if (pos(v.N)) foriTxt = v.N + ' fori Ø ' + F(v.Df) + ' su circonferenza Ø ' + F(v.Dc) + ', primo foro ' + (ok(v.gradi) ? 'a ' + F(v.gradi) + '°' : v.rotModo === 'mezzo' ? 'a cavallo dell\'asse' : v.rotModo === '90' ? 'a 90°' : v.rotModo === '0' ? 'sull\'asse' : '…') + (pos(v.arco) && v.arco < 360 ? ', su un arco di ' + F(v.arco) + '°' : ''); else if (ok(v.N)) foriTxt = 'senza fori';
     } else if (f === 'disco') p.push('Disco Ø ' + F(v.De) + (pos(v.Di) ? ', foro Ø ' + F(v.Di) : ''));
-    else if (f === 'fazzoletto') { p.push('Fazzoletto ' + mis(v.A, v.B)); if (pos(v.d)) foriTxt = 'foro Ø ' + F(v.d) + ' a ' + F(v.x) + ' e ' + F(v.y); }
+    else if (f === 'fazzoletto') { p.push('Fazzoletto ' + mis(v.A, v.B) + (ok(v.S) && v.S > 0 ? ' con smusso ' + F(v.S) + ' × ' + F(ok(v.Sang) && v.Sang > 0 ? v.Sang : 45) + '°' : '')); if (pos(v.d)) foriTxt = 'foro Ø ' + F(v.d) + ' a ' + F(v.x) + ' e ' + F(v.y); }
     else if (f === 'staffaL') p.push('Staffa a L ' + F(v.A) + ' + ' + F(v.B) + ', larga ' + F(v.W));
     else if (f === 'staffaU') p.push('Staffa a U ' + F(v.A) + ' + ' + F(v.B) + ' + ' + F(v.C) + ', larga ' + F(v.W));
     else if (f === 'cono') p.push('Tronco di cono Ø ' + F(v.D) + ' / Ø ' + F(v.d) + ', altezza ' + F(v.h));
