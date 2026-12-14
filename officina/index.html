@@ -7636,6 +7636,8 @@ function pvGiro(d, s) {
   }
   return h('div', { class: 'pv-campo pv-giro', testid: 'pv-giro' + (s || '1') }, kids);
 }
+/* il fazzoletto ha il foro se l'hai scelto («fz» = 'si'); se non hai scelto niente vale quello che c'è scritto (pezzi salvati prima) */
+function pvFzForo(d) { return d.fz === 'si' ? true : d.fz === 'no' ? false : [d.d, d.x, d.y].some(function (x) { return String(x == null ? '' : x).trim() !== ''; }); }
 function pvPerMotore() {
   var pv = pvS(), d = pvDati(), v = { sp: pv.sp };
   Object.keys(d).forEach(function (k) {
@@ -7654,6 +7656,8 @@ function pvPerMotore() {
   /* smusso agli angoli: quali angoli (basso-sinistra, basso-destra, alto-destra, alto-sinistra: 's' smusso, 'v' vivo) */
   delete v.tipiAng; if (typeof d.tipiAng === 'string' && d.tipiAng.length === 4 && !(pv.modello === 'rettangoli')) v.angoli = d.tipiAng.split('');
   if (pv.modello === 'flangia') { delete v.centro; delete v.rot; if (pvFlCentro(d) === 'no') v.Di = 0; v.rotModo = d.rot || '0'; delete v.g2; delete v.rot2; v.giro2 = d.g2 === 'si' ? 1 : 0; v.rotModo2 = d.rot2 || '0'; }
+  /* fazzoletto: «Senza foro» toglie il foro dal pezzo senza cancellare i numeri scritti */
+  if (pv.modello === 'fazzoletto') { delete v.fz; if (!pvFzForo(d)) { v.d = null; v.x = null; v.y = null; } }
   if (pv.modello === 'discoForato') v.trama = d.trama === 'q' || d.trama === 'c' ? d.trama : 's';
   if (pv.modello === 'rettangoli') { var LI = laserImp(); v.spazio = LI.spazio; v.foglio = LI.foglio; }
   /* fori e asole rapidi: le righe si calcolano dalla disposizione scelta */
@@ -8051,12 +8055,15 @@ function disPassoPv() {
         h('p', { class: 'pv-aiuto', text: 'Sfalsati = come la lamiera forata (più fori, più robusto). A quadrato = righe e colonne dritte. In cerchi = giri di fori uno dentro l\'altro, come la serie polare di AutoCAD: un passo tra un giro e l\'altro e almeno un passo tra due fori dello stesso giro.' })]));
       campi.push(pvCampo('Di', 'Ø foro centrale (facoltativo)', 'mm', 'Lascia vuoto se non c\'è. Intorno resta lo stesso bordo pieno.'));
     } else if (m === 'fazzoletto') {
-      campi.push(h('div', { class: 'pv-coppia' }, [pvCampo('A', 'Cateto A', 'mm', 'Il lato in basso, in orizzontale.'), pvCampo('B', 'Cateto B', 'mm', 'Il lato in verticale.')]));
+      /* 14/12/2026 (richiesta di Alessandro): del fazzoletto si scrivono solo lunghezza e larghezza; il foro si mette o si toglie con un tocco (i numeri restano scritti) */
+      var fzD = pvDati(), fzOn = pvFzForo(fzD);
+      campi.push(h('div', { class: 'pv-coppia' }, [pvCampo('A', 'Lunghezza (cateto A)', 'mm', 'Il lato in basso, in orizzontale.'), pvCampo('B', 'Larghezza (cateto B)', 'mm', 'Il lato in verticale.')]));
       campi.push(pvCampo('S', 'Smusso sullo spigolo (facoltativo)', 'mm', 'Taglia lo spigolo dell\'angolo retto. Lascia vuoto se non serve.'));
       campi.push(h('div', { class: 'pv-scorc' }, [
-        h('p', { class: 'dis-etich', text: 'Foro (facoltativo)' }),
-        h('p', { class: 'pv-aiuto', text: 'Se non c\'è il foro lascia vuoti i tre campi. X = dal cateto B, Y = dal cateto A, al centro del foro.' }),
-        h('div', { class: 'pv-coppia tre' }, [pvCampo('d', 'Ø del foro', 'mm'), pvCampo('x', 'Offset X', 'mm'), pvCampo('y', 'Offset Y', 'mm')])
+        h('p', { class: 'dis-etich', text: 'Foro' }),
+        pvScelta('fzforo', 'Foro: sì o no', [['no', 'Senza foro'], ['si', 'Con foro']], fzOn ? 'si' : 'no', function (x) { fzD.fz = x; pvS().err = {}; pvDisegna(); plSoon(); }),
+        fzOn ? h('p', { class: 'pv-aiuto', text: 'X = dal cateto B (in verticale), Y = dal cateto A (in basso), al centro del foro.' }) : null,
+        fzOn ? h('div', { class: 'pv-coppia tre' }, [pvCampo('d', 'Ø del foro', 'mm'), pvCampo('x', 'Offset X', 'mm'), pvCampo('y', 'Offset Y', 'mm')]) : null
       ]));
     } else if (m === 'base') {
       campi.push(h('div', { class: 'pv-coppia' }, [pvCampo('L', 'Lunghezza L', 'mm', 'Da un bordo all\'altro, in orizzontale.'), pvCampo('H', 'Altezza H', 'mm', 'Da un bordo all\'altro, in verticale.')]));
@@ -8152,6 +8159,8 @@ function pvSpec() {
   var nome = String(pv.nome || '').trim(), extra = [];
   if (!nome) extra.push({ id: 'nome', frase: 'Manca il nome del pezzo (diventa il nome dei file)' });
   else if (/[\\/:*?"<>|]/.test(nome)) extra.push({ id: 'nome', frase: 'Nel nome del pezzo non si possono usare questi segni: \\ / : * ? " < > |' });
+  /* fazzoletto «Con foro» ma senza numeri: non si genera il pezzo senza foro in silenzio */
+  if (pv.modello === 'fazzoletto' && pvDati().fz === 'si' && v.d == null && v.x == null && v.y == null) extra.push({ id: 'd', frase: 'Hai scelto «Con foro»: scrivi Ø, X e Y (o scegli «Senza foro»)' });
   /* fori e asole rapidi: Ø e offset mancanti stanno nella lista come tutto il resto (niente fori dati per scontati) */
   (v._pre || []).forEach(function (e) { extra.push({ id: e.campo, frase: e.msg.replace(/\.$/, '') }); });
   delete v._pre; delete v._auto;
