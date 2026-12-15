@@ -26,7 +26,7 @@
     var opz = { executionProviders: ['wasm'], graphOptimizationLevel: 'all' };
     S.det = await ort.InferenceSession.create('modelli/ch_PP-OCRv3_det_infer.onnx', opz);
     S.cls = await ort.InferenceSession.create('modelli/ch_ppocr_mobile_v2.0_cls_infer.onnx', opz);
-    S.rec = await ort.InferenceSession.create('modelli/ch_PP-OCRv3_rec_infer.onnx', opz);
+    S.rec = await ort.InferenceSession.create('modelli/rec-officina-1.onnx', opz);
     var testo = await (await fetch('modelli/caratteri.txt')).text();
     S.car = ['blank'].concat(testo.split('\n'), [' ']);
     return performance.now() - t0;
@@ -144,7 +144,7 @@
     for (var i = 0; i < T; i++) {
       var best = 0, bv = -1;
       for (var k = 0; k < K; k++) { var v = d[i * K + k]; if (v > bv) { bv = v; best = k; } }
-      if (best !== 0 && best !== prev) { testo += S.car[best] || ''; sc += bv; nsc++; }
+      if (best !== 0 && best !== prev) { var ch = S.car[best] || ''; testo += ch === 'Φ' ? 'Ø' : ch; sc += bv; nsc++; }   /* il modello scrive Ø come Φ */
       prev = best;
     }
     return { testo: testo, punti: nsc ? sc / nsc : 0 };
@@ -184,9 +184,12 @@
         if (i % 4 === 0) { stato('Leggo i testi… ' + (i + 1) + ' di ' + r.scatole.length); await attesa(); }
         var c = await verso(ritaglia(img, r.scatole[i]));
         var l = await leggi(c);
-        /* scatole quasi quadrate (quote corte in verticale, es. «90»): prova anche girata e tieni la lettura più sicura */
+        /* scatole quasi quadrate o verticali (quote in verticale, es. «90», «48,50»): prova gli altri versi e tieni la lettura più sicura */
         var sb = r.scatole[i], rap = sb.h / sb.w;
-        if (rap >= 0.8 && rap < 1.5) { var l2 = await leggi(await verso(gira90(c))); if (l2.punti > l.punti) l = l2; }
+        if (rap >= 0.8) {
+          var g1 = gira90(c), alt = [g1, gira180(g1), gira180(c)];
+          for (var a = 0; a < alt.length; a++) { var l2 = await leggi(await verso(alt[a])); if (l2.punti > l.punti) l = l2; }
+        }
         if (l.testo && l.punti >= 0.5) { letti.push(l.testo); cornici.push(r.scatole[i]); }
       }
       var t2 = performance.now();
