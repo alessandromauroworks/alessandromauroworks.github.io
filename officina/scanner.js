@@ -262,6 +262,8 @@
         if (Math.abs(kg - pesoFoglio) > toll) C('peso', 'Il peso non torna: calcolato ' + F(Math.round(kg * 100) / 100) + ' kg, sul cartiglio ' + F(pesoFoglio) + ' kg. Controlla spessore, misure e materiale (dal peso lo spessore verrebbe circa ' + F(Math.round(pesoFoglio / kgMm * 10) / 10) + ' mm).');
       } else if (pesoFoglio > 0) P.info.push('Dal peso del cartiglio (' + F(pesoFoglio) + ' kg) lo spessore verrebbe circa ' + F(Math.round(pesoFoglio / kgMm * 10) / 10) + ' mm: è solo un indizio, va scritto quello del foglio.');
     }
+    /* blocchi del lettore automatico: cose che non ha saputo ricostruire (fori senza posizione, catene che non tornano) */
+    (Array.isArray(p.blocchi) ? p.blocchi : []).forEach(function (m) { B('Lettura automatica: ' + m); });
     /* dubbi del lettore: sempre da spuntare */
     (Array.isArray(p.dubbi) ? p.dubbi : []).forEach(function (t, k) { if (String(t || '').trim()) C('dubbio-' + k, 'Lettura: ' + String(t).trim()); });
     /* dati per il motore del Pezzo veloce (modello piastra, fori liberi) */
@@ -489,25 +491,27 @@
       var f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return;
       if (ST.fotoUrl) { try { URL.revokeObjectURL(ST.fotoUrl); } catch (e) {} }
       ST.foto = f; ST.fotoUrl = URL.createObjectURL(f); disegna();
+      if (ST.autoDopo) { ST.autoDopo = false; leggiFoto(); }
     } });
     var kids = [
       h('div', { class: 'sc-testa' }, [h('button', { class: 'btn piccolo', testid: 'sc-indietro', text: '‹ Indietro', onclick: function () { D.indietro(); } }), D.computer && D.computer() ? null : h('h1', { text: 'Scanner disegni' }), h('span', { class: 'lett-badge att', text: 'Prova' })]),
       h('p', { class: 'dis-sotto', text: 'Per i fogli già quotati (disegno fatto bene, con quote e cartiglio). Niente viene inventato: quello che non torna o non è scritto te lo metto per iscritto.' }),
       h('ol', { class: 'pz-lista sc-passi' }, [
-        h('li', { class: 'pz-voce', text: 'Fai la foto del foglio e mandala a Claude in chat: ti risponde con la «scheda dello scanner».' }),
-        h('li', { class: 'pz-voce', text: 'Incollala qui sotto e premi «Leggi la scheda».' }),
+        h('li', { class: 'pz-voce', text: 'Scegli la foto del foglio e premi «Leggi la foto»: il lettore scrive la scheda da solo (prova, sbaglia ancora: controlla). Oppure incolla la scheda che ti prepara Claude in chat.' }),
         h('li', { class: 'pz-voce', text: 'Per ogni pezzo guardi l\'anteprima con tutte le quote del foglio e spunti le cose da controllare.' }),
         h('li', { class: 'pz-voce', text: 'Solo allora si sbloccano il DXF per il laser e lo STEP.' })
       ]),
       h('section', { class: 'dk-card sc-carta', testid: 'sc-ingresso' }, [
         h('p', { class: 'pv-et', text: 'Scheda dello scanner' }), ta,
         h('div', { class: 'ct-azioni' }, [
-          h('button', { class: 'btn primary dis-grande', testid: 'sc-leggi', text: 'Leggi la scheda', onclick: function () { leggiOra(); } }),
+          h('button', { class: 'btn primary dis-grande', testid: 'sc-auto', disabled: ST.lavoro ? 'disabled' : null, text: ST.lavoro ? 'Sto leggendo…' : 'Leggi la foto', onclick: function () { if (ST.foto) leggiFoto(); else { ST.autoDopo = true; fotoIn.click(); } } }),
+          h('button', { class: 'btn dis-grande', testid: 'sc-leggi', text: 'Leggi la scheda', onclick: function () { leggiOra(); } }),
           h('button', { class: 'btn dis-grande', testid: 'sc-foto', text: ST.foto ? 'Cambia la foto' : 'Metti la foto accanto (facoltativa)', onclick: function () { fotoIn.click(); } }), fotoIn,
           h('button', { class: 'btn', testid: 'sc-esempio', text: 'Esempio', onclick: function () { ST.testo = JSON.stringify(ESEMPIO, null, 1); leggiOra(); } }),
           ST.risultato ? h('button', { class: 'btn', testid: 'sc-svuota', text: 'Svuota', onclick: function () { ST.testo = ''; ST.risultato = null; ST.errore = ''; ST.spunte = {}; ST.visto = {}; ST.esiti = {}; disegna(); } }) : null
         ]),
-        h('p', { class: 'dis-riga', text: 'La foto resta su questo dispositivo: serve solo per confrontare.' })
+        ST.auto ? h('p', { class: 'dis-box ' + (ST.autoErr ? 'err' : 'att'), role: 'status', testid: 'sc-auto-stato', text: ST.auto }) : null,
+        h('p', { class: 'dis-riga', text: 'La foto resta su questo dispositivo: viene letta qui, non viene caricata da nessuna parte.' })
       ])
     ];
     if (ST.errore) kids.push(h('p', { class: 'dis-box err', role: 'alert', testid: 'sc-errore', text: ST.errore }));
@@ -528,12 +532,44 @@
     else { ST.errore = ''; ST.risultato = { foglio: r.foglio, pezzi: r.pezzi.map(function (p, i) { return prepara(p, i, r.foglio); }) }; }
     disegna();
   }
+  /* lettura automatica della foto: motore e modelli si caricano solo alla prima volta */
+  function carica(src) {
+    return new Promise(function (ok, ko) {
+      if (document.querySelector('script[data-sc="' + src + '"]')) return ok();
+      var s = document.createElement('script'); s.src = src; s.setAttribute('data-sc', src); s.onload = function () { ok(); }; s.onerror = function () { ko(new Error('non riesco a caricare ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function apriFoto(f) {
+    return new Promise(function (ok, ko) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { ko(new Error('foto non leggibile')); }; im.src = URL.createObjectURL(f); });
+  }
+  async function leggiFoto() {
+    if (!ST.foto || ST.lavoro) return;
+    ST.lavoro = true; ST.autoErr = false;
+    var avviso = function (t) { ST.auto = t; disegna(); };
+    try {
+      avviso('Preparo il lettore…');
+      await carica('prova-lettore/ort/ort.wasm.min.js'); await carica('lettore-foto.js'); await carica('compositore.js');
+      await window.LF.carica('prova-lettore/', avviso);
+      var img = await apriFoto(ST.foto);
+      var l = await window.LF.leggi(img, avviso);
+      ST.ultimaLettura = l;
+      var c = window.COMP.componi(l);
+      ST.testo = JSON.stringify(c.scheda, null, 1);
+      ST.auto = 'Letta in ' + (Math.round(l.tempi.totale / 100) / 10).toString().replace('.', ',') + ' s' + (l.giro ? ', pagina girata di ' + l.giro + '°' : '') + ', ' + l.testi.length + ' scritte. Scheda scritta qui sopra: controlla tutto.' + (c.info.length ? ' ' + c.info.join(' ') : '');
+      ST.lavoro = false;
+      leggiOra();
+    } catch (e) {
+      ST.lavoro = false; ST.autoErr = true; ST.auto = 'Lettura non riuscita: ' + (e && e.message ? e.message : e) + '. Puoi sempre incollare la scheda di Claude.';
+      disegna();
+    }
+  }
   function view() {
     if (!radice) radice = D.h('div', { class: 'sc', testid: 'scanner' });
     disegna();
     return radice;
   }
 
-  root.SCAN = { init: function (dip) { D = dip; }, view: view, leggi: leggi, prepara: prepara, svg: svg, analizzaTesto: analizzaTesto, ESEMPIO: ESEMPIO, PREFORO: PREFORO };
+  root.SCAN = { init: function (dip) { D = dip; }, ultimaLettura: function () { return ST.ultimaLettura; }, view: view, leggi: leggi, prepara: prepara, svg: svg, analizzaTesto: analizzaTesto, ESEMPIO: ESEMPIO, PREFORO: PREFORO };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.SCAN;
 })(typeof window !== 'undefined' ? window : globalThis);
