@@ -160,7 +160,7 @@
         for (var k = 0; k < n; k++) { var a = (a0 + k * 360 / n) * Math.PI / 180; punti.push([Math.round((cx + rr * Math.cos(a)) * 1e6) / 1e6, Math.round((cy + rr * Math.sin(a)) * 1e6) / 1e6]); }
         P.gruppi.push({ gi: gi, cerchio: { cx: cx, cy: cy, r: rr } });
       } else { B(nome + ': tipo «' + tipo + '» non conosciuto (foro, griglia, cerchio).'); return; }
-      var gr2 = { gi: gi, tipo: tipo, d: d, fil: fil, mm: mm, punti: punti };
+      var gr2 = { gi: gi, tipo: tipo, d: d, fil: fil, mm: mm, punti: punti, centrato: g.centrato === true };
       var esiste = P.gruppi.filter(function (x) { return x.gi === gi; })[0];
       if (esiste) { esiste.tipo = tipo; esiste.d = d; esiste.fil = fil; esiste.mm = mm; esiste.punti = punti; } else P.gruppi.push(gr2);
       punti.forEach(function (q) { P.fori.push({ gi: gi, d: d, x: q[0], y: q[1], fil: fil, mm: mm }); });
@@ -196,11 +196,13 @@
       } else if (tipo === 'raggio' || tipo === 'diametro') {
         var g = gruppoDa(Q.rif), v = tipo === 'raggio' ? (A.raggio != null ? A.raggio : A.valore) : (A.diam != null ? A.diam : A.valore);
         if (!g) sbaglia('non so a quale cerchio si riferisce (rif).');
+        else if (!g.cerchio && tipo === 'diametro') { if (!uguali(g.d, v)) sbaglia('sul foglio è Ø' + F(v) + ', ma i fori della scheda hanno Ø' + F(g.d) + '.'); }
         else if (!g.cerchio) sbaglia('si riferisce a fori che non sono su un cerchio.');
         else if (!uguali(tipo === 'raggio' ? g.cerchio.r : g.cerchio.r * 2, v)) sbaglia('sul foglio è ' + F(v) + ', ma il cerchio della scheda ha ' + (tipo === 'raggio' ? 'raggio ' + F(g.cerchio.r) : 'diametro ' + F(g.cerchio.r * 2)) + '.');
       } else if (tipo === 'spessore') {
         if (A.valore == null) sbaglia('non c\'è un numero.');
-        else if (!uguali(A.valore, P.sp)) sbaglia('sul foglio lo spessore è ' + F(A.valore) + ', nella scheda ' + F(P.sp) + '.');
+        else if (P.sp > 0 && !uguali(A.valore, P.sp)) sbaglia('sul foglio lo spessore è ' + F(A.valore) + ', nella scheda ' + F(P.sp) + '.');
+        else if (!(P.sp > 0)) P.info.push('Sul foglio c\'è una quota di spessore «' + Q.testo + '»: se è lo spessore, scrivilo nella scheda.');
       } else if (tipo === 'nota') {
         if (Q.rif === 'angoli') {
           if (A.smusso != null && P.angTipo === 'smusso') { if (!uguali(A.smusso, P.angMisura) || !uguali(A.gradi, P.angGradi)) sbaglia('sul foglio è ' + F(A.smusso) + ' × ' + F(A.gradi) + '°, nella scheda ' + F(P.angMisura) + ' × ' + F(P.angGradi) + '°.'); }
@@ -234,7 +236,9 @@
           return;
         }
         var sx = {}, sy = {};
-        g.punti.forEach(function (q) { if (!coperto(q[0], qx, P.L)) sx[F(q[0])] = 1; if (!coperto(q[1], qy, P.H)) sy[F(q[1])] = 1; });
+        /* foro sugli assi di simmetria del pezzo (linee d'asse sul disegno, senza quote): vale solo se il lettore lo dichiara «centrato» */
+        g.punti.forEach(function (q) { if (!(g.centrato && uguali(q[0], assi.x)) && !coperto(q[0], qx, P.L)) sx[F(q[0])] = 1; if (!(g.centrato && uguali(q[1], assi.y)) && !coperto(q[1], qy, P.H)) sy[F(q[1])] = 1; });
+        if (g.centrato && g.punti.some(function (q) { return !uguali(q[0], assi.x) || !uguali(q[1], assi.y); })) C('centr-' + g.gi, 'Gruppo di fori ' + (g.gi + 1) + ': è segnato «centrato» ma non è al centro del pezzo. Controlla.');
         var mx = Object.keys(sx), my = Object.keys(sy);
         if (mx.length || my.length) C('pos-' + g.gi, 'Gruppo di fori ' + (g.gi + 1) + ': ' + (mx.length ? 'X ' + mx.join(', ') : '') + (mx.length && my.length ? ' e ' : '') + (my.length ? 'Y ' + my.join(', ') : '') + ' non vengono da una quota del foglio. Controlla che sia giusto.');
       });
@@ -244,6 +248,19 @@
       else if (!qy.some(function (q) { return !q.err && uguali(Math.abs(q.a - q.da), P.H); }) && !P.quote.some(function (q) { return /□/.test(q.testo); })) C('tot-y', 'Sul foglio non trovo la misura totale in verticale (' + F(P.H) + '): controllala.');
       if (P.angTipo !== 'vivo' && !P.quote.some(function (q) { return q.rif === 'angoli' && !q.err; })) C('ang-q', 'Angoli: nella scheda c\'è ' + (P.angTipo === 'smusso' ? 'uno smusso' : 'un raccordo') + ' ma sul foglio non trovo la quota. Controlla.');
       if (!P.quote.some(function (q) { return q.tipo === 'spessore' && !q.err; }) && P.sp > 0) C('sp-q', 'Spessore ' + F(P.sp) + ': sul foglio non trovo la quota dello spessore. Controllalo.');
+    }
+    /* controllo col peso del cartiglio (15/12/2026): area vera × spessore × densità del materiale */
+    var pesoFoglio = num(p.peso_kg), DENS = { ferro: 7.85, zincata: 7.85, inox: 7.93, alluminio: 2.70 };
+    if (pesoFoglio != null && pesoFoglio >= 0 && P.L > 0 && P.H > 0 && DENS[P.mat]) {
+      var area = P.L * P.H, tg = Math.tan((P.angGradi || 45) * Math.PI / 180);
+      P.angoli.forEach(function (a) { if (a.t === 's') area -= P.angMisura * P.angMisura * tg / 2; else if (a.t === 'r') area -= P.angMisura * P.angMisura * (1 - Math.PI / 4); });
+      P.fori.forEach(function (f) { if (f.d > 0) area -= Math.PI * f.d * f.d / 4; });
+      var kgMm = area * DENS[P.mat] * 1e-6;
+      if (P.sp > 0) {
+        var kg = kgMm * P.sp, toll = Math.max(0.05 * pesoFoglio, 0.006);
+        P.info.push('Peso calcolato ' + F(Math.round(kg * 1000) / 1000) + ' kg, sul cartiglio ' + F(pesoFoglio) + ' kg.');
+        if (Math.abs(kg - pesoFoglio) > toll) C('peso', 'Il peso non torna: calcolato ' + F(Math.round(kg * 100) / 100) + ' kg, sul cartiglio ' + F(pesoFoglio) + ' kg. Controlla spessore, misure e materiale (dal peso lo spessore verrebbe circa ' + F(Math.round(pesoFoglio / kgMm * 10) / 10) + ' mm).');
+      } else if (pesoFoglio > 0) P.info.push('Dal peso del cartiglio (' + F(pesoFoglio) + ' kg) lo spessore verrebbe circa ' + F(Math.round(pesoFoglio / kgMm * 10) / 10) + ' mm: è solo un indizio, va scritto quello del foglio.');
     }
     /* dubbi del lettore: sempre da spuntare */
     (Array.isArray(p.dubbi) ? p.dubbi : []).forEach(function (t, k) { if (String(t || '').trim()) C('dubbio-' + k, 'Lettura: ' + String(t).trim()); });
