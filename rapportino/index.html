@@ -2,6 +2,9 @@
 <html lang="it" data-theme="chiaro">
   <head>
     <meta charset="utf-8" />
+    <!-- GitHub Pages non legge public/_headers: le protezioni stanno qui (collaudo 17/12/2026, A3) -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src blob:; base-uri 'self'; form-action 'none'" />
+    <meta name="referrer" content="no-referrer" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#1f4fd8" />
     <meta name="description" content="Rapportino personale: registra le ore, calcola straordinari e guadagno stimato, crea il rapportino PDF. Funziona anche senza internet." />
@@ -11,7 +14,7 @@
     <link rel="apple-touch-icon" href="/rapportino/apple-touch-icon.png" />
     <link rel="icon" href="/rapportino/icon.svg" type="image/svg+xml" />
     <title>Rapportino personale</title>
-    <script type="module" crossorigin src="/rapportino/assets/index-BnwLKVUQ.js"></script>
+    <script type="module" crossorigin src="/rapportino/assets/index-deekhhtm.js"></script>
     <link rel="stylesheet" crossorigin href="/rapportino/assets/index-Cl8ifI-D.css">
   <link rel="manifest" href="/rapportino/manifest.webmanifest"></head>
   <body>
