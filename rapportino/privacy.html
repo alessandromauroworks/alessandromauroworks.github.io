@@ -13,19 +13,36 @@
 <main>
   <p class="back"><a href="./">← Torna al Rapportino personale</a></p>
   <h1>Privacy del Rapportino personale</h1>
-  <p class="upd">Aggiornata il 7 dicembre 2026</p>
+  <p class="upd">Aggiornata il 26 dicembre 2026</p>
 
   <h2>In breve</h2>
   <ul>
-    <li>Le tue giornate, le ore e le impostazioni restano <b>sul tuo telefono</b>, nella memoria del browser.</li>
+    <li>Le tue giornate, le ore, la paga, le buste e le note restano <b>sul tuo telefono</b>, nella memoria del browser. Né chi ha fatto l'app né altri le ricevono.</li>
     <li>L'app non ha account suoi, non usa pubblicità e non usa strumenti di tracciamento.</li>
-    <li>Puoi mettere un <b>PIN</b> per aprire l'app. Del PIN resta solo un'impronta cifrata sul telefono: non esce mai e non va nei backup.</li>
-    <li>Il file di backup può avere una <b>password</b> (cifratura AES-256). Senza password il file si legge con qualsiasi programma.</li>
-    <li>I dati escono dal telefono solo in due casi: se colleghi <b>Google Drive</b> per le copie automatiche, o se condividi tu un file (rapportino o backup).</li>
+    <li>Se segni una <b>malattia</b> o un <b>infortunio</b>, anche questo resta sul telefono e nelle copie che fai tu. Nel rapportino la malattia esce come «Assenza», a meno che tu scelga di scriverla; l'infortunio non esce mai.</li>
+    <li>Puoi mettere un <b>PIN</b> per aprire l'app. Del PIN resta solo un'impronta cifrata sul telefono: non esce mai e non va nelle copie.</li>
+    <li>Il file della copia può avere una <b>password</b> (cifratura AES-256). Senza password il file si legge con qualsiasi programma.</li>
+  </ul>
+
+  <h2>Cosa esce dal telefono, e quando</h2>
+  <ul>
+    <li><b>Quando apri o aggiorni l'app:</b> chi la ospita vede l'indirizzo internet (IP) del telefono, come succede con ogni sito.</li>
+    <li><b>Meteo, solo se scrivi il comune dove lavori:</b> vedi qui sotto.</li>
+    <li><b>Un file che condividi tu:</b> rapportino, Excel o copia. Decidi tu a chi mandarlo.</li>
+    <li><b>Google Calendar, solo se tocchi «Usa Google Calendar»:</b> si apre la pagina di Google con il titolo e l'ora del promemoria.</li>
+    <li><b>Google Drive, solo dove è attivo e solo se lo colleghi:</b> vedi più sotto.</li>
+  </ul>
+
+  <h2>Meteo (facoltativo)</h2>
+  <p>Il meteo arriva da <a href="https://open-meteo.com/en/terms">Open-Meteo</a> (OpenMeteo GmbH, Svizzera). Quando tocchi «Cerca» parte il nome del comune che hai scritto. Dopo averlo scelto partono il punto del comune sulla mappa e le date dei giorni ancora senza meteo: succede <b>anche da solo</b>, quando l'app è aperta e c'è internet.</p>
+  <ul>
+    <li><b>Non partono</b> il tuo nome, le ore, la paga, le note e nemmeno la posizione del telefono.</li>
+    <li>Open-Meteo vede l'indirizzo internet (IP) del telefono. Dichiara di tenere questi registri al massimo 90 giorni e di non darli ad altri.</li>
+    <li>Per smettere: spegni «Meteo del giorno» in Impostazioni, oppure togli il comune dal riquadro del meteo. Il meteo già salvato resta nelle tue giornate.</li>
   </ul>
 
   <h2>Google Drive (facoltativo)</h2>
-  <p>Se tocchi «Collega Google Drive», si apre la pagina di Google e scegli tu l'account. L'app chiede un solo permesso su Drive: lavorare <b>solo sui file che crea lei</b> (in tecnico: <code>drive.file</code>). Chiede anche il tuo indirizzo email, solo per mostrarti a quale account sei collegato.</p>
+  <p>Questa funzione c'è solo dove è stata attivata: se nelle Impostazioni leggi che non è attiva, niente di quello che segue ti riguarda. Se tocchi «Collega Google Drive», si apre la pagina di Google e scegli tu l'account. L'app chiede un solo permesso su Drive: lavorare <b>solo sui file che crea lei</b> (in tecnico: <code>drive.file</code>). Chiede anche il tuo indirizzo email, solo per mostrarti a quale account sei collegato.</p>
   <ul>
     <li>Le copie vanno nella cartella <b>«Rapportino personale - backup»</b> del tuo Drive: una al giorno, le ultime 30. Le più vecchie vanno nel cestino del tuo Drive.</li>
     <li>L'app <b>non vede</b> gli altri file del tuo Drive.</li>
@@ -34,26 +51,20 @@
     <li>Le copie sono file tuoi, nel tuo Drive: le gestisci e le cancelli tu da Google Drive.</li>
   </ul>
   <p>L'uso e il trasferimento ad altre app delle informazioni ricevute dalle API di Google rispettano le <a href="https://developers.google.com/terms/api-services-user-data-policy">Norme sui dati utente dei servizi API di Google</a>, compresi i requisiti di Uso limitato.</p>
-
-  <h2>Come scollegare</h2>
-  <ul>
-    <li>Nell'app: Impostazioni › Backup e dati › «Scollega Google Drive».</li>
-    <li>Dal tuo account Google: <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>, poi togli l'accesso al Rapportino personale.</li>
-  </ul>
+  <p>Per scollegare: nell'app, Impostazioni, «Scollega Google Drive»; oppure dal tuo account Google, <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>, poi togli l'accesso al Rapportino personale.</p>
 
   <h2>Cookie</h2>
   <p>Solo cookie tecnici, e solo se colleghi Google Drive: «dl_drive» (la chiave di accesso cifrata) e «dl_flow» (serve per pochi minuti durante il collegamento). Nessun cookie di profilazione o di statistica.</p>
 
-  <h2>Chi fornisce il servizio</h2>
-  <p>L'app e il suo piccolo server girano su Cloudflare. Le copie su Drive sono conservate da Google, nel tuo account.</p>
+  <h2>Chi ospita l'app</h2>
+  <p>L'app su <b>alessandromauroworks.github.io</b> è ospitata da GitHub Pages (GitHub, Inc.). La versione con le copie automatiche su Google Drive, dove c'è, gira su Cloudflare. Le copie su Drive sono conservate da Google, nel tuo account.</p>
 
   <h2>Cancellare i dati</h2>
-  <p>Nell'app: Impostazioni › Backup e dati › «Cancella tutti i dati» toglie tutto dal dispositivo. Le copie già salvate su Drive restano nel tuo Drive finché non le cancelli tu.</p>
+  <p>Nell'app: Impostazioni, «Cancella tutto» toglie tutto dal dispositivo. I file che hai già condiviso e le copie salvate su Drive restano dove sono finché non li cancelli tu.</p>
 
   <h2>Titolare e contatti</h2>
   <p>L'app è realizzata da <b>Alessandro Mauro</b>. Per domande sulla privacy: <a href="mailto:alessandromauro.works@gmail.com">alessandromauro.works@gmail.com</a>.</p>
-  <p>Le ore, la paga, le buste paga e le note che scrivi restano sul tuo telefono: né chi ha fatto l'app né altri le ricevono. Per questo, per cancellarle o portarle altrove, si fa tutto dall'app (Impostazioni, «Backup e dati»). Il collegamento a Google Drive non è attivo in questa versione.</p>
-  <p>Puoi chiedere in ogni momento accesso, correzione o cancellazione dei dati che ti riguardano, e puoi presentare reclamo al Garante per la protezione dei dati personali.</p>
+  <p>Siccome i tuoi dati non arrivano a chi ha fatto l'app, per vederli, correggerli, portarli altrove o cancellarli si fa tutto dall'app. Per i dati che ti riguardano puoi comunque chiedere in ogni momento accesso, correzione o cancellazione, e puoi presentare reclamo al Garante per la protezione dei dati personali.</p>
 </main>
 </body>
 </html>
