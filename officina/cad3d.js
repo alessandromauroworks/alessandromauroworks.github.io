@@ -210,7 +210,7 @@
     }
   ];
   var FAM = {}; FAMIGLIE.forEach(function (f) { FAM[f.id] = f; });
-  var ALTRA = { id: 'altra', corto: 'Altra forma', nome: 'Altra forma', riga: 'Non è nella lista', ico: 'M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z' };
+  var ALTRA = { id: 'altra', corto: 'La mia forma non c\'è', nome: 'La mia forma non c\'è', riga: 'Cosa fare se non è in elenco', ico: 'M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z' };
 
   /* campi completi di una famiglia: prima le misure del pezzo, poi lamiera, poi i valori di piega e il controllo */
   function campiDi(f) {
@@ -371,7 +371,7 @@
 
   /* ============ Stato ============ */
   var ESEMPIO = { nome: 'Vassoio inox', materiale: 'Inox', sp: '2', misure: 'int', L: '980', W: '560', H: '30', spigoli: 'si', rS: '3', lamiera: '620 × 1040', pezzi: '3', rInt: '', K: '', toll: '' };
-  var C = { fam: 'vassoio', dati: {}, scheda: 'disegno2d', lato: 'misure', vista: 'sviluppo', quote: true, gen: null, v: null, stage: null, root: null, archivio: null, archivioAssente: false, nota: '', autore: 'Antonio', salvataggio: '' };
+  var C = { fam: 'vassoio', dati: {}, scheda: 'disegno2d', lato: 'misure', vista: '3d', quote: true, gen: null, v: null, stage: null, root: null, archivio: null, archivioAssente: false, nota: '', autore: 'Antonio', salvataggio: '' };
   function datiFam(fid) { if (!C.dati[fid]) C.dati[fid] = fid === 'piastra' ? datiPiastraIniziali() : {}; return C.dati[fid]; }
   function caricaEsempio() { C.fam = 'vassoio'; C.dati.vassoio = JSON.parse(JSON.stringify(ESEMPIO)); C.gen = null; C.salvataggio = ''; C.fileMsg = ''; }
   caricaEsempio();
@@ -437,18 +437,14 @@
     v.prima = function () { try { primaDelDisegno(v); } catch (e) {} };
     cubo.addEventListener('click', function (ev) { var r = cubo.getBoundingClientRect(); var f = cuboFaccia(ev.clientX - r.left, ev.clientY - r.top); if (f) vaiVista(f); });
     cubo.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
-    v.box.addEventListener('pointerdown', function () { C.ultimaVista = ''; aggiornaBottoniVista(); });
+    v.ingombro = true;   /* le quote stanno attorno all'ingombro: nel riquadro deve entrare tutto, non solo il pezzo */
+    v.auto = true;   /* vero = il pezzo si inquadra da solo; ingrandendo a mano comanda chi guarda, fino a «Adatta» o a un prospetto */
+    v.box.addEventListener('pointerdown', function (ev) { C.ultimaVista = ''; v.girato = true; if (!ev.isPrimary) v.auto = false; aggiornaBottoniVista(); });
+    v.box.addEventListener('wheel', function () { v.auto = false; }, { passive: true });
+    v.alReset = function () { v.auto = true; v.girato = false; };
   }
   /* acciaio chiaro e opaco, come nell'immagine di riferimento; le linee degli spigoli restano sottili e scure */
-  function materialePezzo(v) {
-    var Tt = T(), dk = scuro(), tema = D.temaEffettivo();
-    if (v.matP && v.matPt === tema) return v.matP;
-    if (v.matP) { v.matP.mat.dispose(); v.matP.lin.dispose(); }
-    if (!v.luceAmb) { v.luceAmb = new Tt.AmbientLight(0xffffff, 0.55); v.scena.add(v.luceAmb); }
-    v.matPt = tema;
-    v.matP = { mat: new Tt.MeshStandardMaterial({ color: dk ? 0xb9c2cc : 0xd3d8de, metalness: 0.28, roughness: 0.5, side: Tt.DoubleSide }), lin: new Tt.LineBasicMaterial({ color: dk ? 0xe6edf5 : 0x4a535b, transparent: true, opacity: 0.85 }) };
-    return v.matP;
-  }
+  function materialePezzo(v) { v.materiale = (C.gen && C.gen.c && C.gen.c.v && C.gen.c.v.materiale) || 'Ferro'; return D.v3Materiali(v); }
   function materialeQuote() {
     var v = C.v, Tt = T();
     if (v.matQ && v.matQt === D.temaEffettivo()) return v.matQ;
@@ -471,7 +467,7 @@
     D.v3Svuota(v);
     D.gruppoDaSolido(T(), G.S, v.gruppo, materialePezzo(v));
     D.v3Adatta(v, primo || !v.visto); v.visto = true;
-    if (primo) { v.th = VISTE.iso[0]; v.ph = VISTE.iso[1]; v.dist = distAdatta(v); v.daAdattare = true; }
+    if (primo) { v.th = VISTE.iso[0]; v.ph = VISTE.iso[1]; v.auto = true; v.girato = false; }
     C.tema3d = D.temaEffettivo(); C.disegnato = G;
     /* quote: una LineSegments per quota (2 linee di richiamo, la linea di quota, 4 tratti di freccia) */
     if (v.gQ) { while (v.gQ.children.length) { var o = v.gQ.children.pop(); if (o.geometry) o.geometry.dispose(); } }
@@ -493,7 +489,7 @@
   var NOMI_VISTE = [['fronte', 'Fronte'], ['retro', 'Retro'], ['sinistra', 'Sinistra'], ['destra', 'Destra'], ['sopra', 'Sopra'], ['sotto', 'Sotto'], ['iso', 'Iso']];
   function vaiVista(nome) {
     var v = C.v; if (!v || !v.ren || !VISTE[nome]) return;
-    C.ultimaVista = nome; aggiornaBottoniVista();
+    C.ultimaVista = nome; v.auto = true; v.girato = false; aggiornaBottoniVista();
     var a = VISTE[nome], th0 = v.th, ph0 = v.ph, th1 = a[0], ph1 = a[1];
     var dth = th1 - th0; dth = ((dth + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
     var rid = false; try { rid = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -503,13 +499,20 @@
     (function passo(ora) {
       if (C.animId !== id) return;
       var k = Math.min(1, (ora - t0) / dur), e = k * k * (3 - 2 * k);
-      v.th = th0 + dth * e; v.ph = ph0 + (ph1 - ph0) * e; D.v3Subito(v);
+      v.th = th0 + dth * e; v.ph = ph0 + (ph1 - ph0) * e; VISTA3D.muovi(v, function () { D.v3Subito(v); });
       if (k < 1) requestAnimationFrame(passo);
     })(t0);
   }
-  function zoom(f) { var v = C.v; if (!v || !v.ren) return; v.dist = Math.max(v.raggio * 0.6, Math.min(v.raggio * 30, v.dist * f)); D.v3Subito(v); }
-  function distAdatta(v) { var w = v.box.clientWidth || 800, hh = v.box.clientHeight || 500; return v.raggio * 3.0 * Math.max(w < 500 ? 2.0 : 1, 1.35 / (w / hh)); }   /* telefono: la vista è più bassa di prima, il pezzo resta un po' più piccolo così le quote hanno posto */
-  function adatta() { var v = C.v; if (!v || !v.ren) return; v.dist = distAdatta(v); D.v3Subito(v); }
+  function zoom(f) { var v = C.v; if (!v || !v.ren) return; v.auto = false; v.dist = Math.max(v.raggio * 0.6, Math.min(v.raggio * 30, v.dist * f)); VISTA3D.muovi(v, function () { D.v3Disegna(v); }); }
+  /* il pezzo resta intero, con le sue quote, da qualunque parte lo si guardi: si reinquadra a ogni disegno. Mentre lo si gira a mano
+     la distanza può solo crescere, così non fa avanti e indietro sotto la mano */
+  function tieniDentro(v) {
+    if (!v.auto || !v.v3dBox || !v.box.isConnected || !v.box.clientWidth || !v.box.clientHeight) return;
+    var d0 = v.dist, stretto = v.box.clientWidth < 500; v.toccato = true; v.margine = stretto ? [56, 44, 56, 56] : [90, 60, 90, 80];
+    VISTA3D.inquadra(v.T, v, v.margine); if (v.girato) v.dist = Math.max(v.dist, d0);
+    v.cam.position.set(v.centro.x + v.dist * Math.sin(v.ph) * Math.cos(v.th), v.centro.y + v.dist * Math.sin(v.ph) * Math.sin(v.th), v.centro.z + v.dist * Math.cos(v.ph)); v.cam.lookAt(v.centro);
+  }
+  function adatta() { var v = C.v; if (!v || !v.ren) return; v.auto = true; v.girato = false; D.v3Subito(v); }
   function mostraQuote(si) {
     C.quote = si;
     var valido = aggiornato();
@@ -525,13 +528,12 @@
   function vec(a, b, k) { return [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]; }
   function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
   function primaDelDisegno(v) {
+    tieniDentro(v);
     v.cam.updateMatrixWorld(true);
     var e = v.cam.matrixWorld.elements, dx = [e[0], e[1], e[2]], su = [e[4], e[5], e[6]], dietro = [e[8], e[9], e[10]];
     C.cam = { dx: dx, su: su, dietro: dietro };
     if (C.stage) { C.stage.setAttribute('data-oggetti', String(v.gruppo.children.length)); C.stage.setAttribute('data-linee-quote', v.gQ && v.gQ.visible ? 'si' : 'no'); C.stage.setAttribute('data-th', String(Math.round(v.th * 1000) / 1000)); C.stage.setAttribute('data-ph', String(Math.round(v.ph * 1000) / 1000)); C.stage.setAttribute('data-dist', String(Math.round(v.dist * 10) / 10)); }
     disegnaCubo(); disegnaAssi();
-    /* la distanza giusta si sa solo quando la vista ha la sua misura vera (telefono stretto) */
-    if (v.daAdattare && v.box.clientWidth > 0 && v.box.isConnected) { v.daAdattare = false; v.dist = distAdatta(v); v.cam.position.set(v.centro.x + v.dist * Math.sin(v.ph) * Math.cos(v.th), v.centro.y + v.dist * Math.sin(v.ph) * Math.sin(v.th), v.centro.z + v.dist * Math.cos(v.ph)); v.cam.lookAt(v.centro); v.cam.updateMatrixWorld(true); }
     var G = C.gen; if (!G || !G.S || !v.gQ || !C.quote || !aggiornato() || C.disegnato !== G) return;
     var W = v.box.clientWidth, Hh = v.box.clientHeight; if (!W || !Hh) return;
     var Tt = T(), P = new Tt.Vector3();
@@ -716,7 +718,7 @@
     var R = revCorrente();
     if (C.fam !== 'vassoio' || R.esito !== 'completo') return;
     var nome = nomeFile(R.c, '_SVILUPPO.dxf');
-    try { var gV = geomVassoio(R.c), okV = D.disScarica(nome, dxfSviluppoVassoio(R.c), 'application/dxf', { L: gV.X, H: gV.Y, origine: [0, 0], fori: [], archi: [] }); C.fileMsg = okV ? 'Scaricato ' + nome + ': sviluppo ' + testo2(R.sviluppo) + ' mm, 4 ritagli e 4 pieghe (layer PIEGA). DXF controllato: misure uguali al disegno.' : 'Non l\'ho scaricato: il file DXF non è uguale al disegno (vedi l\'avviso in rosso).'; C.fileErr = !okV; }
+    try { var gV = geomVassoio(R.c), okV = D.disScarica(nome, dxfSviluppoVassoio(R.c), 'application/dxf', { L: gV.X, H: gV.Y, origine: [0, 0], fori: [], archi: [] }); C.fileMsg = okV ? 'Scaricato ' + nome + ': sviluppo ' + testo2(R.sviluppo) + ' mm, 4 ritagli e 4 pieghe (layer PIEGA). DXF controllato: misure uguali al disegno.' : 'Non l\'ho scaricato: ' + D.dxfPerche(); C.fileErr = !okV; }
     catch (e) { C.fileMsg = 'Non sono riuscito a preparare il file. Riprova.'; C.fileErr = true; }
     C.tieniMsg = true; aggiornaLato(); C.tieniMsg = false;
   }
@@ -761,14 +763,29 @@
   function view() {
     var root = h('div', { class: 'c3', testid: 'cad3d' });
     C.root = root;
-    if (C.v && C.tema3d && C.tema3d !== D.temaEffettivo() && C.gen && C.gen.S) costruisci3D(false);
-    if (!T()) {
-      D.caricaThree().then(function () { creaVista(); if (C.gen && C.gen.S) costruisci3D(true); if (C.root === root) riempi(root); });
-    } else creaVista();
-    if (!C.gen && FAM[C.fam] && revCorrente().genera) { genera(); }
+    if (C.scheda !== 'disegno2d') prepara3D();
     riempi(root);
     if (!C.archivio && !C.archivioAssente && !C.archivioProvato && D.getSb()) { C.archivioProvato = true; caricaArchivio(); }
     return root;
+  }
+  /* il 3D si carica solo quando si apre «Pieghe 3D»: chi disegna in 2D non lo aspetta (29/12/2026). La vista è una sola e si riusa */
+  function prepara3D() {
+    if (C.v && C.tema3d && C.tema3d !== D.temaEffettivo() && C.gen && C.gen.S) costruisci3D(false);
+    if (T()) creaVista();
+    else if (!C.carico3D) {
+      C.carico3D = true;
+      var fine = function () { C.carico3D = false; creaVista(); if (C.gen && C.gen.S) costruisci3D(true); if (C.scheda === 'modella') ridisegna(); };
+      D.caricaThree().then(fine, fine);
+    }
+    if (!C.gen && FAM[C.fam] && revCorrente().genera) genera();
+    else if (C.v && C.gen && C.gen.S && !C.disegnato) costruisci3D(true);
+  }
+  /* si passa da «Disegno 2D» a «Pieghe 3D» e ritorno: ognuno tiene il suo pezzo, i suoi dati e la sua vista */
+  function apri(scheda) {
+    C.scheda = scheda;
+    if (scheda === 'archivio') caricaArchivio();
+    if (scheda !== 'disegno2d') prepara3D();
+    ridisegna();
   }
   function ridisegna() { if (C.root && C.root.isConnected) riempi(C.root); }
   function riempi(root) {
@@ -776,14 +793,32 @@
     root.replaceChildren(testa(), C.scheda === 'revisione' ? vistaRevisione() : C.scheda === 'archivio' ? vistaArchivio() : C.scheda === 'rapidi' ? vistaRapidi() : C.scheda === 'disegno2d' ? vista2D() : corpo());
     if (attivo) { var el = root.querySelector('[data-testid="' + attivo + '"]'); if (el && el.focus) el.focus(); }
     if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
+    misuraFoglio();
     if (C.v && C.v.ren) { D.v3Misura(C.v); D.v3Subito(C.v); }
+    if (!root.isConnected) setTimeout(misuraFoglio, 0);
   }
+  /* sul computer il foglio 2D e il riquadro 3D finiscono dentro la finestra: alti quanto lo spazio che resta.
+     Si rimisura solo quando si apre la vista, cambia la finestra o i piani vanno su un'altra riga: mai mentre si scrive o si disegna */
+  function misuraFoglio() {
+    var root = C.root; if (!root || !root.isConnected) return;
+    var el = root.querySelector('.c3-vp,.c2-svg'), area = el && el.closest('.c3-area,.c2-area'), largo = window.matchMedia('(min-width:1280px)').matches;
+    root.classList.toggle('c3-misurato', !!(area && largo)); if (!area || !largo) return;
+    var a = area.getBoundingClientRect(), e = el.getBoundingClientRect(), su = area.parentNode.getBoundingClientRect().top + window.scrollY;
+    root.style.setProperty('--c3-alto', Math.max(240, Math.floor(window.innerHeight - su - (e.top - a.top) - (a.bottom - e.bottom) - 12)) + 'px');
+  }
+  window.addEventListener('resize', misuraFoglio);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(misuraFoglio);
   /* «Tutti i pezzi» (04/12/2026): lo stesso disegno rapido (piastre con fori, asole e quadri, dischi, flange, staffe, strisce,
      fazzoletti, griglie, rettangoli, coni, tubi, tramogge) dentro il CAD, con 2D e 3D in diretta. Un solo motore, niente doppioni. */
   /* Disegno 2D tipo AutoCAD (cad2d.js, 04/12/2026) */
   function vista2D() {
     var host = h('div', { class: 'c3-2d', testid: 'cad-2d' });
-    if (window.CAD2D) setTimeout(function () { if (host.isConnected) window.CAD2D.monta(host); }, 0);
+    if (window.CAD2D) setTimeout(function () { 
+      if (!host.isConnected) return;
+      window.CAD2D.monta(host); misuraFoglio();
+      if (C.ossPiani) C.ossPiani.disconnect();
+      if (window.ResizeObserver) { C.ossPiani = new ResizeObserver(misuraFoglio); C.ossPiani.observe(host.querySelector('.c2-piani')); }
+    }, 0);
     else host.append(h('p', { class: 'c3-aiuto', text: 'Il disegno 2D non si è caricato: ricarica la pagina.' }));
     return host;
   }
@@ -794,15 +829,19 @@
     return host;
   }
   function testa() {
-    /* dal 10/12/2026 il CAD è solo il Disegno 2D (richiesta di Alessandro): Modellazione, Tutti i pezzi e Revisione facevano
-       la stessa cosa del Disegno rapido. Il codice resta (un disegno vecchio dell'archivio si apre ancora), le schede no. */
-    if (C.scheda === 'disegno2d') return h('div', { class: 'c3-testa' }, [h('p', { class: 'c3-aiuto', testid: 'cad-solo-2d', text: 'Disegna il pezzo a mano come in AutoCAD. Quando è chiuso: «Scarica DXF per il laser», oppure «Passa al 3D e al controllo completo» per il 3D, lo STEP e il DXF quotato. I pezzi standard (piastre, flange, dischi…) si fanno più in fretta nel Disegno rapido.' })]);
-    var schede = [['disegno2d', 'Disegno 2D'], ['modella', 'Modellazione'], ['archivio', 'Archivio']];
-    return h('div', { class: 'c3-testa' }, [
-      h('div', { class: 'c3-schede', role: 'tablist', 'aria-label': 'Sezioni del CAD' }, schede.map(function (s) {
-        return h('button', { class: 'c3-scheda', role: 'tab', testid: 'cad-scheda-' + s[0], 'aria-selected': C.scheda === s[0] ? 'true' : 'false', text: s[1], onclick: function () { C.scheda = s[0]; if (s[0] === 'archivio') caricaArchivio(); ridisegna(); } });
-      })),
-      (C.scheda === 'rapidi' || C.scheda === 'disegno2d') ? null : h('div', { class: 'c3-azioni' }, [
+    /* 29/12/2026 (richiesta di Alessandro: «metti il CAD 3D dentro il 2D»): in alto un interruttore a due, si parte sempre dal 2D.
+       «Tutti i pezzi» e «Revisione», tolti il 10/12/2026 perché doppioni del Disegno rapido, restano tolti.
+       L'archivio si apre da «Ho già fatto un disegno così?», come prima. */
+    var due = h('div', { class: 'c3-seg', role: 'group', 'aria-label': 'Disegno 2D o pieghe 3D', testid: 'cad-due' }, [['disegno2d', 'Disegno 2D', 'cad-vai-2d'], ['modella', 'Pieghe 3D', 'cad-vai-3d']].map(function (s) {
+      var su = s[0] === 'disegno2d' ? C.scheda === 'disegno2d' : C.scheda !== 'disegno2d';
+      var b = h('button', { type: 'button', class: 'c3-seg-b', testid: s[2], 'aria-pressed': su ? 'true' : 'false', text: s[1], onclick: function () { if (C.scheda !== s[0]) apri(s[0]); } });
+      /* Invio e Spazio sono di questo tasto: senza, il foglio 2D li prenderebbe per i suoi comandi */
+      b.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') ev.stopPropagation(); });
+      return b;
+    }));
+    if (C.scheda === 'disegno2d') return h('div', { class: 'c3-testa c3-testa-due' }, [due, h('p', { class: 'c3-aiuto', testid: 'cad-solo-2d', text: 'Disegna a mano, come in AutoCAD. Vassoi e staffe: «Pieghe 3D».' })]);
+    return h('div', { class: 'c3-testa c3-testa-due' }, [due,
+      C.scheda !== 'modella' ? h('div', { class: 'c3-azioni' }, h('button', { class: 'btn c3-btn', testid: 'cad-torna-pezzo', text: 'Torna al pezzo', onclick: function () { apri('modella'); } })) : h('div', { class: 'c3-azioni' }, [
         h('button', { class: 'btn c3-btn', testid: 'cad-esempio', onclick: function () { caricaEsempio(); C.scheda = 'modella'; genera(); ridisegna(); } }, [svgIco('M4 5h16v14H4zM8 9h8M8 13h5', 22), 'Esempio: Vassoio inox']),
         h('button', { class: 'btn c3-btn', testid: 'cad-nuovo', onclick: function () { if (FAM[C.fam]) C.dati[C.fam] = C.fam === 'piastra' ? datiPiastraIniziali() : {}; C.gen = null; C.salvataggio = ''; C.fileMsg = ''; ridisegna(); } }, [svgIco('M12 5v14M5 12h14', 22), 'Nuovo pezzo'])
       ])
@@ -812,24 +851,23 @@
     var f = FAM[C.fam];
     var sinistra = h('section', { class: 'c3-area dk-card', 'aria-label': 'Area di modellazione' }, [barraFamiglie(), viewport(), barraBassa()]);
     var rapida = sezioneRapida();
-    var destra = h('div', { class: 'c3-lato' }, f ? [schedaMisure(f), schedaRevisore(), schedaProprieta(), schedaFile(), schedaSalva()] : [schedaNonCoperta()]);
-    var pr = barraRapidi(); if (pr) pr.classList.add('dk-card');
-    return h('div', { class: 'c3-corpo' }, [rapida, pr, h('div', { class: 'c3-griglia' }, [sinistra, destra])]);
+    var destra = h('div', { class: 'c3-lato' }, f ? [schedaMisure(f), schedaRevisore(), schedaAzioni(), schedaProprieta(), schedaFile(), schedaSalva()] : [schedaNonCoperta()]);
+    return h('div', { class: 'c3-corpo' }, [rapida, h('div', { class: 'c3-griglia' }, [sinistra, destra])]);
   }
   /* ---- sezione rapida: le tre cose che si fanno più spesso, sempre in vista ---- */
   function sezioneRapida() {
-    function b(tid, titolo, sotto, ico, fn, primario) {
-      return h('button', { type: 'button', class: 'c3-rap-b' + (primario ? ' primario' : ''), testid: tid, onclick: fn }, [svgIco(ico, 28), h('span', { class: 'c3-rap-t' }, [h('strong', { text: titolo }), h('span', { text: sotto })])]);
+    function b(tid, titolo, sotto, ico, fn, primario, tutto) {
+      return h('button', { type: 'button', class: 'c3-rap-b' + (primario ? ' primario' : ''), testid: tid, title: tutto || sotto, onclick: fn }, [svgIco(ico, 28), h('span', { class: 'c3-rap-t' }, [h('strong', { text: titolo }), h('span', { text: sotto })])]);
     }
     return h('section', { class: 'dk-card c3-rapida', testid: 'cad-rapida', 'aria-label': 'Pezzo rapido' }, [
       h('div', { class: 'c3-rap-riga' }, [
-        b('cad-rapida-dimmi', 'Scrivi o detta il pezzo', 'es. «piastra 200 per 100, spessore 5, inox, 4 fori da 12»', 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4', function () { if (D.dimmi) D.dimmi(); }, true),
-        b('cad-rapida-cerca', 'Ho già fatto un disegno così?', 'cerca per nome, misura, materiale o cliente', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4', function () { C.archivioQ = ''; C.archivioFam = ''; C.scheda = 'archivio'; ridisegna(); setTimeout(function () { var i = C.root && C.root.querySelector('[data-testid="cad-archivio-cerca"]'); if (i) i.focus(); }, 60); }),
-        b('cad-rapida-foto', 'Da foto o da file DXF', 'un DXF si apre già pronto per il laser; una foto si legge e diventa il pezzo', 'M4 7h3l2-2h6l2 2h3v12H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z', function () {
+        b('cad-rapida-dimmi', 'Scrivi o detta il pezzo', 'es. «piastra 200 per 100, sp. 5»', 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4', function () { if (D.dimmi) D.dimmi(); }, true, 'es. «piastra 200 per 100, spessore 5, inox, 4 fori da 12»'),
+        b('cad-rapida-cerca', 'Ho già fatto un disegno così?', 'nome, misura, cliente', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4', function () { C.archivioQ = ''; C.archivioFam = ''; C.scheda = 'archivio'; ridisegna(); setTimeout(function () { var i = C.root && C.root.querySelector('[data-testid="cad-archivio-cerca"]'); if (i) i.focus(); }, 60); }, false, 'cerca per nome, misura, materiale o cliente'),
+        b('cad-rapida-foto', 'Da foto o da file DXF', 'si legge e diventa il pezzo', 'M4 7h3l2-2h6l2 2h3v12H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z', function () {
           var inp = h('input', { type: 'file', accept: 'image/*,.dxf,.dwg', class: 'file-nascosto', testid: 'cad-rapida-file', 'aria-hidden': 'true', tabindex: '-1' });
           inp.addEventListener('change', function () { var f = inp.files && inp.files[0]; inp.remove(); if (f && D.apriFile) D.apriFile(f); });
           document.body.append(inp); inp.click();
-        })
+        }, false, 'un DXF si apre già pronto per il laser; una foto si legge e diventa il pezzo')
       ])
     ]);
   }
@@ -845,11 +883,42 @@
       }))
     ]);
   }
-  function barraFamiglie() {
-    return h('div', { class: 'c3-fam', role: 'toolbar', 'aria-label': 'Famiglia del pezzo', testid: 'cad-famiglie' }, FAMIGLIE.concat([ALTRA]).map(function (f, i) {
-      return h('button', { class: 'c3-fam-b' + (f.id === 'altra' ? ' altra' : ''), testid: 'cad-fam-' + f.id, 'aria-pressed': C.fam === f.id ? 'true' : 'false', title: f.nome + ': ' + f.riga, 'aria-label': f.nome + ' (' + f.riga + ')', onclick: function () { if (C.fam !== f.id) { C.fam = f.id; C.gen = null; C.salvataggio = ''; C.fileMsg = ''; if (FAM[f.id] && revCorrente().genera) genera(); } ridisegna(); } }, [svgIco(f.ico, 26), h('span', { text: f.corto || f.nome })]);
-    }));
+  /* 29/12/2026 (Alessandro): in vista solo i pezzi piegati; le altre forme stanno sotto «Altre forme», nessuna è stata tolta */
+  var IN_VISTA = ['vassoio', 'staffaL', 'staffaU'];
+  function scegliFam(f) {
+    if (C.fam !== f.id) { C.fam = f.id; C.gen = null; C.salvataggio = ''; C.fileMsg = ''; if (FAM[f.id] && revCorrente().genera) genera(); }
+    ridisegna();
   }
+  function barraFamiglie() {
+    var altre = FAMIGLIE.filter(function (f) { return IN_VISTA.indexOf(f.id) < 0; }).concat([ALTRA]);
+    var scelta = altre.filter(function (f) { return f.id === C.fam; })[0] || null;
+    var tasti = IN_VISTA.map(function (id) {
+      var f = FAM[id];
+      return h('button', { class: 'c3-fam-b', testid: 'cad-fam-' + f.id, 'aria-pressed': C.fam === f.id ? 'true' : 'false', title: f.nome + ': ' + f.riga, 'aria-label': f.nome + ' (' + f.riga + ')', onclick: function () { scegliFam(f); } }, [svgIco(f.ico, 26), h('span', { text: f.corto || f.nome })]);
+    });
+    var menu = h('div', { class: 'c3-altre-m', id: 'c3-altre-m', role: 'menu', 'aria-label': 'Altre forme', testid: 'cad-altre-elenco' }, altre.map(function (f) {
+      return h('button', { type: 'button', class: 'c3-altre-v' + (f.id === 'altra' ? ' ultima' : ''), role: 'menuitemradio', tabindex: '-1', testid: 'cad-fam-' + f.id, 'aria-checked': C.fam === f.id ? 'true' : 'false', onclick: function () { apriAltre(false, true); scegliFam(f); } }, [svgIco(f.ico, 26), h('span', null, [h('b', { text: f.nome }), h('span', { class: 'c3-aiuto', text: f.riga })])]);
+    }));
+    menu.hidden = true;
+    /* il tasto dice quale forma è aperta, se è una di queste */
+    var tasto = h('button', { type: 'button', class: 'c3-fam-b c3-altre-b', testid: 'cad-altre', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-controls': 'c3-altre-m', 'aria-pressed': scelta ? 'true' : 'false', 'aria-label': scelta ? 'Altre forme, aperta: ' + scelta.nome : 'Altre forme', onclick: function () { apriAltre(menu.hidden); } }, [
+      svgIco(scelta ? scelta.ico : 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', 26),
+      h('span', null, scelta ? [h('span', { class: 'c3-altre-p', text: 'Altre forme: ' }), scelta.corto] : 'Altre forme'), svgIco('M6 9l6 6 6-6', 18)]);
+    tasto.addEventListener('keydown', function (ev) { if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); apriAltre(true); if (ev.key === 'ArrowUp') menu.lastChild.focus(); } else if (ev.key === 'Escape' && !menu.hidden) { ev.preventDefault(); ev.stopPropagation(); apriAltre(false, true); } });
+    menu.addEventListener('keydown', function (ev) {
+      var v = Array.prototype.slice.call(menu.children), i = v.indexOf(document.activeElement), k = { ArrowDown: (i + 1) % v.length, ArrowUp: (i - 1 + v.length) % v.length, Home: 0, End: v.length - 1 }[ev.key];
+      if (k != null) { ev.preventDefault(); v[k].focus(); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); apriAltre(false, true); }
+      else if (ev.key === 'Tab') apriAltre(false, true);   /* chiude e il Tab prosegue dal tasto */
+    });
+    return h('div', { class: 'c3-fam', role: 'group', 'aria-label': 'Forma del pezzo', testid: 'cad-famiglie' }, tasti.concat([h('div', { class: 'c3-altre' }, [tasto, menu])]));
+  }
+  function apriAltre(si, fuoco) {
+    var m = C.root && C.root.querySelector('.c3-altre-m'), b = C.root && C.root.querySelector('.c3-altre-b'); if (!m || !b) return;
+    m.hidden = !si; b.setAttribute('aria-expanded', si ? 'true' : 'false');
+    if (si) (m.querySelector('[aria-checked="true"]') || m.firstChild).focus(); else if (fuoco) b.focus();
+  }
+  document.addEventListener('pointerdown', function (ev) { if (C.root && C.root.isConnected && !(ev.target.closest && ev.target.closest('.c3-altre'))) apriAltre(false); });
   function viewport() {
     var f = FAM[C.fam], kids = [];
     if (!f) kids.push(h('div', { class: 'c3-vuoto c3-nonc', testid: 'cad-non-coperta-3d' }, [svgIco(ALTRA.ico, 44), h('strong', { text: 'Questa forma non è ancora coperta' }), h('span', { text: 'Il pannello non inventa la geometria: niente 3D a occhio.' })]));
@@ -986,9 +1055,9 @@
       if (k.tipo === 'lam') { var n = box.querySelector('[data-testid="cad-lamiera-norm"]'), l = leggiLamiera(d[k.id]); if (Array.isArray(l)) { if (!n) { n = h('p', { class: 'c3-aiuto', testid: 'cad-lamiera-norm' }); var inp = box.querySelector('input'); inp.after(n); } n.textContent = 'Letto come ' + scriviLamiera(d[k.id]) + ' (lato corto per primo).'; } else if (n) n.remove(); }
     });
     if (!C.tieniMsg) C.fileMsg = '';
-    ['cad-revisore', 'cad-proprieta', 'cad-file', 'cad-salva'].forEach(function (tid) {
+    ['cad-revisore', 'cad-azioni', 'cad-proprieta', 'cad-file', 'cad-salva'].forEach(function (tid) {
       var vecchio = C.root.querySelector('[data-testid="' + tid + '"]'); if (!vecchio) return;
-      var nuovo = tid === 'cad-revisore' ? schedaRevisore() : tid === 'cad-proprieta' ? schedaProprieta() : tid === 'cad-file' ? schedaFile() : schedaSalva();
+      var nuovo = tid === 'cad-revisore' ? schedaRevisore() : tid === 'cad-azioni' ? schedaAzioni() : tid === 'cad-proprieta' ? schedaProprieta() : tid === 'cad-file' ? schedaFile() : schedaSalva();
       if (nuovo) vecchio.replaceWith(nuovo); else vecchio.remove();
     });
     var vp = C.root.querySelector('.c3-vp'); if (vp) vp.replaceWith(viewport());
@@ -1013,12 +1082,22 @@
       R.note.length ? h('div', { class: 'c3-note', testid: 'cad-note' }, [h('p', { class: 'c3-gt', text: 'Note di lavorazione' })].concat(R.note.map(function (n) { return h('p', { class: 'c3-nota', text: n }); }))) : null,
       R.sviluppo ? h('p', { class: 'c3-svil-r', testid: 'cad-sviluppo-calc' }, [h('span', { text: 'Sviluppo calcolato: ' }), h('strong', { text: testo2(R.sviluppo) + ' mm' }), R.c.v.lamiera ? h('span', { text: ' · sul foglio ' + testo2(R.c.v.lamiera) }) : null]) : null,
       cosaManca(R),
-      h('button', { class: 'btn primary blocco c3-genera', testid: 'cad-genera', disabled: !R.genera, onclick: function () { genera(); } }, 'Genera il pezzo (2D e 3D)'),
-      !R.genera ? h('p', { class: 'c3-aiuto', testid: 'cad-genera-perche', text: R.manca.length ? 'Genera si accende quando ci sono tutti i dati obbligatori.' : 'Genera si accende quando i valori impossibili sono sistemati.' }) : null,
       G && G.S && aggiornato() ? controlloIngombro(G) : (G && G.errore ? h('p', { class: 'c3-ko', text: G.errore }) : null),
       h('p', { class: 'c3-disclaimer', testid: 'cad-disclaimer', text: 'Il revisore certifica che i dati sono completi e coerenti tra loro, non l\'intenzione del cliente: se sul foglio c\'è un numero sbagliato, resta sbagliato.' })
     ];
     return h('section', { class: 'dk-card c3-card c3-rev', testid: 'cad-revisore', 'aria-live': 'polite' }, kids);
+  }
+  /* i due tasti principali: sul computer restano fermi in basso nella colonna, sul telefono stanno sotto il revisore */
+  function schedaAzioni() {
+    var R = revCorrente(), G = C.gen, ha2D = R.esito === 'completo' && G && !G.errore && (C.fam === 'vassoio' || !!G.A);
+    return h('section', { class: 'dk-card c3-card c3-fisse', testid: 'cad-azioni', 'aria-label': 'Genera e scarica' }, [
+      h('div', { class: 'c3-fisse-r' }, [
+        h('button', { class: 'btn primary c3-genera', testid: 'cad-genera', title: 'Genera il pezzo (2D e 3D)', disabled: !R.genera, onclick: function () { genera(); } }, 'Genera il pezzo'),
+        h('button', { class: 'btn c3-btn', testid: 'cad-scarica-dxf', title: 'Scarica 2D per il laser (DXF)', 'aria-label': 'Scarica DXF per il laser', disabled: !ha2D, onclick: scaricaDxf2D }, [svgIco('M12 4v10M8 10l4 4 4-4M5 19h14', 22), 'DXF per il laser'])
+      ]),
+      !R.genera ? h('p', { class: 'c3-aiuto', testid: 'cad-genera-perche', text: R.manca.length ? 'Si accendono quando ci sono tutti i dati obbligatori.' : 'Si accendono quando i valori impossibili sono sistemati.' }) : null,
+      C.fileMsg && C.fileDove === 'dxf' ? h('p', { class: C.fileErr ? 'c3-ko' : 'c3-rev-ok', testid: 'cad-file-esito', role: 'status', text: C.fileMsg }) : null
+    ]);
   }
   /* «Cosa manca» (unica regola del pannello, pezzi.js) sopra Genera, con la riga che dice cosa sto per fare */
   function cosaManca(R) {
@@ -1054,14 +1133,16 @@
   }
   /* ---- scheda «File»: per OGNI pezzo il file 2D (DXF per il laser) e il file 3D (STEP) (04/12/2026, richiesta di Alessandro) ---- */
   function scaricaDxf2D() {
+    C.fileDove = 'dxf';
     var R = revCorrente(), G = C.gen; if (R.esito !== 'completo' || !G) return;
     if (C.fam === 'vassoio') { scaricaDxf(); return; }
     var DIS = window.DIS, nome = nomeFile(R.c, '_LASER.dxf');
-    try { var ok = D.disScarica(nome, DIS.dxfLaser(G.A), 'application/dxf', DIS.attesoDaAnalisi(G.A)); C.fileMsg = ok ? 'Scaricato ' + nome + ': il 2D per il laser, ricontrollato.' : 'Non lo scarico: il file non è uguale al disegno.'; C.fileErr = !ok; }
+    try { var ok = D.disScarica(nome, DIS.dxfLaser(G.A), 'application/dxf', DIS.attesoDaAnalisi(G.A)); C.fileMsg = ok ? 'Scaricato ' + nome + ': il 2D per il laser, ricontrollato.' : 'Non l\'ho scaricato: ' + D.dxfPerche(); C.fileErr = !ok; }
     catch (e) { C.fileMsg = 'Non sono riuscito a preparare il file 2D. Riprova.'; C.fileErr = true; }
     C.tieniMsg = true; aggiornaLato(); C.tieniMsg = false;
   }
   function scaricaStep() {
+    C.fileDove = 'step';
     var R = revCorrente(), G = C.gen; if (R.esito !== 'completo' || !G || !G.S) return;
     var DIS = window.DIS, base = nomeFile(R.c, ''), nome = base + '_3D.step';
     try { D.disScarica(nome, DIS.step(G.S.corpi, base + '_3D'), 'application/step'); C.fileMsg = 'Scaricato ' + nome + ': il pezzo in 3D, si apre in SolidWorks, AutoCAD, Inventor.'; C.fileErr = false; }
@@ -1073,11 +1154,10 @@
     var ha2D = pronto && (C.fam === 'vassoio' || !!(G && G.A)), ha3D = pronto && !!(G && G.S && G.S.corpi);
     return h('section', { class: 'dk-card c3-card c3-file', testid: 'cad-file', 'aria-label': 'File del pezzo' }, [
       h('h2', { class: 'c3-h2', text: 'File del pezzo' }),
-      h('button', { class: 'btn c3-btn c3-file-bt', testid: 'cad-scarica-dxf', disabled: !ha2D, onclick: scaricaDxf2D }, [svgIco('M12 4v10M8 10l4 4 4-4M5 19h14', 22), 'Scarica 2D per il laser (DXF)']),
       h('button', { class: 'btn c3-btn c3-file-bt', testid: 'cad-scarica-step', disabled: !ha3D, onclick: scaricaStep }, [svgIco('M12 4v10M8 10l4 4 4-4M5 19h14', 22), 'Scarica 3D (STEP)']),
-      !pronto ? h('p', { class: 'c3-aiuto', testid: 'cad-file-perche', text: 'Si accendono quando il revisore dice «Completo»: prima si sistemano i dati che mancano o non tornano.' }) : (!ha2D ? h('p', { class: 'c3-aiuto', testid: 'cad-file-no2d', text: 'Il 2D di questo pezzo si fa in «Disegno rapido».' }) : null),
-      C.fileMsg ? h('p', { class: C.fileErr ? 'c3-ko' : 'c3-rev-ok', testid: 'cad-file-esito', role: 'status', text: C.fileMsg }) : null,
-      h('p', { class: 'c3-aiuto', text: 'DXF: il pezzo piatto in millimetri per il laser (taglio e pieghe), ricontrollato prima di uscire. STEP: il pezzo in 3D per vederlo o modificarlo nel CAD.' }),
+      !pronto ? h('p', { class: 'c3-aiuto', testid: 'cad-file-perche', text: 'I file si accendono quando il revisore dice «Completo»: prima si sistemano i dati che mancano o non tornano.' }) : (!ha2D ? h('p', { class: 'c3-aiuto', testid: 'cad-file-no2d', text: 'Il 2D di questo pezzo si fa in «Disegno rapido».' }) : null),
+      C.fileMsg && C.fileDove !== 'dxf' ? h('p', { class: C.fileErr ? 'c3-ko' : 'c3-rev-ok', testid: 'cad-file-esito', role: 'status', text: C.fileMsg }) : null,
+      h('p', { class: 'c3-aiuto', text: 'DXF (tasto accanto a «Genera il pezzo»): il pezzo piatto in millimetri per il laser (taglio e pieghe), ricontrollato prima di uscire. STEP: il pezzo in 3D per vederlo o modificarlo nel CAD.' }),
       C.fam === 'vassoio' ? h('p', { class: 'c3-aiuto', testid: 'cad-file-step', text: 'Lo STEP del vassoio non c\'è ancora: qui il vassoio è disegnato per vederlo, non come solido per il CAD. Per tagliare usa il DXF.' }) : null
     ]);
   }
@@ -1085,7 +1165,6 @@
     return h('section', { class: 'dk-card c3-card c3-rev', testid: 'cad-non-coperta' }, [
       h('div', { class: 'c3-rev-t' }, [h('h2', { text: 'Revisore del disegno' }), h('span', { class: 'c3-esito ko', testid: 'cad-esito', 'data-esito': 'non_coperta', text: 'Non coperta' })]),
       h('p', { class: 'c3-nonc-t', text: 'Questa forma non è ancora coperta.' }),
-      h('button', { class: 'btn primary c3-btn', testid: 'cad-vai-rapidi', onclick: function () { C.scheda = 'rapidi'; ridisegna(); } }, 'Vedi tutti i pezzi (asole, strisce, fazzoletti, griglie, rettangoli…)'),
       h('p', { text: 'Il pannello costruisce il 3D solo dalle famiglie che conosce, con le quote: non inventa una forma che non sa fare.' }),
       h('p', { class: 'c3-gt', text: 'Famiglie che sa fare' }),
       h('ul', { class: 'c3-motivi' }, FAMIGLIE.map(function (f) { return h('li', { text: f.nome + ' — ' + f.riga }); })),
@@ -1204,7 +1283,7 @@
         h('span', { class: 'c3-arch-i' }, svgIco(f ? f.ico : ALTRA.ico, 26)),
         h('div', { class: 'c3-arch-t' }, [h('strong', { text: r.nome || (f ? f.nome : r.famiglia) }), h('span', { class: 'c3-aiuto', text: (f ? f.nome : r.famiglia) + ' · ' + data + (r.autore ? ' · ' + r.autore : '') + (r.note ? ' · ' + r.note : '') })]),
         h('span', { class: 'c3-esito ' + ({ completo: 'ok', manca: 'manca', non_torna: 'ko' }[r.esito] || ''), text: { completo: 'Completo', manca: 'Manca', non_torna: 'Non torna' }[r.esito] || r.esito }),
-        f && r.quote && r.quote.scritte ? h('button', { class: 'btn c3-btn', text: 'Apri', onclick: function () { C.fam = f.id; C.dati[f.id] = JSON.parse(JSON.stringify(r.quote.scritte)); C.gen = null; C.scheda = 'modella'; if (revCorrente().genera) genera(); ridisegna(); } }) : null
+        f && r.quote && r.quote.scritte ? h('button', { class: 'btn c3-btn', text: 'Apri', onclick: function () { C.fam = f.id; C.dati[f.id] = JSON.parse(JSON.stringify(r.quote.scritte)); C.gen = null; C.salvataggio = ''; C.fileMsg = ''; apri('modella'); } }) : null
       ]);
   }
   function righeArchivio(righe) {
@@ -1232,7 +1311,7 @@
   }
   function vistaArchivio() {
     var A = C.archivio, kids = [h('h2', { text: 'Archivio dei disegni' }), h('p', { class: 'c3-aiuto', text: 'Ogni disegno salvato tiene famiglia, quote confermate, esito del revisore, correzioni e chi l\'ha salvato. Servono per aggiungere regole nuove al revisore.' })];
-    if (C.archivioAssente) kids.push(h('p', { class: 'c3-avviso', testid: 'cad-archivio-assente', text: 'Archivio non ancora attivato. Lo attiva Alessandro (una volta sola); fino ad allora il CAD 3D funziona, ma i disegni non si salvano.' }));
+    if (C.archivioAssente) kids.push(h('p', { class: 'c3-avviso', testid: 'cad-archivio-assente', text: 'Archivio non ancora attivato. Lo attiva Alessandro (una volta sola); fino ad allora «Pieghe 3D» funziona, ma i disegni non si salvano.' }));
     else if (!A || A.carico) kids.push(h('p', { class: 'c3-aiuto', text: 'Carico l\'archivio…' }));
     else if (A.errore) kids.push(h('p', { class: 'c3-ko', text: 'L\'archivio non si è caricato. Controlla la rete e riprova.' }), h('button', { class: 'btn', text: 'Riprova', onclick: caricaArchivio }));
     else if (!A.righe.length) kids.push(h('p', { class: 'c3-aiuto', testid: 'cad-archivio-vuoto', text: 'Ancora nessun disegno salvato.' }));
@@ -1259,11 +1338,13 @@
   window.CAD3D = {
     init: function (dip) { D = dip; },
     view: view,
+    /* dal menu si entra sempre dal Disegno 2D (il pezzo piegato resta di là, com'era) */
+    parti2D: function () { C.scheda = 'disegno2d'; },
     /* Per il comando rapido «Dimmi il pezzo»: scrive i dati della famiglia (già confermati dalla card) e genera il pezzo */
     imposta: function (fid, dati) {
       if (!FAM[fid]) return false;
       C.fam = fid; C.dati[fid] = JSON.parse(JSON.stringify(dati || {})); C.gen = null; C.salvataggio = ''; C.fileMsg = ''; C.scheda = 'modella'; C.lato = 'misure';
-      genera(); ridisegna();
+      prepara3D(); ridisegna();
       return !!(C.gen && C.gen.S);
     },
     /* per i collaudi e per aggiungere famiglie: solo lettura */

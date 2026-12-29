@@ -4,6 +4,8 @@
    Il rettangolo è un oggetto unico (raggio degli angoli e fori si cambiano dal pannello «Modifica», offset compreso).
    Aiuti: aggancio a estremi, punti medi, centri, quadranti e incroci; orto (F8); griglia; misure scritte come in AutoCAD
    (100 · @100,50 · @100<45 · 300x200 · Ø50); annulla/ripeti; zoom con la rotella; trascina con il tasto centrale.
+   Piani (29/12/2026): più disegni sullo stesso foglio; ogni entità porta p (il piano). Si lavora sul piano attivo, gli altri si vedono
+   attenuati e valgono per gli agganci. Al salvataggio esce un DXF per ogni piano non vuoto.
    Il DXF si scrive con lo STESSO scrittore del pannello (DIS.ScrittoreDxf) e si ricontrolla rileggendolo (DIS.analizza):
    se un contorno è aperto non si scarica e si vede dove.
    Niente eval, niente innerHTML con testo dell'utente: tutto con createElement e textContent.
@@ -26,11 +28,42 @@
     ['smusso', 'Smusso', 'CH', 'M5 4v7l9 9h6']
   ];
   var S = {
-    ents: [], sel: {}, strum: 'sel', pti: [], mouse: null, snapP: null, orto: false, agganci: true, griglia: 10, vedGriglia: true,
+    ents: [], piani: [{ id: 'p1', nome: '' }], piano: 'p1', memo: {}, salvando: false, sel: {}, strum: 'sel', pti: [], mouse: null, snapP: null, orto: false, agganci: true, griglia: 10, vedGriglia: true,
     vista: { x: 0, y: 0, k: 1 }, W: 800, H: 520, storia: [], futuro: [], msg: '', err: '', box: null, pan: null, nome: '', sp: '', mat: 'Ferro', ultimoStrum: 'linea', host: null, svg: null, buchi: [], pick: null, opz: { offset: 10, raggio: 10, smusso: 5 }
   };
   var id = 1;
   function nid() { return 'e' + (id++); }
+
+  /* ---------------- piani ---------------- */
+  var pidc = 2;   /* gli id dei piani non si riusano mai */
+  function npid() { return 'p' + (pidc++); }
+  function posPiano(pid) { for (var i = 0; i < S.piani.length; i++) if (S.piani[i].id === pid) return i; return -1; }
+  function nomePiano(pid) { var i = posPiano(pid), n = i < 0 ? '' : String(S.piani[i].nome || '').trim(); return n || 'Piano ' + (i + 1); }
+  function delPiano(pid) { return S.ents.filter(function (e) { return e.p === pid; }); }
+  function attivi() { return delPiano(S.piano); }
+  function pieni() { return S.piani.filter(function (p) { return S.ents.some(function (e) { return e.p === p.id; }); }); }
+  function cambiaPiano(pid) {
+    if (pid === S.piano || posPiano(pid) < 0) return;
+    S.piano = pid; S.pti = []; S.pick = null; S.sel = {}; S.box = null; S.snapP = null; S.err = '';
+    if (S.strum === 'sposta' || S.strum === 'copia') S.strum = 'sel';   /* senza pezzi scelti non si sposta niente */
+    S.msg = 'Ora disegni in «' + nomePiano(pid) + '». ' + suggerimento(); salva(); disegna();
+  }
+  function aggiungiPiano() {
+    prima(); var p = { id: npid(), nome: '' }; S.piani.push(p); cambiaPiano(p.id);
+  }
+  function togliPiano() {
+    if (S.piani.length < 2) return;
+    var pid = S.piano, nome = nomePiano(pid), n = delPiano(pid).length, i = posPiano(pid);
+    prima(); S.ents = S.ents.filter(function (e) { return e.p !== pid; }); S.piani.splice(i, 1); S.piano = S.piani[Math.max(0, i - 1)].id;
+    S.sel = {}; S.pti = []; S.pick = null; S.err = ''; salva();
+    S.msg = 'Tolto «' + nome + '» con ' + n + (n === 1 ? ' elemento' : ' elementi') + '. Se ti serve, premi «Annulla».'; disegna();
+  }
+  /* i pezzi scelti (gruppi interi) passano a un altro piano, nella stessa posizione */
+  function portaIn(pid) {
+    espandiSel(); var sel = selezionati(); if (!sel.length || posPiano(pid) < 0 || pid === S.piano) return;
+    prima(); sel.forEach(function (e) { e.p = pid; }); S.sel = {}; S.pick = null; S.pti = []; S.err = ''; salva();
+    S.msg = 'Portati ' + sel.length + ' pezzi in «' + nomePiano(pid) + '», nella stessa posizione. Tu resti in «' + nomePiano(S.piano) + '».'; disegna();
+  }
 
   /* ---------------- geometria ---------------- */
   function dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
@@ -114,16 +147,37 @@
   }
 
   /* ---------------- storia (annulla / ripeti) e bozza ---------------- */
-  function foto() { return JSON.stringify(S.ents); }
+  function foto(p) { return JSON.stringify({ e: S.ents, l: S.piani, p: p || S.piano }); }
   function prima() { S.storia.push(foto()); if (S.storia.length > 200) S.storia.shift(); S.futuro = []; }
-  function annulla() { if (!S.storia.length) { S.msg = 'Niente da annullare.'; return; } S.futuro.push(foto()); S.ents = JSON.parse(S.storia.pop()); S.sel = {}; S.msg = 'Annullato.'; salva(); }
-  function ripeti() { if (!S.futuro.length) { S.msg = 'Niente da ripetere.'; return; } S.storia.push(foto()); S.ents = JSON.parse(S.futuro.pop()); S.sel = {}; S.msg = 'Ripetuto.'; salva(); }
-  function salva() { try { localStorage.setItem(K_BOZZA, JSON.stringify({ ents: S.ents, nome: S.nome, sp: S.sp, mat: S.mat })); } catch (e) {} }
+  /* passa da una pila all'altra, tornando sul piano dove era stata fatta la cosa */
+  function scambia(da, a, parola) {
+    var f = JSON.parse(da.pop()), era = S.piano;
+    var nuovo = S.piani.filter(function (p) { return !f.l.some(function (q) { return q.id === p.id; }); })[0];   /* piano aggiunto: «Ripeti» ci torna */
+    a.push(foto(a === S.futuro && nuovo ? nuovo.id : posPiano(f.p) >= 0 ? f.p : S.piano));
+    S.ents = f.e; S.piani = f.l; S.piano = posPiano(f.p) >= 0 ? f.p : S.piani[0].id; S.sel = {};
+    if (S.piano !== era) { S.pti = []; S.pick = null; }
+    S.msg = parola + (S.piani.length > 1 ? ' (sei in «' + nomePiano(S.piano) + '»).' : '.'); salva();
+  }
+  function annulla() { if (!S.storia.length) { S.msg = 'Niente da annullare.'; return; } scambia(S.storia, S.futuro, 'Annullato'); }
+  function ripeti() { if (!S.futuro.length) { S.msg = 'Niente da ripetere.'; return; } scambia(S.futuro, S.storia, 'Ripetuto'); }
+  function salva() { try { localStorage.setItem(K_BOZZA, JSON.stringify({ ents: S.ents, nome: S.nome, sp: S.sp, mat: S.mat, piani: S.piani, piano: S.piano, np: pidc })); } catch (e) {} }
+  /* bozze vecchie o rovinate: si ripara senza perdere linee. Un piano che manca si ricrea (così due disegni non finiscono uno sopra l'altro) */
+  function riparaPiani(lista, attivo, np) {
+    var visti = {}, out = [], buono = function (x) { return typeof x === 'string' && /^p\d+$/.test(x); };
+    var metti = function (i, nome) { if (!visti[i]) { visti[i] = true; out.push({ id: i, nome: String(nome || '') }); } };
+    (Array.isArray(lista) ? lista : []).forEach(function (p) { if (p && buono(p.id)) metti(p.id, p.nome); });
+    S.ents.forEach(function (e) { if (buono(e.p)) metti(e.p, ''); });
+    if (!out.length) metti('p1', '');
+    S.ents.forEach(function (e) { if (!visti[e.p]) e.p = out[0].id; });
+    S.piani = out; S.piano = visti[attivo] ? attivo : out[0].id;
+    out.forEach(function (p) { var n = parseInt(p.id.slice(1), 10); if (n >= pidc) pidc = n + 1; });
+    if (np > pidc) pidc = np;
+  }
   function carica() {
-    try { var b = JSON.parse(localStorage.getItem(K_BOZZA) || 'null'); if (b && Array.isArray(b.ents)) { S.ents = b.ents.filter(function (e) { return e && (e.t === 'L' || e.t === 'C' || e.t === 'A'); }); S.nome = b.nome || ''; S.sp = b.sp || ''; S.mat = b.mat || 'Ferro'; } } catch (e) {}
+    try { var b = JSON.parse(localStorage.getItem(K_BOZZA) || 'null'); if (b && Array.isArray(b.ents)) { S.ents = b.ents.filter(function (e) { return e && (e.t === 'L' || e.t === 'C' || e.t === 'A'); }); S.nome = b.nome || ''; S.sp = b.sp || ''; S.mat = b.mat || 'Ferro'; riparaPiani(b.piani, b.piano, +b.np || 0); } } catch (e) {}
     S.ents.forEach(function (e) { if (!e.id) e.id = nid(); var n = parseInt(String(e.id).slice(1), 10); if (n >= id) id = n + 1; if (e.g) { var ng = parseInt(String(e.g).slice(1), 10); if (ng >= gidc) gidc = ng + 1; } });
   }
-  function aggiungi(e) { e.id = nid(); S.ents.push(e); }
+  function aggiungi(e) { e.id = nid(); e.p = S.piano; S.ents.push(e); }
 
   /* ---------------- comandi ---------------- */
   function numero(s) { var n = parseFloat(String(s).replace(',', '.')); return isFinite(n) ? n : null; }
@@ -433,7 +487,7 @@
   function area2(pts) { var s = 0; for (var i = 0; i < pts.length; i++) { var a = pts[i], b = pts[(i + 1) % pts.length]; s += a[0] * b[1] - b[0] * a[1]; } return s; }
   /* le linee collegate a questa (estremo con estremo), fuori dai rettangoli */
   function catena(e) {
-    var L = S.ents.filter(function (x) { return x.t === 'L' && !x.g; }), ok = function (p, q) { return dist(p, q) < 1e-6; };
+    var L = attivi().filter(function (x) { return x.t === 'L' && !x.g; }), ok = function (p, q) { return dist(p, q) < 1e-6; };
     var usati = {}; usati[e.id] = true; var pts = [e.a.slice(), e.b.slice()], chiusa = false, x;
     var cerca = function (p) { return L.filter(function (y) { return !usati[y.id] && (ok(y.a, p) || ok(y.b, p)); }); };
     while (true) {
@@ -447,7 +501,7 @@
       if (ok(pts[0], pts[pts.length - 1])) { chiusa = true; break; }
     }
     if (chiusa) pts.pop();
-    var conArchi = S.ents.some(function (a) { return a.t === 'A' && !a.g && [puntoArco(a, a.a0), puntoArco(a, a.a1)].some(function (q) { return pts.some(function (p) { return ok(p, q); }); }); });
+    var conArchi = attivi().some(function (a) { return a.t === 'A' && !a.g && [puntoArco(a, a.a0), puntoArco(a, a.a1)].some(function (q) { return pts.some(function (p) { return ok(p, q); }); }); });
     if (conArchi) return { err: 'Questo contorno ha degli archi: l\'offset funziona su linee (anche collegate), cerchi, archi singoli e rettangoli.' };
     return { pts: pts, chiusa: chiusa };
   }
@@ -532,23 +586,34 @@
   }
 
   /* ---------------- controllo del pezzo e DXF ---------------- */
-  function dxfTesto() {
-    var b = boxTutto(); if (!b) return null;
+  /* controllo e DXF di UN piano: ognuno parte dal suo 0,0 */
+  function dxfTesto(pid) {
+    var lista = delPiano(pid || S.piano), b = boxTutto(lista); if (!b) return null;
     var o = [b[0], b[1]], w = new D.DIS.ScrittoreDxf(), m = function (p) { return [p[0] - o[0], p[1] - o[1]]; };
-    S.ents.forEach(function (e) {
+    lista.forEach(function (e) {
       if (e.t === 'L') w.linea(m(e.a), m(e.b), 'TAGLIO');
       else if (e.t === 'C') w.cerchio(m(e.c), e.r, 'TAGLIO');
       else w.arco(m(e.c), e.r, e.a0, e.a1, 'TAGLIO');
     });
     return w.chiudi([0, 0, b[2] - b[0], b[3] - b[1]], [['TAGLIO', 7]], { mm: true });
   }
-  function controlla() {
-    var out = { ok: false, testo: '', A: null, righe: [], buchi: [] };
-    if (!S.ents.length) { out.righe.push('Disegna il pezzo: il contorno esterno e, se servono, i fori.'); return out; }
-    var t = dxfTesto(), A;
+  /* il risultato si tiene da parte per piano: se il piano non cambia non si rianalizza */
+  function controlla(pid) {
+    pid = pid || S.piano;
+    var out = { ok: false, testo: '', A: null, righe: [], buchi: [] }, lista = delPiano(pid);
+    if (!lista.length) { out.righe.push('Disegna il pezzo: il contorno esterno e, se servono, i fori.'); return out; }
+    var t = dxfTesto(pid), b = boxTutto(lista), chiave = b[0] + ',' + b[1] + '|' + t, m = S.memo[pid];
+    if (m && m.chiave === chiave) return m.R;
+    S.memo[pid] = { chiave: chiave, R: analizzaPiano(out, t, b) };
+    return out;
+  }
+  function analizzaPiano(out, t, b) {
+    var A;
     try { A = D.DIS.analizza(t, { fattore: 1, pieghe: [] }); } catch (e) { out.righe.push('Non riesco a leggere il disegno: ' + (e && e.message || '')); return out; }
     out.testo = t; out.A = A;
-    var b = boxTutto();
+    /* contorni che si toccano, si incrociano o disegnati due volte: si dice cosa e dove (cerchi rossi), il DXF non esce */
+    var T = D.DIS.contatti(A, function (p) { return 'nel punto X ' + F(p[0] + b[0]) + ', Y ' + F(p[1] + b[1]); });
+    if (T.n) { out.buchi = T.punti.map(function (p) { return [p[0] + b[0], p[1] + b[1]]; }); out.righe.push('Il DXF non esce (guarda i cerchi rossi). ' + T.righe.join(' ')); return out; }
     if (A.aperti && A.aperti.length) {
       out.buchi = (A.buchi || []).map(function (x) { return [x.a[0] + b[0], x.a[1] + b[1]]; });
       out.righe.push('Il contorno è aperto in ' + out.buchi.length + (out.buchi.length === 1 ? ' punto' : ' punti') + ' (cerchi rossi): unisci le linee, l\'aggancio «Estremo» aiuta.');
@@ -563,9 +628,23 @@
     if (V && !V.ok) out.righe.push('Il DXF riletto non torna uguale: non lo scarico.');
     return out;
   }
-  function nomeFile() { var n = String(S.nome || '').trim() || 'Disegno 2D'; return n.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim() || 'Disegno 2D'; }
+  function pulisci(s) { return String(s || '').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim(); }
+  function nomeFile() { return pulisci(String(S.nome || '').trim() || 'Disegno 2D').slice(0, 120).trim() || 'Disegno 2D'; }   /* Windows non accetta nomi oltre 255 caratteri */
+  /* un nome per ogni piano non vuoto, senza doppioni (maiuscole e minuscole per Windows sono uguali) */
+  function nomiPiani() {
+    var usati = {}, out = {};
+    pieni().forEach(function (p) {
+      var num = posPiano(p.id) + 1, suf = pulisci(p.nome) || String(num), n = nomeFile() + '_' + suf + '_LASER.dxf';
+      while (usati[n.toLowerCase()]) { suf += '_' + num; n = nomeFile() + '_' + suf + '_LASER.dxf'; }
+      usati[n.toLowerCase()] = true; out[p.id] = { nome: n, base: nomeFile() + '_' + suf };
+    });
+    return out;
+  }
   function scaricaDxf() {
-    var R = controlla(); S.buchi = R.buchi;
+    if (S.salvando) return false;
+    var L = pieni();
+    if (L.length > 1) return salvaPiu(L);
+    var R = controlla(L.length ? L[0].id : S.piano); S.buchi = R.buchi;
     if (!R.ok) { S.err = R.righe[R.righe.length - 1] || 'Il disegno non è pronto.'; disegna(); return false; }
     var nome = nomeFile() + '_LASER.dxf';
     var fatto = D.scarica ? D.scarica(nome, R.testo, 'application/dxf', D.DIS.attesoDaAnalisi(R.A)) : false;
@@ -573,11 +652,38 @@
     if (fatto !== false && D.showSaved) D.showSaved('DXF controllato: ' + nome);
     disegna(); return fatto !== false;
   }
+  /* più piani: o sono tutti a posto o non si salva niente */
+  function salvaPiu(L) {
+    var nomi = nomiPiani(), files = [];
+    for (var i = 0; i < L.length; i++) {
+      var R = controlla(L[i].id);
+      if (!R.ok) { S.err = 'Non ho salvato niente. «' + nomePiano(L[i].id) + '»: ' + (R.righe[R.righe.length - 1] || 'non è pronto.'); disegna(); return false; }
+      files.push({ nome: nomi[L[i].id].nome, testo: R.testo, atteso: D.DIS.attesoDaAnalisi(R.A) });
+    }
+    if (!D.scaricaPiu) { S.err = 'Non riesco a salvare più file da qui.'; disegna(); return false; }
+    S.salvando = true; S.err = ''; S.msg = 'Sto salvando ' + files.length + ' DXF…';
+    var chiudi = function (r) {
+      S.salvando = false; esitoPiu(r); disegna();
+    };
+    var p = D.scaricaPiu(files);   /* subito, nel clic: la finestra delle cartelle lo richiede */
+    disegna();
+    p.then(chiudi, function () { chiudi({ salvati: [], mancano: files.map(function (f) { return f.nome; }), annullato: false }); });
+    return true;
+  }
+  function esitoPiu(r) {
+    var si = r.salvati || [], no = r.mancano || [], elenco = 'Salvati: ' + (si.join(', ') || 'nessuno') + '. Mancano: ' + no.join(', ') + '.';
+    S.err = ''; S.msg = '';
+    if (r.annullato) S.msg = si.length ? 'Salvataggio annullato. ' + elenco : 'Salvataggio annullato: non ho salvato niente.';
+    else if (no.length) S.err = 'Mi sono fermato. ' + elenco;
+    else if (r.dove === 'download') S.msg = 'Ho mandato ai Download ' + si.length + ' file: ' + si.join(', ') + '. Controlla che ci siano tutti: se il browser chiede di permettere più download, consenti.';
+    else { S.msg = 'Salvati ' + si.length + ' DXF controllati: ' + si.join(', ') + '.'; if (D.showSaved) D.showSaved('Salvati ' + si.length + ' DXF'); }
+  }
   function apriCompleto() {
-    var R = controlla(); S.buchi = R.buchi;
+    var R = controlla(S.piano); S.buchi = R.buchi;
     if (!R.ok) { S.err = R.righe[R.righe.length - 1] || 'Il disegno non è pronto.'; disegna(); return; }
     if (!D.apriFile) return;
-    var f; try { f = new File([R.testo], nomeFile() + '.dxf', { type: 'application/dxf' }); } catch (e) { f = new Blob([R.testo], { type: 'application/dxf' }); f.name = nomeFile() + '.dxf'; }
+    var base = pieni().length > 1 ? nomiPiani()[S.piano].base : nomeFile();
+    var f; try { f = new File([R.testo], base + '.dxf', { type: 'application/dxf' }); } catch (e) { f = new Blob([R.testo], { type: 'application/dxf' }); f.name = base + '.dxf'; }
     D.apriFile(f);
   }
 
@@ -631,7 +737,9 @@
       svg.append(el('path', { d: d, class: 'c2-griglia' }));
       var o = aSchermo([0, 0]); svg.append(el('path', { d: 'M' + o[0] + ' 0V' + S.H + 'M0 ' + o[1] + 'H' + S.W, class: 'c2-assi' }));
     }
-    S.ents.forEach(function (e) { svg.append(el('path', { d: pathEnt(e), class: 'c2-ent' + (S.sel[e.id] ? ' sel' : ''), 'data-id': e.id })); });
+    /* prima gli altri piani, attenuati, poi quello attivo sopra */
+    S.ents.forEach(function (e) { if (e.p !== S.piano) svg.append(el('path', { d: pathEnt(e), class: 'c2-ent altro', 'data-id': e.id })); });
+    attivi().forEach(function (e) { svg.append(el('path', { d: pathEnt(e), class: 'c2-ent' + (S.sel[e.id] ? ' sel' : ''), 'data-id': e.id })); });
     /* le misure dei pezzi scelti */
     var giaG = {};
     selezionati().slice(0, 60).forEach(function (e) {
@@ -651,13 +759,42 @@
     if (S.box) { var b1 = S.box; svg.append(el('rect', { x: Math.min(b1[0], b1[2]), y: Math.min(b1[1], b1[3]), width: Math.abs(b1[2] - b1[0]), height: Math.abs(b1[3] - b1[1]), class: 'c2-riquadro' })); }
     if (S.mouse && S.mx != null) { var et = etichettaMouse(); if (et) svg.append(el('text', { x: S.mx + 14, y: S.my - 12, class: 'c2-dinamico', 'data-testid': 'c2-dinamico' }, et)); }
   }
+  function rigaPeso(R) {
+    var sp = numero(S.sp);
+    if (!(R.A && R.A.pezzi && R.A.pezzi.length && !R.buchi.length && sp > 0 && D.peso)) return null;
+    var kg = D.peso(D.DIS.areaNetta(R.A), sp, S.mat); return kg == null ? null : 'Peso ' + String(Math.round(kg * 1000) / 1000).replace('.', ',') + ' kg (' + S.mat + ', ' + F(sp) + ' mm, teorico, fori tolti).';
+  }
+  /* con un piano solo come sempre; con più piani una riga per piano */
   function infoTesto() {
-    var R = controlla(); S.buchi = R.buchi;
-    var righe = R.righe.slice(), sp = numero(S.sp);
-    if (R.A && R.A.pezzi && R.A.pezzi.length && !R.buchi.length && sp > 0 && D.peso) {
-      var kg = D.peso(D.DIS.areaNetta(R.A), sp, S.mat); if (kg != null) righe.push('Peso ' + String(Math.round(kg * 1000) / 1000).replace('.', ',') + ' kg (' + S.mat + ', ' + F(sp) + ' mm, teorico, fori tolti).');
+    var righe = [], buchi = [], ok = true, n = 0;
+    S.piani.forEach(function (p) {
+      if (S.piani.length > 1 && !delPiano(p.id).length) { righe.push(nomePiano(p.id) + ': vuoto, non fa nessun file.'); return; }
+      var R = controlla(p.id), rr = R.righe.slice(), peso = rigaPeso(R);
+      if (peso) rr.push(peso);
+      buchi = buchi.concat(R.buchi); ok = ok && R.ok; n++;
+      if (S.piani.length > 1) righe.push(nomePiano(p.id) + ': ' + rr.join(' ')); else righe = rr;
+    });
+    return { ok: ok && n > 0, righe: righe, buchi: buchi };
+  }
+  /* la barra dei piani: si aggiorna senza ricreare il campo del nome (così non perde il fuoco) */
+  function disegnaPiani() {
+    var chiave = S.piani.map(function (p) { return p.id; }).join();
+    if (chiave !== U.pianiChiave) {
+      U.pianiChiave = chiave;
+      U.pianiTasti.replaceChildren.apply(U.pianiTasti, S.piani.map(function (p, i) {
+        var b = cm('button', 'c2-chip'); b.type = 'button'; b.setAttribute('data-testid', 'c2-piano-' + (i + 1));
+        b.addEventListener('click', function () { cambiaPiano(p.id); U.cmd.focus(); }); return b;
+      }));
     }
-    return { R: R, righe: righe };
+    S.piani.forEach(function (p, i) {
+      var b = U.pianiTasti.children[i], n = delPiano(p.id).length;
+      b.textContent = nomePiano(p.id) + ' (' + n + ')'; b.setAttribute('aria-label', nomePiano(p.id) + ', ' + n + (n === 1 ? ' elemento' : ' elementi'));
+      b.setAttribute('aria-pressed', p.id === S.piano ? 'true' : 'false');
+    });
+    var piu = S.piani.length > 1, i = posPiano(S.piano);
+    U.pianiTasti.hidden = !piu; U.pianoNomeL.hidden = !piu; U.pianoTogli.hidden = !piu;
+    U.pianoNome.placeholder = 'Piano ' + (i + 1);
+    if (document.activeElement !== U.pianoNome) U.pianoNome.value = S.piani[i].nome;
   }
 
   /* ---------------- interfaccia ---------------- */
@@ -670,10 +807,17 @@
     U.strum.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.st === S.strum ? 'true' : 'false'); });
     U.orto.setAttribute('aria-pressed', S.orto ? 'true' : 'false'); U.agg.setAttribute('aria-pressed', S.agganci ? 'true' : 'false'); U.gri.setAttribute('aria-pressed', S.vedGriglia ? 'true' : 'false');
     U.msg.textContent = S.err || S.msg || suggerimento(); U.msg.className = 'c2-msg' + (S.err ? ' err' : '');
-    var I = infoTesto(); U.stato.replaceChildren(); I.righe.forEach(function (t) { var p = document.createElement('p'); p.textContent = t; U.stato.append(p); });
-    U.stato.className = 'c2-stato' + (I.R.ok ? ' ok' : '');
-    U.dxf.disabled = !I.R.ok; U.tre.disabled = !I.R.ok;
-    U.conta.textContent = S.ents.length + (S.ents.length === 1 ? ' elemento' : ' elementi') + (nSel() ? ' · ' + nSel() + ' scelti' : '');
+    var I = infoTesto(); S.buchi = I.buchi; U.stato.replaceChildren(); I.righe.forEach(function (t) { var p = document.createElement('p'); p.textContent = t; U.stato.append(p); });
+    U.stato.className = 'c2-stato' + (I.ok ? ' ok' : '');
+    var L = pieni(), nomi = L.length > 1 ? nomiPiani() : null;
+    U.dxf.textContent = nomi ? 'Salva ' + L.length + ' DXF per il laser' : 'Scarica DXF per il laser';
+    U.dxf.disabled = S.salvando || !I.ok; U.tre.disabled = !controlla(S.piano).ok;
+    U.tre.textContent = 'Passa al 3D e al controllo completo' + (S.piani.length > 1 ? ' (' + nomePiano(S.piano) + ')' : '');
+    U.files.hidden = !nomi; U.files.replaceChildren();
+    if (nomi) { U.files.append(cm('p', 'c2-et', 'File che usciranno')); L.forEach(function (p) { U.files.append(cm('p', null, nomi[p.id].nome)); }); }
+    var nA = attivi().length;
+    U.conta.textContent = nA + (nA === 1 ? ' elemento' : ' elementi') + (nSel() ? ' · ' + nSel() + ' scelti' : '');
+    disegnaPiani();
     var conOpz = strumentoClic(); U.opz.hidden = !conOpz;
     if (conOpz) { U.opzEt.textContent = ETICHETTE_OPZ[chiaveOpz()]; if (document.activeElement !== U.opzIn) U.opzIn.value = F(S.opz[chiaveOpz()]); }
     var ch = chiaveMod(); if (ch !== U.modChiave) { U.modChiave = ch; costruisciModifica(); } else aggiornaModifica();
@@ -697,8 +841,19 @@
     [1, 5, 10, 50].forEach(function (v) { var o = document.createElement('option'); o.value = v; o.textContent = v + ' mm'; if (v === S.griglia) o.selected = true; passo.append(o); });
     passo.addEventListener('change', function () { S.griglia = numero(passo.value) || 10; U.gri.textContent = 'Griglia ' + S.griglia + ' mm'; disegna(); });
     aiuti.append(U.orto, U.agg, U.gri, passo, bottone('c2-zoom-tutto', 'Vedi tutto', function () { zoomTutto(); disegna(); }, 'piccolo'),
-      bottone('c2-svuota', 'Nuovo disegno', function () { if (S.ents.length && !confirmSoft()) return; prima(); S.ents = []; S.sel = {}; S.pti = []; S.buchi = []; salva(); zoomTutto(); S.msg = 'Foglio pulito: puoi annullare se ti serve.'; disegna(); }, 'piccolo'));
+      bottone('c2-svuota', 'Nuovo disegno', function () { if (S.ents.length && !confirmSoft()) return; prima(); S.ents = []; S.piani = [{ id: npid(), nome: '' }]; S.piano = S.piani[0].id; S.sel = {}; S.pick = null; S.pti = []; S.buchi = []; salva(); zoomTutto(); S.msg = 'Foglio pulito: puoi annullare se ti serve.'; disegna(); }, 'piccolo'));
     U.conta = document.createElement('span'); U.conta.className = 'c2-conta'; U.conta.setAttribute('data-testid', 'c2-conta'); aiuti.append(U.conta);
+    var piani = cm('div', 'c2-piani'); piani.setAttribute('role', 'group'); piani.setAttribute('aria-label', 'Piani del disegno');
+    U.pianiTasti = cm('div', 'c2-chips'); U.pianiChiave = '';
+    var piuP = cm('button', 'c2-chip', '+ Aggiungi piano'); piuP.type = 'button'; piuP.setAttribute('data-testid', 'c2-piano-aggiungi'); piuP.addEventListener('click', function () { aggiungiPiano(); U.cmd.focus(); });
+    U.pianoNomeL = cm('label', 'c2-piano-n'); U.pianoNome = cm('input', 'pv-in'); U.pianoNome.setAttribute('data-testid', 'c2-piano-nome'); U.pianoNome.autocomplete = 'off'; U.pianoNome.maxLength = 30;
+    U.pianoNome.setAttribute('aria-label', 'Nome del piano'); U.pianoNomeL.append(cm('span', null, 'Nome'), U.pianoNome);
+    var daSalvare = false;   /* un solo passo di annulla ogni volta che si entra nel campo */
+    U.pianoNome.addEventListener('focus', function () { daSalvare = true; });
+    U.pianoNome.addEventListener('input', function () { if (daSalvare) { prima(); daSalvare = false; } S.piani[posPiano(S.piano)].nome = U.pianoNome.value; salva(); disegna(); });
+    U.pianoNome.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); U.cmd.focus(); } });
+    U.pianoTogli = cm('button', 'c2-chip', 'Togli piano'); U.pianoTogli.type = 'button'; U.pianoTogli.setAttribute('data-testid', 'c2-piano-togli'); U.pianoTogli.addEventListener('click', function () { togliPiano(); U.cmd.focus(); });
+    piani.append(U.pianiTasti, piuP, U.pianoNomeL, U.pianoTogli);
     var svg = el('svg', { class: 'c2-svg', 'data-testid': 'c2-svg', role: 'application', 'aria-label': 'Foglio da disegno 2D', tabindex: '0' }); S.svg = svg;
     var riga = document.createElement('div'); riga.className = 'c2-riga';
     var lab = document.createElement('label'); lab.className = 'c2-cmd-l'; lab.textContent = 'Comando'; lab.setAttribute('for', 'c2-cmd');
@@ -715,7 +870,7 @@
     U.opz = document.createElement('div'); U.opz.className = 'c2-opz'; U.opz.hidden = true; U.opz.setAttribute('data-testid', 'c2-opz-riga');
     U.opzEt = document.createElement('span'); U.opzIn = document.createElement('input'); U.opzIn.className = 'pv-in'; U.opzIn.setAttribute('data-testid', 'c2-opz'); U.opzIn.inputMode = 'decimal'; U.opzIn.autocomplete = 'off';
     U.opzIn.addEventListener('input', function () { var v = numero(U.opzIn.value); if (v > 0) { S.opz[chiaveOpz()] = v; S.err = ''; S.msg = suggerimento(); U.msg.textContent = S.msg; U.msg.className = 'c2-msg'; disegnaSvg(); } });
-    U.opz.append(U.opzEt, U.opzIn);
+    U.opz.append(U.opzEt, U.opzIn); riga.append(U.opz);   /* sulla riga del comando: quando compare il foglio non si sposta */
     /* opzione filetto (09/12/2026): con il cerchio, M10 o M10x1 nel comando → «Da filettare» o «Passante»; il tocco scrive Ø… e si conferma con Invio */
     if (radice.FILETTO) setTimeout(function () { if (U.cmd.isConnected) radice.FILETTO.attacca(U.cmd, riga, function (v) { U.cmd.value = 'Ø' + v; U.cmd.dispatchEvent(new Event('input')); U.cmd.focus(); }); }, 0);
     U.msg = document.createElement('p'); U.msg.className = 'c2-msg'; U.msg.setAttribute('data-testid', 'c2-msg'); U.msg.setAttribute('role', 'status');
@@ -731,12 +886,16 @@
     selm.addEventListener('change', function () { S.mat = selm.value; salva(); disegna(); }); lm.append(sm, selm); lato.append(lm);
     U.stato = document.createElement('div'); U.stato.className = 'c2-stato'; U.stato.setAttribute('data-testid', 'c2-stato'); U.stato.setAttribute('role', 'status'); lato.append(U.stato);
     U.dxf = bottone('c2-dxf', 'Scarica DXF per il laser', scaricaDxf, 'primary dis-grande'); U.tre = bottone('c2-apri-3d', 'Passa al 3D e al controllo completo', apriCompleto, 'dis-grande');
-    lato.append(U.dxf, U.tre);
+    U.files = cm('div', 'c2-file'); U.files.setAttribute('data-testid', 'c2-file-lista'); U.files.hidden = true;
+    lato.append(U.dxf, U.files, U.tre);
     var nota = document.createElement('p'); nota.className = 'c2-nota'; nota.textContent = 'Il 3D, il DXF quotato, lo STEP e il preventivo si fanno nel controllo completo, con lo stesso motore del pannello.'; lato.append(nota);
-    var area = document.createElement('div'); area.className = 'c2-area dk-card'; area.append(barra, aiuti, svg, riga, U.opz, U.msg);
+    var area = document.createElement('div'); area.className = 'c2-area dk-card'; var su = cm('div', 'c2-su'); su.append(barra, aiuti); area.append(su, piani, svg, riga, U.msg);
     var gr = document.createElement('div'); gr.className = 'c2-griglia-pag'; gr.append(area, lato);
     wrap.append(gr); host.replaceChildren(wrap);
     eventi(svg);
+    /* se il foglio cambia misura (finestra ridimensionata) la griglia lo riempie di nuovo */
+    if (S.osserva) S.osserva.disconnect();
+    if (radice.ResizeObserver) { S.osserva = new ResizeObserver(function () { if (svg.isConnected) disegnaSvg(); }); S.osserva.observe(svg); }
     requestAnimationFrame(function () { var r = svg.getBoundingClientRect(); S.W = r.width || 800; S.H = r.height || 520; if (S.vista.k === 1) zoomTutto(); disegna(); });
     disegna();
   }
@@ -925,9 +1084,9 @@
   }
   function chiaveMod() {
     var sel = selezionati(); if (!sel.length) return '';
-    var g = gruppoSel(); if (g) return 'g:' + g;
-    if (sel.length === 1) return 'e:' + sel[0].id + sel[0].t;
-    return 'n:' + sel.length;
+    var pp = '|' + S.piano + JSON.stringify(S.piani), g = gruppoSel(); if (g) return 'g:' + g + pp;
+    if (sel.length === 1) return 'e:' + sel[0].id + sel[0].t + pp;
+    return 'n:' + sel.length + pp;
   }
   function aggiornaModifica() { (U.modAgg || []).forEach(function (f) { f(); }); }
   function costruisciModifica() {
@@ -939,6 +1098,11 @@
     if (g && membri(g)[0] && membri(g)[0].rp) pannelloRett(host, g);
     else if (sel.length === 1) pannelloEnt(host, sel[0].id);
     else { host.append(cm('h3', 'c2-mod-t', sel.length + ' elementi scelti'), cm('p', 'c2-aiuto', 'Sposta, copia e cancella valgono per tutti. Per cambiare una misura scegli un solo elemento.')); }
+    if (S.piani.length > 1) {
+      var b = cm('div', 'c2-blocco'), altri = [];
+      S.piani.forEach(function (p, i) { if (p.id !== S.piano) altri.push(bottoneM('c2-porta-' + (i + 1), nomePiano(p.id), function () { portaIn(p.id); })); });
+      b.append(cm('p', 'c2-et', 'Porta in un altro piano'), rigaM(altri)); host.append(b);
+    }
     aggiornaModifica();
   }
 
@@ -947,7 +1111,7 @@
   function chiaveOpz() { return S.strum === 'offset' ? 'offset' : S.strum === 'raccordo' ? 'raggio' : 'smusso'; }
   function trova(w) {
     var tol = 9 / S.vista.k, best = null;
-    S.ents.forEach(function (e) { var d = distEnt(w, e); if (d <= tol && (!best || d < best.d)) best = { d: d, e: e }; });
+    attivi().forEach(function (e) { var d = distEnt(w, e); if (d <= tol && (!best || d < best.d)) best = { d: d, e: e }; });
     return best ? best.e : null;
   }
   function clicStrumento(w) {
@@ -992,9 +1156,13 @@
       if (ev.button !== 0) return;
       if (S.strum === 'sel') {
         var w = aMondo(q[0], q[1]), tol = 7 / S.vista.k, best = null;
-        S.ents.forEach(function (e) { var d = distEnt(w, e); if (d <= tol && (!best || d < best.d)) best = { d: d, e: e }; });
+        attivi().forEach(function (e) { var d = distEnt(w, e); if (d <= tol && (!best || d < best.d)) best = { d: d, e: e }; });
         if (best) { var idsB = idsDi(best.e); if (!ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !S.sel[best.e.id]) S.sel = {}; if (S.sel[best.e.id] && (ev.ctrlKey || ev.shiftKey)) idsB.forEach(function (i2) { delete S.sel[i2]; }); else idsB.forEach(function (i2) { S.sel[i2] = true; }); S.msg = suggerimento(); disegna(); }
-        else { if (!ev.ctrlKey && !ev.shiftKey) S.sel = {}; S.box = [q[0], q[1], q[0], q[1]]; }
+        else {
+          if (!ev.ctrlKey && !ev.shiftKey) S.sel = {}; S.box = [q[0], q[1], q[0], q[1]];
+          var fuori = S.ents.filter(function (e) { return e.p !== S.piano && distEnt(w, e) <= tol; })[0];
+          if (fuori) { S.err = ''; S.msg = 'Questa linea è in «' + nomePiano(fuori.p) + '»: passa a quel piano per sceglierla.'; disegna(); }
+        }
         return;
       }
       if (strumentoClic()) { clicStrumento(aMondo(q[0], q[1])); return; }
@@ -1006,7 +1174,7 @@
         var b = S.box; S.box = null;
         if (Math.abs(b[2] - b[0]) > 4 || Math.abs(b[3] - b[1]) > 4) {
           var p0 = aMondo(Math.min(b[0], b[2]), Math.max(b[1], b[3])), p1 = aMondo(Math.max(b[0], b[2]), Math.min(b[1], b[3]));
-          S.ents.forEach(function (e) { var x = boxEnt(e); if (x[0] >= p0[0] - 1e-9 && x[1] >= p0[1] - 1e-9 && x[2] <= p1[0] + 1e-9 && x[3] <= p1[1] + 1e-9) S.sel[e.id] = true; });
+          attivi().forEach(function (e) { var x = boxEnt(e); if (x[0] >= p0[0] - 1e-9 && x[1] >= p0[1] - 1e-9 && x[2] <= p1[0] + 1e-9 && x[3] <= p1[1] + 1e-9) S.sel[e.id] = true; });
           espandiSel();
         }
         disegna();
@@ -1023,9 +1191,11 @@
   /* tasti: solo quando il disegno 2D è sullo schermo e non si scrive in un altro campo */
   document.addEventListener('keydown', function (ev) {
     if (!S.host || !S.host.isConnected) return;
+    if (document.querySelector('.overlay')) return;   /* con una finestra aperta i tasti sono della finestra, non del disegno */
     var t = ev.target, inCmd = t === U.cmd, scrive = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable) && !inCmd;
     if (scrive) return;
     var k = ev.key;
+    if ((k === 'PageUp' || k === 'PageDown') && S.piani.length > 1) { ev.preventDefault(); var vicino = S.piani[posPiano(S.piano) + (k === 'PageUp' ? -1 : 1)]; if (vicino) cambiaPiano(vicino.id); return; }
     if ((ev.ctrlKey || ev.metaKey) && (k === 'z' || k === 'Z')) { ev.preventDefault(); if (ev.shiftKey) ripeti(); else annulla(); disegna(); return; }
     if ((ev.ctrlKey || ev.metaKey) && (k === 'y' || k === 'Y')) { ev.preventDefault(); ripeti(); disegna(); return; }
     if (k === 'F8') { ev.preventDefault(); S.orto = !S.orto; disegna(); return; }
@@ -1047,8 +1217,10 @@
     clic: function (x, y) { if (strumentoClic()) clicStrumento([x, y]); else punto(puntoVero([x, y])); return radice.CAD2D.stato(); },
     mouse: function (x, y) { S.mouse = [x, y]; },
     seleziona: function (ids) { S.sel = {}; (ids || []).forEach(function (i) { S.sel[i] = true; }); disegna(); },
-    stato: function () { var R = controlla(); return { n: S.ents.length, ents: JSON.parse(JSON.stringify(S.ents)), strum: S.strum, pti: S.pti.length, ok: R.ok, righe: R.righe, buchi: R.buchi.length, msg: S.msg, err: S.err, orto: S.orto, sel: Object.keys(S.sel) }; },
-    svuota: function () { S.ents = []; S.sel = {}; S.pti = []; S.pick = null; S.storia = []; S.futuro = []; S.buchi = []; salva(); disegna(); },
+    piano: function (n) { if (S.piani[n - 1]) cambiaPiano(S.piani[n - 1].id); return radice.CAD2D.stato(); },
+    aggiungiPiano: function () { aggiungiPiano(); return radice.CAD2D.stato(); },
+    stato: function () { var I = infoTesto(), uno = S.piani.length === 1; return { n: S.ents.length, ents: JSON.parse(JSON.stringify(S.ents)), piani: S.piani.map(function (p) { return { id: p.id, nome: p.nome, n: delPiano(p.id).length, ok: controlla(p.id).ok }; }), piano: S.piano, strum: S.strum, pti: S.pti.length, ok: I.ok, righe: uno ? controlla(S.piano).righe.slice() : I.righe, buchi: I.buchi.length, msg: S.msg, err: S.err, orto: S.orto, sel: Object.keys(S.sel) }; },
+    svuota: function () { S.piani = [{ id: 'p1', nome: '' }]; S.piano = 'p1'; pidc = 2; S.memo = {}; S.ents = []; S.sel = {}; S.pti = []; S.pick = null; S.storia = []; S.futuro = []; S.buchi = []; salva(); disegna(); },
     _snap: function (x, y) { var r = puntoVero([x, y]); return { p: r, snap: S.snapP, strum: S.strum, agg: S.agganci, k: S.vista.k }; },
     _interni: { puntoDaTesto: puntoDaTesto, arcoDa3: arcoDa3, cerchio3: cerchio3, incrocio: incrocio, posFori: posFori, consigliatoRett: consigliatoRett, offsetCalcola: offsetCalcola, raccordoCalcola: raccordoCalcola, creaGruppo: creaGruppo, rpNuovo: rpNuovo, pulisciRp: pulisciRp, membri: membri, S: S }
   };

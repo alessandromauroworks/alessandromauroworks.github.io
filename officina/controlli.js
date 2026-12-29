@@ -400,7 +400,7 @@
     var listaId = inp.getAttribute('list') || inp.getAttribute('data-sc-lista') || '';
     if (inp.hasAttribute('list')) { inp.setAttribute('data-sc-lista', listaId); inp.removeAttribute('list'); }
     var cliente = opz.cliente != null ? opz.cliente : /clienti/.test(listaId);
-    var MAX = opz.max || 8, id = 'sc-cb-' + (++contatore), attivo = -1, righe = [], mio = null, lista = null;
+    var MAX = opz.max || 8, id = 'sc-cb-' + (++contatore), attivo = -1, righe = [], mio = null, lista = null, zitto = false;
     inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-autocomplete', 'list'); inp.setAttribute('aria-expanded', 'false'); inp.setAttribute('aria-controls', id); inp.setAttribute('autocomplete', 'off');
     function sorgenti() {
       if (typeof opz.voci === 'function') return opz.voci();
@@ -431,7 +431,8 @@
       if (!trovati.length && !nuovoVoce) { chiudi(); return; }
       if (!mio) {
         lista = el('div', { class: 'sc-lista sc-lista-cb', role: 'listbox', id: id, 'aria-label': 'Suggerimenti', 'data-testid': 'sc-lista' });
-        mio = apriStrato({ trigger: null, corpo: lista, classe: 'sc-cerca-foglio', ancora: inp, larghMin: 0, modo: 'sotto', testid: 'sc-foglio', alTasto: function () { return false; } });
+        mio = apriStrato({ trigger: null, corpo: lista, classe: 'sc-cerca-foglio', ancora: inp, larghMin: 0, modo: 'sotto', testid: 'sc-foglio', alTasto: function () { return false; },
+          alChiudere: function () { mio = null; attivo = -1; inp.setAttribute('aria-expanded', 'false'); } });   /* chiuso con Esc o toccando fuori: si può riaprire scrivendo */
         mio.trigger = inp;
         /* il campo di testo tiene il fuoco: i tasti li ascolta il campo (sotto), non lo strato */
       }
@@ -460,7 +461,7 @@
       imposta(-1, false);
     }
     inp.addEventListener('input', disegna);
-    inp.addEventListener('focus', function () { if (!inp.readOnly && !inp.disabled) disegna(); });
+    inp.addEventListener('focus', function () { if (!zitto && !inp.readOnly && !inp.disabled) disegna(); });
     inp.addEventListener('click', function () { if (!mio) disegna(); });
     inp.addEventListener('blur', function () { setTimeout(function () { if (document.activeElement !== inp) chiudi(); }, 120); });
     inp.addEventListener('keydown', function (ev) {
@@ -472,7 +473,8 @@
       else if (k === 'Escape') { ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation(); chiudi(); }
       else if (k === 'Tab') chiudi();
     }, true);
-    inp._sc = { chiudi: chiudi, disegna: disegna };
+    /* fuoco dato dal codice (errore nel modulo): l'elenco resta chiuso finché non si tocca o si scrive */
+    inp._sc = { chiudi: chiudi, disegna: disegna, fuocoZitto: function () { chiudi(); zitto = true; inp.focus(); zitto = false; } };
     return inp._sc;
   }
 

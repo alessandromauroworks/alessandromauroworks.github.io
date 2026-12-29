@@ -380,7 +380,7 @@
       if (!String(testo).trim()) { st.r = null; st.spec = null; area.replaceChildren(h('p', { class: 'dis-box att', role: 'alert', testid: 'cmd-vuoto', text: 'Non hai scritto niente. Scrivi com\'è il pezzo, oppure detta con il microfono della tastiera.' })); return; }
       var r = interpreta(testo, { raccordoBase: host.raccordoBase ? host.raccordoBase() : 3 });
       st.r = r; st.spec = r.ok ? r.spec : null; st.altro = false;
-      if (st.spec) st.spec.nome = nomeAuto(st.spec);
+      if (st.spec) st.spec.nome = st.nomeMesso = nomeAuto(st.spec);
       disegna();
     }
     /* ---- la card ---- */
@@ -431,6 +431,11 @@
     var testoOffset = h('p', { class: 'pv-aiuto cmd-offset', testid: 'cmd-offset-testo' });
     function aggiorna() {
       var spec = st.spec; if (!spec) return;
+      /* il nome messo dal pannello segue le misure; quello scritto a mano no */
+      if (st.nomeMesso && spec.nome === st.nomeMesso) {
+        var nuovo = nomeAuto(spec), campo = area.querySelector('[data-testid="cmd-f-nome"]');
+        if (nuovo !== spec.nome) { spec.nome = st.nomeMesso = nuovo; if (campo) campo.value = nuovo; }
+      }
       var rev = PEZ.revisiona(spec), n = blocchi(rev);
       var riga = n ? null : PEZ.riassunto(spec);
       boxCm.replaceChildren(PEZ.riquadro(h, rev, { testid: 'cosa-manca' }),
@@ -470,7 +475,7 @@
       var mats = MAT_UI.slice(); if (spec.mat && mats.indexOf(spec.mat) < 0) mats.unshift(spec.mat);
       var sMat = h('select', { class: 'dis-sel pv-sel', testid: 'cmd-f-mat', 'aria-label': 'Materiale', onchange: function (ev) { spec.mat = ev.target.value; aggiorna(); } },
         [h('option', { value: '', text: 'Scegli il materiale' })].concat(mats.map(function (m) { var o = h('option', { value: m, text: m }); if (m === spec.mat) o.selected = true; return o; })));
-      var iNome = h('input', { type: 'text', autocomplete: 'off', class: 'pv-in largo', testid: 'cmd-f-nome', 'aria-label': 'Nome del pezzo', value: spec.nome || '', oninput: function (ev) { spec.nome = ev.target.value; aggiorna(); } });
+      var iNome = h('input', { type: 'text', autocomplete: 'off', class: 'pv-in largo', testid: 'cmd-f-nome', 'aria-label': 'Nome del pezzo', value: spec.nome || '', oninput: function (ev) { st.nomeMesso = null; spec.nome = ev.target.value; aggiorna(); } });
       kids.push(h('div', { class: 'cmd-campi' }, [
         h('div', { class: 'pv-campo cmd-campo' }, [h('label', { class: 'pv-et', text: 'Spessore' }), h('div', { class: 'pv-riga-in' }, [iSp, h('span', { class: 'pv-un', text: 'mm' })])]),
         h('div', { class: 'pv-campo cmd-campo' }, [h('label', { class: 'pv-et', text: 'Materiale' }), sMat]),
@@ -521,7 +526,7 @@
       var pc = host.precarica;
       ta.value = pc.testo || '';
       st.r = pc.r; st.spec = pc.r.ok ? pc.r.spec : null; st.dubbi = (pc.dubbi || []).slice(0, 30); st.spuntati = {};
-      if (st.spec && !st.spec.nome) st.spec.nome = pc.nome || nomeAuto(st.spec);
+      st.nomeMesso = null; if (st.spec && !st.spec.nome) { st.spec.nome = pc.nome || nomeAuto(st.spec); if (!pc.nome) st.nomeMesso = st.spec.nome; }
       disegna();
     } else ta.focus();
     return { chiudi: chiudi, capisci: capisci };

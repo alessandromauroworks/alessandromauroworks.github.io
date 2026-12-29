@@ -665,6 +665,23 @@ function puntiBordi(bs, passo) {
   return out;
 }
 
+/* rettangolo d'ingombro esatto: ai punti si aggiungono le punte vere degli archi (0°, 90°, 180°, 270°).
+   Prima si misurava sui punti presi ogni 3° e sugli archi grandi (coni) l'ingombro usciva più corto anche di 0,4 mm (29/12/2026) */
+function riquadroBordi(bs, pol) {
+  var b = riquadro(pol).slice();
+  bs.forEach(function (e) {
+    if (e.t !== 'A') return;
+    var da = e.ccw ? e.p0 : e.p1, a = e.ccw ? e.p1 : e.p0;
+    var g0 = gradi(Math.atan2(da[1] - e.c[1], da[0] - e.c[0])), amp = norm360(gradi(Math.atan2(a[1] - e.c[1], a[0] - e.c[0])) - g0);
+    if (amp < 1e-9) amp = 360;
+    for (var q = 0; q < 4; q++) {
+      if (norm360(q * 90 - g0) > amp) continue;
+      if (q === 0) b[2] = Math.max(b[2], e.c[0] + e.r); else if (q === 1) b[3] = Math.max(b[3], e.c[1] + e.r);
+      else if (q === 2) b[0] = Math.min(b[0], e.c[0] - e.r); else b[1] = Math.min(b[1], e.c[1] - e.r);
+    }
+  });
+  return b;
+}
 /* Che tipo di foro è */
 function tipoForo(bs) {
   if (bs.length === 1 && bs[0].t === 'C') return { tipo: 'tondo', d: 2 * bs[0].r, c: bs[0].c };
@@ -678,7 +695,7 @@ function tipoForo(bs) {
     }
   }
   if (bs.length === 2 && archi.length === 2 && Math.abs(archi[0].r - archi[1].r) < 1e-3 && dist(archi[0].c, archi[1].c) < 1e-3) return { tipo: 'tondo', d: 2 * archi[0].r, c: archi[0].c };
-  var pts = puntiBordi(bs), b = riquadro(pts);
+  var pts = puntiBordi(bs), b = riquadroBordi(bs, pts);
   return { tipo: 'sagomato', l: b[2] - b[0], h: b[3] - b[1], c: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] };
 }
 
@@ -716,13 +733,13 @@ function analizzaLettura(Lt, opz) {
   var piegheStrane = dd.prim.filter(function (p) { return p.piega && p.t !== 'L'; }).length;
   var ct = contorni(taglio);
   /* contorni chiusi: poligoni e annidamento */
-  var lista = ct.chiusi.map(function (c) {
+  var nulli = [], lista = ct.chiusi.map(function (c) {
     var bs = bordi(c);
     var pol = puntiBordi(bs, 3);
     var a = area(pol);
     if (a < 0) { bs = inverti(bs); pol = pol.slice().reverse(); a = -a; }
-    return { bs: bs, pol: pol, area: a, box: riquadro(pol), padre: -1, prof: 0 };
-  }).filter(function (c) { return c.area > 1e-8; });
+    return { bs: bs, pol: pol, area: a, box: riquadroBordi(bs, pol), padre: -1, prof: 0 };
+  }).filter(function (c) { if (c.area > 1e-8) return true; if (dist([c.box[0], c.box[1]], [c.box[2], c.box[3]]) > TOL_BUCO) nulli.push(c); return false; });   /* area zero: un «otto» con i due anelli uguali. Non è un pezzo, ma non deve sparire in silenzio */
   /* un contorno aperto quasi chiuso fa comunque da bordo: i fori dentro restano fori */
   ct.aperti.forEach(function (a) {
     var pol = [];
@@ -739,7 +756,7 @@ function analizzaLettura(Lt, opz) {
     });
     bs.push({ t: 'L', a: a.fin, b: a.ini, ponte: true });
     if (ar < 0) { bs = inverti(bs); pol = pol.slice().reverse(); ar = -ar; }
-    lista.push({ bs: bs, pol: pol, area: ar, box: riquadro(pol), padre: -1, prof: 0, aperto: true });
+    lista.push({ bs: bs, pol: pol, area: ar, box: riquadroBordi(bs, pol), padre: -1, prof: 0, aperto: true });
   });
   lista.sort(function (x, y) { return y.area - x.area; });
   /* chi sta dentro chi: griglia sui riquadri, così anche con migliaia di fori non si blocca */
@@ -754,7 +771,7 @@ function analizzaLettura(Lt, opz) {
       var j = cand[q], p = lista[j];
       if (pt[0] < p.box[0] || pt[0] > p.box[2] || pt[1] < p.box[1] || pt[1] > p.box[3]) continue;
       if (c.padre !== -1 && lista[c.padre].area <= p.area) continue;
-      if (dentro(pt, p.pol) && dentro(mezzo, p.pol)) c.padre = j;
+      if (dentroBordi(pt, p.bs) && dentroBordi(mezzo, p.bs)) c.padre = j;   /* esatto: sul poligono di disegno un foro vicino a un bordo tondo grande finiva fuori */
     }
     for (var x = cellaX(c.box[0]); x <= cellaX(c.box[2]); x++) for (var y = cellaY(c.box[1]); y <= cellaY(c.box[3]); y++) (griglia[x + ':' + y] = griglia[x + ':' + y] || []).push(i);
   });
@@ -775,8 +792,11 @@ function analizzaLettura(Lt, opz) {
   if (annidati) { var radice = lista.filter(function (c) { return c.prof >= 2; })[0]; while (radice.padre !== -1) radice = lista[radice.padre]; cornice = radice.box; }
   /* ingombro */
   var tuttiPunti = [];
-  lista.forEach(function (c) { if (c.prof === 0) aggiungiTutti(tuttiPunti, c.pol); });
-  ct.aperti.forEach(function (a) { a.lati.forEach(function (l) { aggiungiTutti(tuttiPunti, puntiLato(l, 10)); }); });
+  lista.concat(nulli).forEach(function (c) { if (c.prof === 0) tuttiPunti.push([c.box[0], c.box[1]], [c.box[2], c.box[3]]); });
+  ct.aperti.forEach(function (a) { a.lati.forEach(function (l) {
+    var p = l.p, pts = puntiLato(l, 10); aggiungiTutti(tuttiPunti, pts);
+    if (p.t === 'A') { var bA = riquadroBordi([{ t: 'A', c: p.c, r: p.r, p0: arcoInizio(p), p1: arcoFine(p), ccw: true }], pts); tuttiPunti.push([bA[0], bA[1]], [bA[2], bA[3]]); }
+  }); });
   if (!tuttiPunti.length) taglio.forEach(function (p) { if (p.t === 'L') tuttiPunti.push(p.a, p.b); else if (p.c) tuttiPunti.push([p.c[0] - p.r, p.c[1] - p.r], [p.c[0] + p.r, p.c[1] + p.r]); });
   var box = tuttiPunti.length ? riquadro(tuttiPunti) : [0, 0, 0, 0];
   /* contorni aperti: buchi tra estremi liberi */
@@ -798,9 +818,169 @@ function analizzaLettura(Lt, opz) {
     insunits: ins, misura: Lt.misura, dimlfac: Lt.dimlfac, fattore: fattore, conti: ex.conti, testi: ex.testi, layerEsclusi: ex.layerEsclusi,
     doppioni: dd.tolti, segnaliDoppioni: dd.segnali,
     taglio: taglio, pieghe: pieghe, piegheStrane: piegheStrane,
-    pezzi: pezzi, aperti: ct.aperti, buchi: buchi, ponti: ct.ponti, sciolte: sciolte, annidati: annidati, cornice: cornice,
+    pezzi: pezzi, nulli: nulli, aperti: ct.aperti, buchi: buchi, ponti: ct.ponti, sciolte: sciolte, annidati: annidati, cornice: cornice,
     box: box, L: box[2] - box[0], H: box[3] - box[1]
   };
+}
+
+/* ---------------- Contorni che si toccano, si incrociano o sono doppi (29/12/2026) ----------------
+   Un solo controllo per TUTTI i DXF del laser: si fa sul file riletto, su tutti i contorni insieme.
+   Il conto è esatto su linee, archi e cerchi (non sui poligoni di disegno): un foro a 0,01 mm dal bordo passa, uno tangente no.
+   Prima si confrontano i rettangoli d'ingombro dei lati (messi in fila lungo il lato più lungo del disegno), poi solo i vicini.
+   Le linee di piega non c'entrano: toccano il bordo per forza e non si tagliano. */
+var TOL_TOCCO = 0.005;   /* sotto 5 millesimi di mm tra due contorni non c'è lamiera */
+function giro2(x) { x = x % (2 * PI); return x < 0 ? x + 2 * PI : x; }
+/* un lato pronto per i conti: lunghezza, inizio e ampiezza dell'arco, ingombro */
+function latoEsatto(e) {
+  if (e.t === 'L') return { t: 'L', a: e.a, b: e.b, l: dist(e.a, e.b), box: [Math.min(e.a[0], e.b[0]), Math.min(e.a[1], e.b[1]), Math.max(e.a[0], e.b[0]), Math.max(e.a[1], e.b[1])] };
+  if (e.t === 'C') { var p = [e.c[0] + e.r, e.c[1]]; return { t: 'A', c: e.c, r: e.r, g0: 0, sw: 2 * PI, v: e.cw ? -1 : 1, a: p, b: p, l: 2 * PI * e.r, box: [e.c[0] - e.r, e.c[1] - e.r, e.c[0] + e.r, e.c[1] + e.r] }; }
+  var g0 = Math.atan2(e.p0[1] - e.c[1], e.p0[0] - e.c[0]), g1 = Math.atan2(e.p1[1] - e.c[1], e.p1[0] - e.c[0]), sw = giro2(e.ccw ? g1 - g0 : g0 - g1);
+  if (sw < 1e-11) sw = 2 * PI;
+  return { t: 'A', c: e.c, r: e.r, g0: g0, sw: sw, v: e.ccw ? 1 : -1, a: e.p0, b: e.p1, l: sw * e.r, box: riquadroBordi([e], [e.p0, e.p1]) };
+}
+/* il punto del lato più vicino a p e a che distanza sta dall'inizio, misurata lungo il lato: [punto, s] */
+function piuVicino(q, p) {
+  if (q.t === 'L') {
+    var dx = q.b[0] - q.a[0], dy = q.b[1] - q.a[1], k = q.l ? ((p[0] - q.a[0]) * dx + (p[1] - q.a[1]) * dy) / (q.l * q.l) : 0;
+    k = Math.max(0, Math.min(1, k)); return [[q.a[0] + k * dx, q.a[1] + k * dy], k * q.l];
+  }
+  var ux = p[0] - q.c[0], uy = p[1] - q.c[1], d = Math.hypot(ux, uy);
+  if (d < 1e-12) return [q.a, 0];
+  var g = giro2(q.v * (Math.atan2(uy, ux) - q.g0));
+  if (g <= q.sw) return [[q.c[0] + ux / d * q.r, q.c[1] + uy / d * q.r], g * q.r];
+  return dist(p, q.a) <= dist(p, q.b) ? [q.a, 0] : [q.b, q.l];
+}
+/* tutti i punti dove due lati si incrociano o stanno a meno di tol: gli incroci veri, le tangenze e gli estremi */
+function puntiVicini(q1, q2, tol) {
+  var P = [q1.a, q1.b, q2.a, q2.b], out = [];
+  if (q1.t === 'L' && q2.t === 'L') {
+    var ax = q1.b[0] - q1.a[0], ay = q1.b[1] - q1.a[1], bx = q2.b[0] - q2.a[0], by = q2.b[1] - q2.a[1], den = ax * by - ay * bx;
+    if (Math.abs(den) > 1e-12 * q1.l * q2.l) { var k = ((q2.a[0] - q1.a[0]) * by - (q2.a[1] - q1.a[1]) * bx) / den; P.push([q1.a[0] + k * ax, q1.a[1] + k * ay]); }
+  } else if (q1.t === 'L' || q2.t === 'L') {
+    var L = q1.t === 'L' ? q1 : q2, C = L === q1 ? q2 : q1;
+    if (L.l > 0) {
+      var ux = (L.b[0] - L.a[0]) / L.l, uy = (L.b[1] - L.a[1]) / L.l, s = (C.c[0] - L.a[0]) * ux + (C.c[1] - L.a[1]) * uy;
+      var f = [L.a[0] + s * ux, L.a[1] + s * uy], h = dist(f, C.c); P.push(f);
+      if (h < C.r) { var m = Math.sqrt(C.r * C.r - h * h); P.push([f[0] + m * ux, f[1] + m * uy], [f[0] - m * ux, f[1] - m * uy]); }
+    }
+  } else {
+    var dx = q2.c[0] - q1.c[0], dy = q2.c[1] - q1.c[1], d = Math.hypot(dx, dy), vx = d < 1e-12 ? 1 : dx / d, vy = d < 1e-12 ? 0 : dy / d;
+    P.push([q1.c[0] + q1.r * vx, q1.c[1] + q1.r * vy], [q1.c[0] - q1.r * vx, q1.c[1] - q1.r * vy], [q2.c[0] + q2.r * vx, q2.c[1] + q2.r * vy], [q2.c[0] - q2.r * vx, q2.c[1] - q2.r * vy]);
+    if (d > 1e-12) { var x = (d * d + q1.r * q1.r - q2.r * q2.r) / (2 * d), y2 = q1.r * q1.r - x * x; if (y2 > 0) { var y = Math.sqrt(y2); P.push([q1.c[0] + x * vx - y * vy, q1.c[1] + x * vy + y * vx], [q1.c[0] + x * vx + y * vy, q1.c[1] + x * vy - y * vx]); } }
+  }
+  P.forEach(function (p) {
+    var a = piuVicino(q1, p), b = piuVicino(q2, a[0]); a = piuVicino(q1, b[0]);
+    if (dist(a[0], b[0]) <= tol) out.push({ p: a[0], s1: a[1], s2: b[1] });
+  });
+  return out;
+}
+/* dentro o fuori da un contorno, esatto: poligono dei vertici, più o meno lo spicchio tra la corda e l'arco */
+function dentroBordi(p, bs) {
+  var ins = false;
+  bs.forEach(function (e) {
+    if (e.t === 'C' || (e.t === 'A' && bs.length === 1)) { if (dist(p, e.c) < e.r) ins = !ins; return; }
+    var a = e.t === 'L' ? e.a : e.p0, b = e.t === 'L' ? e.b : e.p1;
+    if (((a[1] > p[1]) !== (b[1] > p[1])) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) ins = !ins;
+    if (e.t === 'A' && dist(p, e.c) < e.r && ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) * (e.ccw ? 1 : -1) < 0) ins = !ins;
+  });
+  return ins;
+}
+/* doppio dell'area spazzata (dal punto o) andando dall'inizio del lato fino a s */
+function spazzata(q, s, o) {
+  if (q.t === 'L') { var k = q.l ? s / q.l : 0, x = q.a[0] - o[0], y = q.a[1] - o[1]; return k * (x * (q.b[1] - q.a[1]) - y * (q.b[0] - q.a[0])); }
+  var g = q.v * s / q.r, t1 = q.g0 + g, cx = q.c[0] - o[0], cy = q.c[1] - o[1];
+  return cx * q.r * (Math.sin(t1) - Math.sin(q.g0)) - cy * q.r * (Math.cos(t1) - Math.cos(q.g0)) + q.r * q.r * g;
+}
+/* A = analisi del disegno (o del file riletto). dove(p) = come si dice la posizione (se manca: dall'angolo in basso a sinistra).
+   Risponde: n = quanti problemi, righe = le frasi da mostrare (le prime 3), punti = dove segnarli, tocchi e doppi = quanti per tipo */
+function contatti(A, dove) {
+  var tol = TOL_TOCCO, cs = [], lati = [], trovati = {}, lista = [], mm = function (x) { return fmt(x, 2); };
+  dove = dove || function (p) { return 'a ' + mm(p[0] - A.box[0]) + ' mm da sinistra e ' + mm(p[1] - A.box[1]) + ' mm dal basso'; };
+  function metti(c, foro) { if (!c.aperto) cs.push({ bs: c.bs, box: c.box, info: c.info, foro: foro }); }
+  A.pezzi.forEach(function (p) { metti(p.esterno, false); p.fori.forEach(function (f) { metti(f, true); }); });
+  (A.nulli || []).forEach(function (c) { metti(c, false); });
+  cs.forEach(function (c, i) {
+    c.S = [0]; c.P = [0]; c.o = [c.box[0], c.box[1]]; c.q = c.bs.map(latoEsatto);
+    c.q.forEach(function (q, k) { q.i = i; q.k = k; lati.push(q); c.S.push(c.S[k] + spazzata(q, q.l, c.o)); c.P.push(c.P[k] + q.l); });
+  });
+  /* stesso contorno: conta solo se il punto stacca un anello vero. Spigoli, angoli molto stretti e raccordi tangenti no */
+  function anello(c, q1, q2, v) {
+    var x = q1.k <= q2.k ? [q1, v.s1, q2, v.s2] : [q2, v.s2, q1, v.s1], n = c.q.length;
+    var pa = piuPunto(x[0], x[1], c.o), pb = piuPunto(x[2], x[3], c.o);
+    var a = c.S[x[2].k] + spazzata(x[2], x[3], c.o) - c.S[x[0].k] - spazzata(x[0], x[1], c.o) + pb[0] * pa[1] - pb[1] * pa[0], per = c.P[x[2].k] + x[3] - c.P[x[0].k] - x[1];
+    return Math.abs(a) / 2 > tol * (per + tol) && Math.abs(c.S[n] - a) / 2 > tol * (c.P[n] - per + tol);
+  }
+  function piuPunto(q, s, o) { var p = q.t === 'L' ? (q.l ? [q.a[0] + (q.b[0] - q.a[0]) * s / q.l, q.a[1] + (q.b[1] - q.a[1]) * s / q.l] : q.a) : [q.c[0] + q.r * Math.cos(q.g0 + q.v * s / q.r), q.c[1] + q.r * Math.sin(q.g0 + q.v * s / q.r)]; return [p[0] - o[0], p[1] - o[1]]; }
+  var u = A.box[2] - A.box[0] >= A.box[3] - A.box[1] ? 0 : 1, w = 1 - u;
+  lati.sort(function (x, y) { return x.box[u] - y.box[u]; });
+  for (var i = 0; i < lati.length; i++) {
+    var q1 = lati[i], fine = q1.box[u + 2] + tol;
+    for (var j = i + 1; j < lati.length && lati[j].box[u] <= fine; j++) {
+      var q2 = lati[j];
+      if (q2.box[w] > q1.box[w + 2] + tol || q2.box[w + 2] < q1.box[w] - tol) continue;
+      var stesso = q1.i === q2.i, chi = Math.min(q1.i, q2.i) + ':' + Math.max(q1.i, q2.i), T = trovati[chi];
+      if (T && T.p.length > 1) continue;   /* di questi due contorni so già abbastanza */
+      if (stesso && q1.t === 'L' && q2.t === 'L' && (Math.abs(q1.k - q2.k) === 1 || Math.abs(q1.k - q2.k) === cs[q1.i].q.length - 1)) continue;   /* lati in fila: si toccano solo nello spigolo */
+      puntiVicini(q1, q2, tol).forEach(function (v) {
+        if (stesso && !anello(cs[q1.i], q1, q2, v)) return;
+        if (!T) { T = trovati[chi] = { a: cs[Math.min(q1.i, q2.i)], b: cs[Math.max(q1.i, q2.i)], stesso: stesso, p: [] }; lista.push(T); }
+        if (T.p.length < 2 && !T.p.some(function (p) { return dist(p, v.p) < 0.05; })) T.p.push(v.p);
+      });
+    }
+  }
+  function nome(c) {
+    var l = mm(c.box[2] - c.box[0]) + ' × ' + mm(c.box[3] - c.box[1]), i = c.info || {};
+    if (!c.foro) return c.bs.length === 1 && c.bs[0].t === 'C' ? 'il contorno tondo Ø ' + mm(2 * c.bs[0].r) : 'il contorno ' + l;
+    return i.tipo === 'tondo' ? 'il foro Ø ' + mm(i.d) : i.tipo === 'asola' ? 'l\'asola ' + mm(i.lunghezza) + ' × ' + mm(i.larghezza) : 'il foro sagomato ' + l;
+  }
+  /* si incrociano = un contorno sta un po' dentro e un po' fuori dall'altro; sennò si toccano soltanto.
+     Si guarda a metà tra un punto di contatto e il successivo, solo sui lati che si toccano */
+  function incrocia(a, b) {
+    var d = false, f = false;
+    b.q.forEach(function (q) {
+      if (d && f) return;
+      var S = [];
+      a.q.forEach(function (x) { if (x.box[0] <= q.box[2] + tol && x.box[2] >= q.box[0] - tol && x.box[1] <= q.box[3] + tol && x.box[3] >= q.box[1] - tol) puntiVicini(q, x, tol).forEach(function (v) { S.push(v.s1); }); });
+      if (!S.length) return;
+      S.push(0, q.l); S.sort(function (x, y) { return x - y; });
+      for (var k = 1; k < S.length && !(d && f); k++) {
+        if (S[k] - S[k - 1] < 0.02) continue;
+        var p = piuPunto(q, (S[k] + S[k - 1]) / 2, [0, 0]);
+        if (a.q.some(function (x) { return dist(piuVicino(x, p)[0], p) < 0.01; })) continue;
+        if (dentroBordi(p, a.bs)) d = true; else f = true;
+      }
+    });
+    return d && f;
+  }
+  function maiusc(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  var righe = [], punti = [];
+  lista.forEach(function (T, k) {
+    T.p.forEach(function (p) { punti.push(p); });
+    if (k > 2) return;
+    righe.push(maiusc(nome(T.a)) + (T.stesso ? ' si incrocia o si tocca da solo ' : ' e ' + nome(T.b) + (incrocia(T.a, T.b) || incrocia(T.b, T.a) ? ' si incrociano ' : ' si toccano ')) + dove(T.p[0]) + '.');
+  });
+  if (lista.length > 3) righe.push((lista.length === 4 ? 'C\'è un altro punto' : 'Ci sono altri ' + (lista.length - 3) + ' punti') + ' così.');
+  /* doppioni: nel file il laser passerebbe due volte */
+  var D = A.segnaliDoppioni || [];
+  D.forEach(function (p) { punti.push(p); });
+  if (D.length) righe.push((D.length === 1 ? 'C\'è 1 linea doppia o sovrapposta' : 'Ci sono ' + D.length + ' linee doppie o sovrapposte') + ' (' + (D.length > 1 ? 'la prima ' : '') + dove(D[0]) + '): il laser passerebbe due volte.');
+  /* contorni che si toccano proprio in uno spigolo: lì arrivano più di due linee e il lettore non sa più quale seguire */
+  var nodi = [], cap = [];
+  (A.aperti || []).forEach(function (a) { cap.push(a.ini, a.fin); });
+  if (cap.length <= 2000) cap.forEach(function (p) {
+    if (nodi.some(function (q) { return dist(p, q) <= TOL_BUCO; })) return;
+    if (cap.filter(function (q) { return dist(p, q) <= TOL_BUCO; }).length > 2) nodi.push(p);
+  });
+  if (nodi.length && !D.length) {
+    nodi.forEach(function (p) { punti.push(p); });
+    righe.push('Più di due linee si incontrano ' + dove(nodi[0]) + (nodi.length > 1 ? ' e in ' + (nodi.length === 2 ? 'un altro punto' : 'altri ' + (nodi.length - 1) + ' punti') : '') + ': due contorni si toccano, oppure c\'è una linea di troppo.');
+  }
+  return { n: lista.length + D.length + (D.length ? 0 : nodi.length), tocchi: lista.length, doppi: D.length, righe: righe, punti: punti };
+}
+/* la risposta dei tre controlli qui sotto quando il file riletto ha contorni che si toccano: il file non esce */
+function fermaContatti(A, dove) {
+  var T = contatti(A, dove);
+  return T.n ? { ok: false, contatti: T.n, punti: T.punti, righe: T.righe.map(function (t) { return { ok: false, testo: t }; }), fallite: T.righe } : null;
 }
 
 /* Quale conversione proporre: dalle unità scritte nel file o, se mancano, dalla misura del pezzo */
@@ -847,6 +1027,9 @@ function controlli(A, opz) {
   if (c.blocchiMancanti) v('err', 'mancanti', c.blocchiMancanti === 1 ? '1 blocco vuoto o esterno' : c.blocchiMancanti + ' blocchi vuoti o esterni', 'Il contenuto non è dentro il file (riferimento esterno o blocco mancante): quelle linee non ci sono. In AutoCAD usa ESPLODI o «Associa» e salva di nuovo.');
   if (A.dimlfac != null && Math.abs(A.dimlfac - 1) > 1e-9) v('err', 'scala', 'Il disegno è in scala', 'Le quote del file sono moltiplicate per ' + fmt(A.dimlfac, 4) + ': le linee non sono a grandezza vera. Controlla le misure prima di tagliare (in AutoCAD: SCALA).');
   if (A.cornice) v('err', 'cornice', 'C\'è un contorno intorno ad altri pezzi', 'Il contorno di ' + fmt(A.cornice[2] - A.cornice[0], 1) + ' × ' + fmt(A.cornice[3] - A.cornice[1], 1) + ' mm racchiude altri pezzi con i loro fori: forse è la cornice del foglio. Se non va tagliata, cancellala in AutoCAD.');
+  /* contorni che si toccano o si incrociano (i doppioni hanno già la loro voce qui sotto) */
+  var Tc = contatti(A);
+  if (Tc.tocchi) v('err', 'contatti', 'Contorni che si toccano o si incrociano' + (Tc.tocchi > 1 ? ' (' + Tc.tocchi + ')' : ''), Tc.righe.slice(0, Math.min(Tc.tocchi, 4)).join(' ') + ' Sono cerchiati in rosso sul disegno: finché è così il DXF non esce.');
   /* doppioni */
   if (A.doppioni) v('att', 'doppi', A.doppioni === 1 ? '1 linea doppia o sovrapposta' : A.doppioni + ' linee doppie o sovrapposte', 'Il laser passerebbe due volte. Nel file pulito sono già tolte (anche se erano su layer diversi).');
   else v('ok', 'doppi', 'Nessuna linea doppia', 'Nessuna linea o arco ripetuto.');
@@ -903,7 +1086,7 @@ function controlli(A, opz) {
   v(A.pezzi.length ? 'ok' : 'err', 'conta', A.pezzi.length + ' ' + (A.pezzi.length === 1 ? 'contorno esterno' : 'contorni esterni') + ' e ' + nf + ' ' + (nf === 1 ? 'foro' : 'fori'),
     A.pezzi.length > 1 ? 'Nel disegno ci sono ' + A.pezzi.length + ' pezzi separati.' : A.pezzi.length ? 'Un pezzo solo.' : 'Nessun contorno chiuso.');
   if (A.pieghe.length) v('ok', 'pieghe', A.pieghe.length === 1 ? '1 linea di piega' : A.pieghe.length + ' linee di piega', 'Nel file pulito restano sul layer PIEGA, non si tagliano.');
-  return { voci: out, piccoli: piccoli };
+  return { voci: out, piccoli: piccoli, contatti: Tc.tocchi ? Tc.punti : [] };
 }
 
 /* ---------------- Scrittura DXF (R12 ASCII, il più compatibile) ---------------- */
@@ -969,6 +1152,7 @@ function bordiTaglio(A) {
   var out = [];
   A.pezzi.forEach(function (p) { p.fori.forEach(function (f) { if (!f.aperto) out.push(f.bs); }); });
   A.pezzi.forEach(function (p) { if (!p.esterno.aperto) out.push(p.esterno.bs); });
+  (A.nulli || []).forEach(function (c) { out.push(c.bs); });   /* così il controllo del file riletto li vede e ferma */
   A.aperti.forEach(function (a) {
     out.push(a.lati.map(function (l) {
       var p = l.p;
@@ -1050,20 +1234,26 @@ function verificaDxfPiu(testo, atteso, nAtteso, piano, tol) {
   var righe = [], R; function r(ok, t) { righe.push({ ok: !!ok, testo: t }); }
   try { R = analizza(testo, { fattore: 1, pieghe: [] }); } catch (e) { return { ok: false, righe: [], fallite: ['Non riesco a rileggere il file appena creato.'] }; }
   var mm = function (x) { return fmt(x, 2); };
-  r(R.pezzi.length === nAtteso, R.pezzi.length === nAtteso ? nAtteso + (nAtteso === 1 ? ' pezzo' : ' pezzi') + ' nel file, come richiesto' : 'Nel file ci sono ' + R.pezzi.length + ' pezzi invece di ' + nAtteso);
+  var F0 = fermaContatti(R, function (p) { return 'a ' + mm(p[0]) + ' mm da sinistra e ' + mm(p[1]) + ' mm dal basso del foglio'; }); if (F0) return F0;
+  var tipi = atteso.tutti || [atteso], nTot = nAtteso * tipi.length;   /* un pezzo in 2 o 4 parti: ogni copia sono 2 o 4 sagome */
+  r(R.pezzi.length === nTot, R.pezzi.length === nTot ? nAtteso + (nAtteso === 1 ? ' pezzo' : ' pezzi') + (tipi.length > 1 ? ' (' + tipi.length + ' parti ognuno)' : '') + ' nel file, come richiesto' : 'Nel file ci sono ' + R.pezzi.length + ' pezzi invece di ' + nTot);
   r(!(R.aperti || []).length, !(R.aperti || []).length ? 'Contorni tutti chiusi' : 'Ci sono contorni aperti');
-  var okMis = true, okFori = true, nF = (atteso.fori || []).length;
+  var okMis = true, okFori = true, nF = (atteso.fori || []).length, conta = tipi.map(function () { return 0; });
+  var diam = function (l, pr) { return l.map(pr).filter(function (d) { return d != null; }).sort(function (x, y) { return x - y; }); };
   R.pezzi.forEach(function (p) {
     var bb = p.esterno.box, l = bb[2] - bb[0], h = bb[3] - bb[1];
-    var dritto = Math.abs(l - atteso.L) <= tol && Math.abs(h - atteso.H) <= tol, girato = Math.abs(l - atteso.H) <= tol && Math.abs(h - atteso.L) <= tol;
-    if (!dritto && !girato) okMis = false;
-    if (p.fori.length !== nF) okFori = false;
-    /* i diametri devono essere gli stessi del disegno */
-    var dA = (atteso.fori || []).filter(function (f) { return f.tipo === 'tondo'; }).map(function (f) { return f.d; }).sort(function (x, y) { return x - y; });
-    var dQ = p.fori.filter(function (f) { return f.info && f.info.tipo === 'tondo'; }).map(function (f) { return f.info.d; }).sort(function (x, y) { return x - y; });
-    if (dA.length !== dQ.length || dA.some(function (d, i) { return Math.abs(d - dQ[i]) > tol; })) okFori = false;
+    var dQ = diam(p.fori, function (f) { return f.info && f.info.tipo === 'tondo' ? f.info.d : null; });
+    var misura = tipi.map(function (a) { return (Math.abs(l - a.L) <= tol && Math.abs(h - a.H) <= tol) || (Math.abs(l - a.H) <= tol && Math.abs(h - a.L) <= tol); });
+    if (misura.indexOf(true) < 0) { okMis = false; return; }
+    /* i fori devono essere gli stessi del disegno: quanti e con che diametro */
+    var k = -1; tipi.forEach(function (a, i) {
+      if (k >= 0 || !misura[i] || conta[i] >= nAtteso || p.fori.length !== (a.fori || []).length) return;
+      var dA = diam(a.fori || [], function (f) { return f.tipo === 'tondo' ? f.d : null; });
+      if (dA.length === dQ.length && dA.every(function (d, j) { return Math.abs(d - dQ[j]) <= tol; })) k = i;
+    });
+    if (k < 0) okFori = false; else conta[k]++;
   });
-  r(okMis, okMis ? 'Ogni pezzo misura ' + mm(atteso.L) + ' × ' + mm(atteso.H) + ': uguale al disegno' : 'Un pezzo nel file ha misure diverse dal disegno');
+  r(okMis, okMis ? (tipi.length > 1 ? 'Ogni parte ha le misure del disegno' : 'Ogni pezzo misura ' + mm(atteso.L) + ' × ' + mm(atteso.H) + ': uguale al disegno') : 'Un pezzo nel file ha misure diverse dal disegno');
   r(okFori, okFori ? (nF ? 'Ogni pezzo ha i suoi ' + nF + (nF === 1 ? ' foro' : ' fori') + ' con i diametri giusti' : 'Nessun foro, come nel disegno') : 'I fori di un pezzo non tornano');
   /* spazio minimo tra i rettangoli dei pezzi (i contorni veri sono dentro, quindi ancora più lontani) */
   var minimo = Infinity, P = R.pezzi.map(function (p) { return p.esterno.box; });
@@ -1177,6 +1367,7 @@ function verificaDxfMisto(testo, piano, i, tol) {
   var righe = [], A; function r(ok, t) { righe.push({ ok: !!ok, testo: t }); }
   try { A = analizza(testo, { fattore: 1, pieghe: [] }); } catch (e) { return { ok: false, righe: [], fallite: ['Non riesco a rileggere il file appena creato.'] }; }
   var posti = piano.fogli[i] || [], mm = function (x) { return fmt(x, 2); };
+  var F0 = fermaContatti(A, function (p) { return 'a ' + mm(p[0]) + ' mm da sinistra e ' + mm(p[1]) + ' mm dal basso del foglio'; }); if (F0) return F0;
   r(A.pezzi.length === posti.length, A.pezzi.length === posti.length ? posti.length + ' pezzi nel file, come richiesto' : 'Nel file ci sono ' + A.pezzi.length + ' pezzi invece di ' + posti.length);
   r(!(A.aperti || []).length, !(A.aperti || []).length ? 'Contorni tutti chiusi' : 'Ci sono contorni aperti');
   function chiave(l, h) { var a = Math.max(l, h), b = Math.min(l, h); return Math.round(a * 100) + 'x' + Math.round(b * 100); }
@@ -1965,11 +2156,13 @@ function pezzoVeloce(modello, v) {
       if (!nA) err('asole', 'Scrivi almeno un\'asola.');
     }
     if (E.length) return out;
-    var dentroP = function (cx, cy, r) {
-      if (cx - r < -1e-9 || cx + r > L + 1e-9 || cy - r < -1e-9 || cy + r > H + 1e-9) return false;
+    /* m = lamiera minima che deve restare: -1e-9 = basta non uscire, TOCCA = deve restarne almeno un filo (un foro tangente al bordo apre il pezzo) */
+    var TOCCA = 1e-6, dentroP = function (cx, cy, r, m) {
+      m = m == null ? -1e-9 : m;
+      if (cx - r < m || cx + r > L - m || cy - r < m || cy + r > H - m) return false;
       /* angoli raccordati: dentro l'arco del suo angolo */
       var qc = [[R, R, cx < R && cy < R], [L - R, R, cx > L - R && cy < R], [L - R, H - R, cx > L - R && cy > H - R], [R, H - R, cx < R && cy > H - R]];
-      for (var ir = 0; ir < 4; ir++) if (cAng[ir].t === 'r' && qc[ir][2] && Math.hypot(cx - qc[ir][0], cy - qc[ir][1]) + r > R + 1e-9) return false;
+      for (var ir = 0; ir < 4; ir++) if (cAng[ir].t === 'r' && qc[ir][2] && Math.hypot(cx - qc[ir][0], cy - qc[ir][1]) + r > R - m) return false;
       /* angoli smussati: da che parte della linea dello smusso sta il centro (il foro deve stare tutto dentro) */
       for (var is = 0; is < 4; is++) {
         var cz = cAng[is]; if (cz.t !== 's') continue;
@@ -1977,7 +2170,7 @@ function pezzoVeloce(modello, v) {
           : is === 1 ? ((cx - (L - cz.lx)) * -cz.ly + cy * cz.lx) / lq
           : is === 2 ? ((cx - (L - cz.lx)) * -cz.ly + (cy - H) * -cz.lx) / lq
           : ((cx - cz.lx) * cz.ly + (cy - H) * -cz.lx) / lq;
-        if (dq < r - 1e-9) return false;
+        if (dq < r + m) return false;
       }
       return true;
     };
@@ -1987,9 +2180,11 @@ function pezzoVeloce(modello, v) {
         var fuoriR = x0 < -1e-9 || x1 > L + 1e-9 || y0 < -1e-9 || y1 > H + 1e-9;
         if (!fuoriR && R > 0) [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].forEach(function (q) { if (!dentroP(q[0], q[1], 0)) fuoriR = true; });
         if (fuoriR) err(f.riga, f.nome + ' esce dal pezzo: controlla lati e misure X e Y.');
+        else if ([[x0, y0], [x1, y0], [x0, y1], [x1, y1]].some(function (q) { return !dentroP(q[0], q[1], 0, TOCCA); })) err(f.riga, f.nome + ' tocca il bordo del pezzo: non resta lamiera (0 mm). Spostalo o fallo più piccolo.');
         return;
       }
       if (!dentroP(f.seg[0][0], f.seg[0][1], f.r) || !dentroP(f.seg[1][0], f.seg[1][1], f.r)) err(f.riga, f.nome + ' esce dal pezzo: ' + (f.hint || 'controlla le misure X e Y.'));
+      else if (!dentroP(f.seg[0][0], f.seg[0][1], f.r, TOCCA) || !dentroP(f.seg[1][0], f.seg[1][1], f.r, TOCCA)) err(f.riga, f.nome + ' tocca il bordo del pezzo: non resta lamiera (0 mm). Spostalo o fallo più piccolo.');
     });
     box = [0, 0, L, H];
     /* contorno */
@@ -2104,17 +2299,20 @@ function pezzoVeloce(modello, v) {
     var cc = [De / 2, De / 2], minimi = { bordo: Infinity, centro: Infinity, tra: Infinity, giri: Infinity }, nTot = 0;
     if (Di > 0) fori.push({ nome: 'Il foro centrale', riga: 'Di', tipo: 'tondo', seg: [cc, cc], r: Di / 2, c: cc, d: Di, etich: 'Foro centrale' });
     /* fori in più dove vuoi (04/12/2026): X e Y dal CENTRO del pezzo, + a destra e in alto. Anche il «foro centrale» fuori centro */
-    var dentroD = function (p) { return Math.hypot(p[0] - cc[0], p[1] - cc[1]) <= De / 2 + 1e-9; };
+    var dentroD = function (p, m) { return Math.hypot(p[0] - cc[0], p[1] - cc[1]) <= De / 2 + (m == null ? 1e-9 : m); };
     righe('liberi', ['d', 'x', 'y'], { d: 'il diametro Ø', x: 'X dal centro', y: 'Y dal centro' }, function (r, i) {
       var c = [cc[0] + r.x, cc[1] + r.y], nome = 'Foro in più ' + (i + 1);
       fori.push({ nome: nome, riga: 'liberi.' + i, tipo: 'tondo', seg: [c, c], r: r.d / 2, c: c, d: r.d, libero: true, etich: 'X ' + F(r.x) + '  Y ' + F(r.y) + ' dal centro' });
       if (Math.hypot(r.x, r.y) + r.d / 2 > De / 2 + 1e-9) err('liberi.' + i, nome + ' esce dal pezzo: controlla Ø, X e Y (misurati dal centro).');
+      else if (Math.hypot(r.x, r.y) + r.d / 2 > De / 2 - 1e-6) err('liberi.' + i, nome + ' tocca il bordo del pezzo: non resta lamiera (0 mm). Spostalo o fallo più piccolo.');
     });
     righe('quadri', ['l', 'h', 'x', 'y'], { l: 'il lato in orizzontale', h: 'il lato in verticale', x: 'X dal centro', y: 'Y dal centro' }, function (r, i) {
       var c = [cc[0] + r.x, cc[1] + r.y], nome = 'Foro quadro ' + (i + 1);
       if (!(r.l > 0) || !(r.h > 0)) { err('quadri.' + i, nome + ': i lati devono essere più grandi di zero.'); return; }
       fori.push({ nome: nome, riga: 'quadri.' + i, tipo: 'rett', seg: [c, c], r: Math.hypot(r.l, r.h) / 2, c: c, l: r.l, h: r.h, d: Math.min(r.l, r.h), libero: true });
-      if ([[-1, -1], [1, -1], [1, 1], [-1, 1]].some(function (k) { return !dentroD([c[0] + k[0] * r.l / 2, c[1] + k[1] * r.h / 2]); })) err('quadri.' + i, nome + ' esce dal pezzo: controlla i lati e X e Y (misurati dal centro).');
+      var angQ = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (k) { return [c[0] + k[0] * r.l / 2, c[1] + k[1] * r.h / 2]; });
+      if (angQ.some(function (q) { return !dentroD(q); })) err('quadri.' + i, nome + ' esce dal pezzo: controlla i lati e X e Y (misurati dal centro).');
+      else if (angQ.some(function (q) { return !dentroD(q, -1e-6); })) err('quadri.' + i, nome + ' tocca il bordo del pezzo: non resta lamiera (0 mm). Spostalo o fallo più piccolo.');
     });
     /* asole dove vuoi anche nel disco e nella flangia (04/12/2026): centro X e Y dal centro del pezzo, orizzontali o verticali */
     righe('asole', ['lung', 'larg', 'x', 'y'], { lung: 'la lunghezza', larg: 'la larghezza', x: 'X dal centro', y: 'Y dal centro' }, function (r, i, riga) {
@@ -2124,6 +2322,7 @@ function pezzoVeloce(modello, v) {
       var p = o === 'o' ? [c[0] - hs, c[1]] : [c[0], c[1] - hs], q = o === 'o' ? [c[0] + hs, c[1]] : [c[0], c[1] + hs];
       fori.push({ nome: nome, riga: 'asole.' + i, tipo: 'asola', seg: [p, q], r: r.larg / 2, c: c, lung: r.lung, larg: r.larg, ori: o, d: r.larg, libero: true, etich: 'X ' + F(r.x) + '  Y ' + F(r.y) + ' dal centro' });
       if ([p, q].some(function (e) { return Math.hypot(e[0] - cc[0], e[1] - cc[1]) + r.larg / 2 > De / 2 + 1e-9; })) err('asole.' + i, nome + ' esce dal pezzo: controlla lunghezza, larghezza, X e Y (misurati dal centro).');
+      else if ([p, q].some(function (e) { return Math.hypot(e[0] - cc[0], e[1] - cc[1]) + r.larg / 2 > De / 2 - 1e-6; })) err('asole.' + i, nome + ' tocca il bordo del pezzo: non resta lamiera (0 mm). Spostala o falla più piccola.');
     });
     giri.forEach(function (g) {
       /* serie polare come in AutoCAD (09/12/2026): «arco» = su quanti gradi stanno i fori. Vuoto o 360 = giro intero (passo 360/N);
@@ -2209,7 +2408,7 @@ function pezzoVeloce(modello, v) {
       for (var iz = 0; iz < poli.length; iz++) dm = Math.min(dm, pvDistPS(cz, poli[iz], poli[(iz + 1) % poli.length]));
       var inz = false;
       for (var a1 = 0, b1 = poli.length - 1; a1 < poli.length; b1 = a1++) { if (((poli[a1][1] > cz[1]) !== (poli[b1][1] > cz[1])) && (cz[0] < (poli[b1][0] - poli[a1][0]) * (cz[1] - poli[a1][1]) / (poli[b1][1] - poli[a1][1]) + poli[a1][0])) inz = !inz; }
-      if (!inz || dm < rz - 1e-9) err('x', 'Il foro esce dal fazzoletto o tocca un bordo (anche quello obliquo): controlla Ø, X e Y.');
+      if (!inz || dm < rz + 1e-6) err('x', 'Il foro esce dal fazzoletto o tocca un bordo (anche quello obliquo): controlla Ø, X e Y.');
       else fori.push({ nome: 'Il foro', riga: 'x', tipo: 'tondo', seg: [cz, cz], r: rz, c: cz, d: dz, web: dm - rz, etich: 'X ' + F(fx) + '  Y ' + F(fy) });
     }
     if (E.length) return out;
@@ -2256,6 +2455,7 @@ function pezzoVeloce(modello, v) {
         else fx = D - X;
         var f = { nome: nome, riga: riga, tipo: 'tondo', seg: [[fx, Y], [fx, Y]], r: rd, c: [fx, Y], d: o.r.d, lato: s, etich: 'Lato ' + s + '  X ' + F(X) + '  Y ' + F(Y) };
         if (X - rd < -1e-9 || X + rd > lun[s] + 1e-9 || Y - rd < -1e-9 || Y + rd > Wd + 1e-9) err(riga, nome + ' esce dal pezzo: il lato ' + s + ' è ' + F(lun[s]) + ' mm per ' + F(Wd) + ' mm.');
+        else if (X - rd < 1e-6 || X + rd > lun[s] - 1e-6 || Y - rd < 1e-6 || Y + rd > Wd - 1e-6) err(riga, nome + ' tocca il bordo del lato ' + s + ': non resta lamiera (0 mm). Spostalo o fallo più piccolo.');
         var webL = Math.min(Y - rd, Wd - Y - rd), webE = (s === 'B' && U) ? Infinity : X - rd;
         f.web = Math.min(webL, webE);
         f.sulla = bordiPiega.some(function (b) { return fx + rd > b[0] - 1e-9 && fx - rd < b[1] + 1e-9; });
@@ -2271,7 +2471,6 @@ function pezzoVeloce(modello, v) {
 
   /* ---- controlli sui fori (tutti i modelli) ---- */
   if (fori.length) {
-    var stretti = ['flangia', 'disco', 'discoForato', 'base', 'griglia', 'fazzoletto'].indexOf(modello) !== -1;
     for (var i = 0; i < fori.length; i++) for (var j = i + 1; j < fori.length; j++) {
       var a = fori[i], b2 = fori[j];
       if (a.gruppo && b2.gruppo) continue;   /* disco forato: la trama garantisce già la distanza (passo > Ø) */
@@ -2285,7 +2484,7 @@ function pezzoVeloce(modello, v) {
         continue;
       }
       if (dd2 < a.r + b2.r - 1e-6) err(b2.riga, a.nome + ' e ' + b2.nome.charAt(0).toLowerCase() + b2.nome.slice(1) + ' si sovrappongono.');
-      else if (stretti && dd2 < a.r + b2.r + 1e-6) err(b2.riga, a.nome + ' e ' + b2.nome.charAt(0).toLowerCase() + b2.nome.slice(1) + ' si toccano: lascia un po\' di lamiera tra i due fori.');
+      else if (dd2 < a.r + b2.r + 1e-6) err(b2.riga, a.nome + ' e ' + b2.nome.charAt(0).toLowerCase() + b2.nome.slice(1) + ' si toccano: lascia un po\' di lamiera tra i due fori.');
     }
   }
   if (E.length) return out;
@@ -2831,23 +3030,67 @@ function impronta(A) {
   function giro(c) { return c.bs.map(seg).sort().join(';'); }
   return 'E[' + giro(e) + ']F[' + p.fori.map(giro).sort().join('/') + ']';
 }
+/* quello che ci deve essere nel file. Con più pezzi (sviluppi in 2 o 4 parti, DXF del cliente con più sagome) «tutti» ha i dati di ognuno */
 function attesoDaAnalisi(A) {
-  var p = A && A.pezzi && A.pezzi[0]; if (!p) return null;
+  if (!A || !A.pezzi || !A.pezzi[0]) return null;
+  var t = A.pezzi.map(function (p) { return attesoDiPezzo(p, A.pezzi.length); });
+  if (t.length > 1) t[0].tutti = t.slice();
+  return t[0];
+}
+function attesoDiPezzo(p, quanti) {
   var e = p.esterno, b = e.box;
   var tondo = e.bs.length === 1 && e.bs[0].t === 'C';
   return {
     L: b[2] - b[0], H: b[3] - b[1], origine: [b[0], b[1]],
     fori: p.fori.map(function (f) { var i = f.info; return i.tipo === 'asola' ? { tipo: 'asola', c: i.c, lung: i.lunghezza, larg: i.larghezza } : i.tipo === 'tondo' ? { tipo: 'tondo', c: i.c, d: i.d } : { tipo: 'sagomato', c: i.c, l: i.l, h: i.h }; }),
     archi: e.bs.filter(function (x) { return x.t === 'A'; }).map(function (x) { return x.r; }),
-    cerchio: tondo ? 2 * e.bs[0].r : null, pezzi: A.pezzi.length
+    cerchio: tondo ? 2 * e.bs[0].r : null, pezzi: quanti,
+    area: e.area - p.fori.reduce(function (t, f) { return t + f.area; }, 0), giro: e.pol.reduce(function (t, q, i) { return t + dist(q, e.pol[(i + 1) % e.pol.length]); }, 0)
   };
+}
+/* uno spigolo spostato all'interno non cambia ingombro, fori e raccordi: si vede dall'area. Tolleranza 0,05 mm lungo il contorno, per i DXF dei clienti con buchi piccoli che si chiudono da soli */
+function areaUguale(q, p) { return p.area == null || q.area == null || Math.abs(q.area - p.area) <= 0.05 * p.giro + 0.01; }
+/* stesso controllo del pezzo singolo, fatto su ogni pezzo: misure, posto nel file, fori, raccordi. Ogni pezzo del disegno deve avere il suo nel file */
+function pezzoUguale(q, p, dq, dp, tol) {
+  var vic = function (a, b) { return Math.abs(a - b) <= tol; };
+  if (!vic(q.L, p.L) || !vic(q.H, p.H) || !vic(q.origine[0] - dq[0], p.origine[0] - dp[0]) || !vic(q.origine[1] - dq[1], p.origine[1] - dp[1])) return false;
+  if ((q.cerchio == null) !== (p.cerchio == null) || (q.cerchio != null && !vic(q.cerchio, p.cerchio))) return false;
+  if (!archiUguali(q, p, tol) || !areaUguale(q, p) || q.fori.length !== p.fori.length) return false;
+  var usati = {};
+  return p.fori.every(function (f) {
+    for (var j = 0; j < q.fori.length; j++) {
+      var g = q.fori[j]; if (usati[j] || g.tipo !== f.tipo || !vic(g.c[0] - dq[0], f.c[0] - dp[0]) || !vic(g.c[1] - dq[1], f.c[1] - dp[1])) continue;
+      if (f.tipo === 'tondo' ? !vic(g.d, f.d) : f.tipo === 'asola' ? !(vic(g.lung, f.lung) && vic(g.larg, f.larg)) : !(vic(g.l, f.l) && vic(g.h, f.h))) continue;
+      usati[j] = 1; return true;
+    }
+    return false;
+  });
+}
+function archiUguali(q, p, tol) {
+  var o = function (a) { return (a || []).slice().sort(function (x, y) { return x - y; }); }, a = o(q.archi), b = o(p.archi);
+  return a.length === b.length && a.every(function (x, i) { return Math.abs(x - b[i]) <= tol; });
+}
+function verificaTutti(q, atteso, A, tol, r) {
+  var file = q.tutti || [q], dis = atteso.tutti, n = dis.length, mm = function (x) { return fmt(x, 2); };
+  r(file.length === n, file.length === n ? n + ' pezzi nel file, come nel disegno' : 'Nel file ci sono ' + file.length + ' pezzi, nel disegno ' + n);
+  var nAp = (A.aperti || []).length;
+  r(nAp === 0, nAp === 0 ? 'Contorni tutti chiusi' : 'Nel file ci sono ' + nAp + (nAp === 1 ? ' contorno aperto' : ' contorni aperti') + ': le linee non si chiudono come nel disegno');
+  var ang = function (l) { return [Math.min.apply(null, l.map(function (p) { return p.origine[0]; })), Math.min.apply(null, l.map(function (p) { return p.origine[1]; }))]; };
+  var dq = ang(file), dp = ang(dis), presi = {}, no = [];
+  dis.forEach(function (p, i) {
+    for (var j = 0; j < file.length; j++) if (!presi[j] && pezzoUguale(file[j], p, dq, dp, tol)) { presi[j] = 1; return; }
+    no.push('pezzo ' + (i + 1) + ' (' + mm(p.L) + ' × ' + mm(p.H) + ', ' + p.fori.length + (p.fori.length === 1 ? ' foro' : ' fori') + ')');
+  });
+  r(!no.length, !no.length ? 'Ogni pezzo ha misure, fori e raccordi uguali al disegno' : 'Non tornano: ' + no.slice(0, 3).join('; ') + (no.length > 3 ? ' e altri ' + (no.length - 3) : ''));
 }
 function verificaDxf(testo, atteso, tol) {
   tol = tol == null ? 0.01 : tol;
   var righe = [], A;
   function r(ok, t) { righe.push({ ok: !!ok, testo: t }); }
   try { A = analizza(testo, { fattore: 1, pieghe: [] }); } catch (e) { return { ok: false, righe: [{ ok: false, testo: 'Non riesco a rileggere il file appena creato.' }], fallite: ['Non riesco a rileggere il file appena creato.'] }; }
+  var F0 = fermaContatti(A); if (F0) return F0;
   if (!A.pezzi.length) r(false, 'Nel file non c\'è nessun contorno chiuso.');
+  else if (atteso.tutti && atteso.tutti.length > 1) verificaTutti(attesoDaAnalisi(A), atteso, A, tol, r);
   else {
     var q = attesoDaAnalisi(A), mm = function (x) { return fmt(x, 2); };
     r(A.pezzi.length === 1, A.pezzi.length === 1 ? 'Un solo pezzo nel file' : 'Nel file ci sono ' + A.pezzi.length + ' pezzi invece di uno');
@@ -2881,6 +3124,7 @@ function verificaDxf(testo, atteso, tol) {
     var okA = aA.length === aQ.length && aA.every(function (x, i) { return Math.abs(x - aQ[i]) <= tol; });
     var testoR = aA.length ? aA.length + ' raccordi R' + mm(aA[0]) : 'Spigoli vivi';
     r(okA, okA ? testoR + ': uguale al disegno' : 'Raccordi nel file: ' + (aQ.length ? aQ.map(mm).join(', ') : 'nessuno') + '; nel disegno: ' + (aA.length ? aA.map(mm).join(', ') : 'nessuno'));
+    if (!areaUguale(q, atteso)) r(false, 'La sagoma nel file non è uguale al disegno: area ' + mm(q.area) + ' mm² invece di ' + mm(atteso.area));
     if (atteso.cerchio != null || q.cerchio != null) { var okC = atteso.cerchio != null && q.cerchio != null && Math.abs(atteso.cerchio - q.cerchio) <= tol; r(okC, okC ? 'Contorno tondo Ø' + mm(q.cerchio) + ': uguale' : 'Contorno tondo diverso: file ' + (q.cerchio != null ? 'Ø' + mm(q.cerchio) : 'non tondo') + ', disegno ' + (atteso.cerchio != null ? 'Ø' + mm(atteso.cerchio) : 'non tondo')); }
   }
   var fallite = righe.filter(function (x) { return !x.ok; }).map(function (x) { return x.testo; });
@@ -2890,7 +3134,7 @@ function verificaDxf(testo, atteso, tol) {
 return {
   decodifica: decodifica, analizza: analizza, controlli: controlli, dxfLaser: dxfLaser, dxfQuotato: dxfQuotato, pianoPezzi: pianoPezzi, dxfLaserFoglio: dxfLaserFoglio, verificaDxfPiu: verificaDxfPiu, pianoMisto: pianoMisto, lamieraMinima: lamieraMinima, areaNetta: areaNetta, areaEsatta: areaEsatta, dxfRettangoliFoglio: dxfRettangoliFoglio, verificaDxfMisto: verificaDxfMisto,
   quote: quote, solido: solido, step: step, iges: iges, ScrittoreDxf: ScrittoreDxf, volumePrisma: volumePrisma, puntiBordi: puntiBordi, bordiTaglio: bordiTaglio,
-  letturaTesti: letturaTesti, leggiDati: leggiDati, leggi: leggi, analizzaLettura: analizzaLettura, fattoreSuggerito: fattoreSuggerito, LIMITE_PRIM: LIMITE_PRIM, lettMat: lettMat, lettSp: lettSp, lettPz: lettPz, pezzoVeloce: pezzoVeloce, verificaDxf: verificaDxf, attesoDaAnalisi: attesoDaAnalisi, sviluppo: svSviluppo, svMaglia: svMaglia, svVolume: svVolume, svStriscia: svStriscia, svNormali: svNormali, SV_MODELLI: SV_MODELLI, SV_DENSITA: SV_DENSITA, pesoAlMq: pesoAlMq, impronta: impronta, fmt: fmt, puntiLato: puntiLato, arcoAmpiezza: arcoAmpiezza, puntoArco: puntoArco
+  letturaTesti: letturaTesti, leggiDati: leggiDati, leggi: leggi, analizzaLettura: analizzaLettura, fattoreSuggerito: fattoreSuggerito, LIMITE_PRIM: LIMITE_PRIM, lettMat: lettMat, lettSp: lettSp, lettPz: lettPz, pezzoVeloce: pezzoVeloce, verificaDxf: verificaDxf, contatti: contatti, attesoDaAnalisi: attesoDaAnalisi, sviluppo: svSviluppo, svMaglia: svMaglia, svVolume: svVolume, svStriscia: svStriscia, svNormali: svNormali, SV_MODELLI: SV_MODELLI, SV_DENSITA: SV_DENSITA, pesoAlMq: pesoAlMq, impronta: impronta, fmt: fmt, puntiLato: puntiLato, arcoAmpiezza: arcoAmpiezza, puntoArco: puntoArco
 };
 })();
 

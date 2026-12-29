@@ -1117,6 +1117,7 @@ function apriLink(url) {
 function scaricaBlob(blob, nome) {
   var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nome; a.style.display = 'none'; document.body.append(a); a.click(); a.remove();
   setTimeout(function () { URL.revokeObjectURL(u); }, 15000);
+  if (C && C.suonoSalvato) C.suonoSalvato();
 }
 function esito(t) { P.esito = t; if (P.esitoEl) P.esitoEl.textContent = t; }
 async function azionePdf(cosa) {
@@ -1241,6 +1242,7 @@ function bottoneDisegno() {
     h('p', { class: 'dis-riga', text: 'Porta questo pezzo in un preventivo: materiale, spessore, quantità e misure.' }),
     h('button', { class: 'btn dis-grande', testid: 'dis-metti-preventivo', text: 'Metti nel preventivo', onclick: function () {
       var DS = C.getDS(); if (!DS || !DS.A) { C.showError('Prima apri un disegno.'); return; }
+      if (C.fermaVecchio && C.fermaVecchio()) return;   /* misure cambiate dopo «Genera» */
       daPezzo(DS.A, { nome: DS.base || DS.nome || 'Pezzo', spessore: DS.sp, materiale: DS.materiale, qta: DS.pz || 1 });
     } })
   ]);
